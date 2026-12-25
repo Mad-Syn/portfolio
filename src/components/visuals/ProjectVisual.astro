@@ -4,14 +4,13 @@ import { asset } from "../../lib/links";
 import Andreev from "./AndreevVisual.astro";
 import Disclosure from "./DisclosureVisual.astro";
 import Lab from "./LabVisual.astro";
-import UrbanPulse from "./UrbanPulseVisual.astro";
 import Lensing from "./LensingVisual.astro";
 import FuelCell from "./FuelCellVisual.astro";
 import Voltammetry from "./VoltammetryVisual.astro";
 
 interface Props { visual: Visual; sizes?: string }
 const { visual: v, sizes = "(min-width: 64rem) 46rem, 100vw" } = Astro.props;
-const diagrams = { andreev: Andreev, disclosure: Disclosure, lab: Lab, urbanpulse: UrbanPulse, lensing: Lensing, fuelcell: FuelCell, voltammetry: Voltammetry };
+const diagrams = { andreev: Andreev, disclosure: Disclosure, lab: Lab, lensing: Lensing, fuelcell: FuelCell, voltammetry: Voltammetry };
 const Diagram = v.kind === "diagram" ? diagrams[v.name] : undefined;
 ---
 {v.kind === "image" ? (

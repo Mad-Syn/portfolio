@@ -1,19 +1,16 @@
 ---
-import { certificates, honors, leadership, marquee, moments } from "../data/profile";
+import { certificates, honors, leadership, leadershipPhotos, marquee, moments } from "../data/profile";
+import sizes from "../data/leadership.generated.json";
 import shots from "../data/moments.generated.json";
 import { asset, resolveLink } from "../lib/links";
 import CertificateVault from "./CertificateVault.astro";
 import Icon from "./Icon.astro";
-const stage = moments[0], shot = shots.find((s) => s.slug === stage.id)!;
+/** Awards with a photo take turns on the stage, the first one leads. Everything else stays in the strip below. */
+const stage = moments.flatMap((m) => { const shot = shots.find((s) => s.slug === m.id); return shot ? [{ ...m, shot }] : []; });
+const strip = moments.filter((m) => !shots.some((s) => s.slug === m.id));
+const photos = leadershipPhotos.map((p) => ({ ...p, ...sizes.find((s) => s.slug === p.id)! }));
 const cert = (id?: string) => certificates.find((c) => c.id === id);
 const zoom = (id?: string) => { const c = cert(id); return c && { "data-src": asset(`media/certificates/${c.id}.webp`), "data-w": c.w, "data-h": c.h, "data-alt": `Certificate: ${c.title}, ${c.issuer}, ${c.year}`, "data-caption": `${c.title}. ${c.issuer}, ${c.year}. ${c.detail}` }; };
-const line = [
-  { year: "2026", title: "4th GYIIF, Gold", note: "364 teams, 9 countries", cert: "gyiif-2026" },
-  { year: "2025", title: "GEMASTIK 18 finalist", note: "Smart City, top 20 of 210", cert: "gemastik-2025" },
-  { year: "2026", title: "4× CSIRT accepted", note: "Government response teams" },
-  { year: "2024", title: "1st ISoPA, presenter", note: "Keratin fuel-cell membranes", cert: "isopa-2024" },
-  { year: "2023", title: "1st GYIIF, Gold", note: "Environmental Science", cert: "gyiif-2023" },
-];
 const record = [["99 TAs", "158 classes coordinated"], ["~450+", "students taught in 7 classes"], ["65 pages", "exam solution book, authored"], ["Rp 27M", "Perpusnas / ITS grant managed"]];
 ---
 <section id="honors" class="dark-surface honors" data-chapter="honors" data-ink="light">
@@ -24,27 +21,64 @@ const record = [["99 TAs", "158 classes coordinated"], ["~450+", "students taugh
       {marquee.map((row, r) => <div class:list={["tools-row", r && "is-back"]}><ul>{row.map((t) => <li>{t.name}</li>)}</ul><ul aria-hidden="true">{row.map((t) => <li>{t.name}</li>)}</ul></div>)}
     </div>
 
-    <article class="moment pad">
-      <div class="moment-photo" data-reveal><figure data-tilt><img src={asset(shot.src)} width={shot.w} height={shot.h} alt={stage.alt} loading="lazy" decoding="async" data-predecode class="object-cover object-[50%_16%]" /></figure></div>
-      <div class="moment-text">
-        <p class="mono moment-date" data-reveal>{stage.year}</p>
-        <h3 class="display" data-reveal>{stage.title}</h3>
-        <p class="moment-story" data-reveal>{stage.story}</p>
-        <dl data-reveal>{stage.facts!.map((f) => <div><dt class="mono muted">{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
-        <button type="button" class="cta" data-zoom {...zoom(stage.certificate)} data-magnetic data-reveal><span>See the certificate</span><span class="badge"><Icon name="arrow" size={20} /></span></button>
+    <article class="moment pad" aria-label="Award moments">
+      <div class="moment-photo" data-reveal>
+        <figure data-tilt data-zoom-group>
+          {stage.map((m, i) => (
+            <button type="button" class:list={["moment-shot", !i && "is-on"]} data-moment-shot inert={i > 0} data-zoom data-hint="Zoom" data-src={asset(m.shot.src)} data-w={m.shot.w} data-h={m.shot.h} data-alt={m.alt} data-caption={`${m.title}. ${m.detail}`} aria-label={`Enlarge photo: ${m.alt}`}>
+              <img src={asset(m.shot.src)} width={m.shot.w} height={m.shot.h} alt={m.alt} loading="lazy" decoding="async" data-predecode class="object-cover" style={`object-position:${m.focus}`} />
+            </button>
+          ))}
+        </figure>
+        <div class="moment-tabs" role="tablist" aria-label="Choose an award">
+          {stage.map((m, i) => (
+            <button type="button" role="tab" id={`moment-tab-${m.id}`} data-moment-tab aria-controls={`moment-${m.id}`} aria-selected={i ? "false" : "true"} tabindex={i ? -1 : 0}>
+              <img src={asset(`media/moments/${m.id}-720.webp`)} width="720" height={Math.round((720 * m.shot.h) / m.shot.w)} alt="" loading="lazy" decoding="async" class="object-cover" style={`object-position:${m.focus}`} />
+              <span><strong>{m.tab}</strong><small class="muted">{m.badge}</small></span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="moment-text" data-reveal data-zoom-group>
+        {stage.map((m, i) => (
+          <div class:list={["moment-panel", !i && "is-on"]} role="tabpanel" id={`moment-${m.id}`} aria-labelledby={`moment-tab-${m.id}`} data-moment-panel inert={i > 0}>
+            <p class="mono moment-date">{m.year}</p>
+            <h3 class="display">{m.title}</h3>
+            <p class="moment-story">{m.story}</p>
+            <dl>{m.facts!.map((f) => <div><dt class="mono muted">{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
+            <button type="button" class="cta" data-zoom {...zoom(m.certificate)} data-magnetic><span>See the certificate</span><span class="badge"><Icon name="arrow" size={20} /></span></button>
+          </div>
+        ))}
       </div>
     </article>
 
     <ol class="timeline">
-      {line.map((m, i) => (
+      {strip.map((m, i) => (
         <li class="pad rule" data-reveal style={`--d:${i}`}>
-          <span class="mono num">{m.year}</span><strong class="title">{m.title}</strong><span class="muted">{m.note}</span>
-          {m.cert && <button type="button" class="link" data-zoom {...zoom(m.cert)} aria-label={`Certificate: ${m.title}`}>Certificate</button>}
+          <span class="mono num">{m.year}</span><div><strong class="title">{m.tab ?? m.title}</strong><span class="muted">{m.detail}</span></div>
+          {m.certificate && <button type="button" class="link" data-zoom {...zoom(m.certificate)} aria-label={`Certificate: ${m.title}`}>Certificate</button>}
         </li>
       ))}
     </ol>
 
     <CertificateVault />
+
+    <div class="proof pad" data-proof>
+      <div class="proof-head">
+        <h3 class="title" data-reveal>Leadership and teaching</h3>
+        <dl class="ledger-nums" data-reveal>{record.map(([v, k]) => <div><dt class="muted">{k}</dt><dd class="display num">{v}</dd></div>)}</dl>
+      </div>
+      <ul data-zoom-group>
+        {photos.map((p, i) => (
+          <li data-reveal style={`--d:${i}`}>
+            <button type="button" data-tilt data-zoom data-hint="Zoom" data-src={asset(`media/leadership/${p.id}.webp`)} data-w={p.w} data-h={p.h} data-alt={p.alt} data-caption={`${p.title}. ${p.note}`} aria-label={`Enlarge photo: ${p.alt}`}>
+              <img src={asset(`media/leadership/${p.id}-720.webp`)} width="720" height="540" alt={p.alt} loading="lazy" decoding="async" class="object-cover" />
+            </button>
+            <strong>{p.title}</strong><span class="muted">{p.note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
 
     <div class="ledger pad">
       <div>
@@ -58,8 +92,7 @@ const record = [["99 TAs", "158 classes coordinated"], ["~450+", "students taugh
         </ul>
       </div>
       <div>
-        <h3 class="title">Leadership and teaching</h3>
-        <dl class="ledger-nums">{record.map(([v, k]) => <div><dt class="muted">{k}</dt><dd class="display num">{v}</dd></div>)}</dl>
+        <h3 class="title">Roles</h3>
         <ul data-draw>{leadership.map((l, i) => <li class="rule" style={`--d:${i}`}><span class="mono num muted">{l.period}</span><div><strong>{l.title.replace("—", "·")}</strong><span class="muted">{l.detail}</span></div></li>)}</ul>
       </div>
     </div>
@@ -82,22 +115,47 @@ const record = [["99 TAs", "158 classes coordinated"], ["~450+", "students taugh
   .tools-row ul { display: flex; } .tools-row li { padding: 0.85rem 1.7rem; font-size: 1.15rem; border-right: 1px solid var(--line); white-space: nowrap; }
   .moment { display: grid; grid-template-columns: 3fr 2fr; gap: 0 calc(var(--cell) * 2); margin-top: calc(clamp(3.5rem, 9vh, 6rem) - 0.8rem); padding-block: 0.8rem; align-items: stretch; }
   /* What changes inside one of these blocks stays inside it. */
-  .moment, .timeline, .vault, .ledger { contain: layout paint; }
+  .moment, .timeline, .vault, .proof, .ledger { contain: layout paint; }
   .moment figure { position: relative; margin: 0; aspect-ratio: 16 / 10.4; overflow: hidden; border: 1px solid var(--line); }
   .moment img { width: 100%; height: 100%; object-fit: cover; }
-  .moment-text { display: flex; flex-direction: column; align-items: flex-start; }
+  /* Photos and stories share one cell each, so a change of award never moves the page. Only opacity and transform run. */
+  .moment-shot { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; background: none; border: 0; cursor: zoom-in; }
+  .moment-shot, .moment-panel { opacity: 0; visibility: hidden; transition: opacity 0.55s ease, transform 0.8s var(--ease), visibility 0s 0.55s; }
+  .moment-shot { transform: scale(1.025); } .moment-panel { transform: translateY(12px); }
+  .moment-shot.is-on, .moment-panel.is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .moment-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-top: 0; }
+  .moment-tabs button { position: relative; display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.6rem; text-align: left; background: none; border: 0; border-left: 1px solid var(--line); transition: background-color 0.3s; } .moment-tabs button:first-child { border-left: 0; }
+  .moment-tabs button::before { content: ""; position: absolute; inset: -1px 0 auto; height: 2px; background: var(--accent-gold); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.6s var(--ease); }
+  .moment-tabs button[aria-selected="true"] { background: rgba(212, 180, 117, 0.09); } .moment-tabs button[aria-selected="true"]::before { transform: none; }
+  .moment-tabs img { flex: none; width: 4.4rem; height: 3rem; opacity: 0.62; transition: opacity 0.3s; } .moment-tabs button:is([aria-selected="true"], :hover) img { opacity: 1; }
+  .moment-tabs span { min-width: 0; } .moment-tabs strong { display: block; font-size: 0.95rem; font-weight: 500; line-height: 1.25; } .moment-tabs small { font-size: 0.85rem; }
+  .moment-text { display: grid; }
+  .moment-panel { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
   .moment-date { color: var(--accent-gold); }
   .moment h3 { margin: 0.7rem 0 1.1rem; font-size: clamp(2.2rem, 1rem + 3.2vw, 4.2rem); }
   .moment-story { font-size: 1.15rem; line-height: 1.5; max-width: 34rem; }
   .moment dl { width: 100%; margin: 1.4rem 0; } .moment dl > div { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; padding: 0.65rem 0; border-top: 1px solid var(--line); } .moment dd { margin: 0; }
   .moment .cta { margin-top: auto; }
-  .timeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: clamp(2.5rem, 6vh, 4rem); border-bottom: 1px solid var(--line); }
-  .timeline li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding-block: 1.3rem 1.2rem; } .timeline .mono { color: var(--accent-gold); } .timeline strong { font-size: 1.12rem; } .timeline .muted { font-size: 0.95rem; }
-  .timeline button { margin-top: auto; background-color: transparent; border: 0; min-height: 2rem; font-size: 0.95rem; }
-  .ledger { display: grid; grid-template-columns: 2fr 3fr; gap: 3rem calc(var(--cell) * 2); margin-top: clamp(4rem, 10vh, 7rem); }
+  .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: clamp(2.5rem, 6vh, 4rem); border-bottom: 1px solid var(--line); }
+  .timeline li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: start; gap: 1rem; padding-block: 1.3rem 1.2rem; } .timeline .mono { padding-top: 0.25rem; color: var(--accent-gold); } .timeline strong { display: block; font-size: 1.12rem; } .timeline .muted { display: block; margin-top: 0.25rem; font-size: 0.95rem; }
+  .timeline button { background-color: transparent; border: 0; min-height: 2rem; font-size: 0.95rem; }
+  .proof { margin-top: clamp(4rem, 10vh, 7rem); padding-block: 0.6rem; }
+  .proof-head { display: grid; grid-template-columns: 2fr 3fr; align-items: start; gap: 1.4rem calc(var(--cell) * 2); }
+  .proof h3 { margin: 0; font-size: 1.5rem; }
+  .proof ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem; }
+  .proof li button { position: relative; contain: layout paint; display: block; width: 100%; padding: 0; margin-bottom: 0.8rem; background: none; border: 1px solid var(--line); cursor: zoom-in; } .proof img { width: 100%; aspect-ratio: 4 / 3; }
+  .proof li strong { display: block; font-weight: 500; line-height: 1.3; } .proof li > .muted { display: block; margin-top: 0.2rem; font-size: 0.95rem; line-height: 1.4; }
+  .ledger { display: grid; grid-template-columns: 2fr 3fr; gap: 3rem calc(var(--cell) * 2); margin-top: clamp(2.8rem, 7vh, 4.5rem); }
   .ledger h3 { margin: 0 0 1rem; font-size: 1.5rem; }
   .ledger li { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 0.95rem 0; } .ledger li .mono { padding-top: 0.25rem; } .ledger strong, .ledger .link { font-weight: 500; } .ledger li .link { display: inline-block; min-height: 1.75rem; } .ledger li div > .muted { display: block; margin-top: 0.2rem; font-size: 0.95rem; }
   .ledger-nums { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 1.2rem; } .ledger-nums > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.4rem; padding-right: 1rem; } .ledger-nums dt { font-size: 0.92rem; line-height: 1.35; } .ledger-nums dd { margin: 0; font-size: clamp(1.4rem, 1rem + 1.2vw, 2.1rem); color: var(--accent-gold); white-space: nowrap; }
-  @media (max-width: 63.99rem) { .moment, .ledger { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } .moment figure { aspect-ratio: 16 / 9.06; } }
-  @media (max-width: 47.99rem) { .timeline { grid-template-columns: minmax(0, 1fr); } .ledger li { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } .ledger-nums { grid-template-columns: repeat(2, 1fr); gap: 1.2rem 0; } }
+  @media (max-width: 63.99rem) { .moment, .ledger, .proof-head { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .timeline { grid-template-columns: minmax(0, 1fr); } .proof ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .moment figure { aspect-ratio: 16 / 9.06; } }
+  @media (max-width: 47.99rem) {
+    .moment-tabs button { flex-direction: column; align-items: stretch; gap: 0.45rem; padding: 0.45rem; } .moment-tabs img { width: 100%; height: auto; aspect-ratio: 4 / 3; } .moment-tabs strong { font-size: 0.8rem; } .moment-tabs small { font-size: 0.75rem; }
+    .timeline li { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; justify-items: start; } .proof ul { gap: 1.4rem 0.8rem; } .proof li strong { font-size: 0.95rem; } .proof li > .muted { font-size: 0.86rem; }
+    .ledger li { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } .ledger-nums { grid-template-columns: repeat(2, 1fr); gap: 1.2rem 0; }
+  }
+  /* Without scripts the tabs have nothing to do: every photo and every story is simply there. */
+  .no-js .moment-tabs { display: none; } .no-js .moment figure { aspect-ratio: auto; } .no-js .moment-shot { position: relative; aspect-ratio: 16 / 10.4; } .no-js .moment-panel { grid-area: auto; margin-bottom: 2.5rem; }
+  .no-js :is(.moment-shot, .moment-panel) { opacity: 1; visibility: visible; transform: none; }
 </style>

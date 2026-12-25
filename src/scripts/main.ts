@@ -12,6 +12,7 @@ import { initClock, initReveals } from "./reveal";
 import { holdScroll, refreshScroll, scrollToId, setSky, type Sky, startDirector } from "./ScrollDirector";
 import { initSheets, openProject } from "./sheets";
 import { initSound, tick } from "./SoundEngine";
+import { initMoments } from "./moments";
 import { initVault } from "./vault";
 import { $, $$, copyText } from "./util";
 import { engine } from "./wasm";
@@ -20,7 +21,7 @@ window.__engine = true;
 const root = document.documentElement;
 
 startDirector();
-initKinetic(); initReveals(); initClock(); initMenu(); initSound(); initLab(); initLens(); initVault(); initCv(); initLightbox(); initPalette(); initSheets(); initHint();
+initKinetic(); initReveals(); initClock(); initMenu(); initSound(); initLab(); initLens(); initVault(); initMoments(); initCv(); initLightbox(); initPalette(); initSheets(); initHint();
 void engine.then((core) => { initQuantumLab(core); if (!core.wasm) $("[data-q-tag]")!.textContent = "Solver · TypeScript"; });
 
 $$("[data-sky-set]").forEach((b) => b.addEventListener("click", () => setSky(b.dataset.skySet as Sky)));

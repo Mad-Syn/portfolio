@@ -9,6 +9,9 @@ export const COVER = { w: 1280, h: 800 };
 /** Photographs, with how far to zoom in and the point (0..1) that should sit in the middle of the poster. */
 const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> = { "mos2-thesis": ["media/mos2/cover-quantum.webp", 1.8, 0.79, 0.60], "ryoku-noir": ["media/ryoku/workspace-2.webp", 1, 0.5, 0.46] };
 
+/** Product screens. They are bright, so they sit in a dark frame between the two bars and keep their top edge, where the figures are. */
+const SCREEN: Record<string, string> = { urbanpulse: "media/urbanpulse/overview.webp" };
+
 /** An SVG drawn through <img> sees neither the page's styles nor its fonts, so both travel inside it. */
 let fontCss: Promise<string> | undefined;
 const embedFont = () => (fontCss ??= fetch(monoUrl).then((r) => r.arrayBuffer()).then((b) => {
@@ -54,10 +57,16 @@ function line(c: CanvasRenderingContext2D, text: string, x: number, y: number, s
 export async function cover(card: Card) {
   const { w: W, h: H } = COVER, { ctx: c, texture } = canvasTexture(W, H), M = 44;
   const paper = !!card.paper, ink = paper ? "#171717" : "#eef3f0", soft = paper ? "#5a5853" : "#b4c0ba", gold = paper ? "#80611f" : "#d4b475", bg = paper ? "#f5f2eb" : "#0a100e";
-  const photo = PHOTO[card.id], head = 92, foot = 142;
+  const photo = PHOTO[card.id], screen = SCREEN[card.id], head = 92, foot = 142;
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
-  const art = photo ? await loadImage(asset(photo[0])) : await diagram(card.id);
-  if (art) {
+  const art = photo || screen ? await loadImage(asset(photo?.[0] ?? screen)) : await diagram(card.id);
+  if (art && screen) {
+    const x = M, y = head + 18, w = W - 2 * M, h = H - head - foot - 36, k = art.naturalWidth / w;
+    c.drawImage(art, 0, 0, art.naturalWidth, h * k, x, y, w, h);
+    // Paper white next to the night posters would glare on the rail. A breath of green-black takes it down.
+    c.fillStyle = "rgba(10,16,14,.10)"; c.fillRect(x, y, w, h);
+    c.strokeStyle = "rgba(212,180,117,.55)"; c.lineWidth = 2; c.strokeRect(x, y, w, h);
+  } else if (art) {
     // Photographs run to every edge; diagrams get the whole field between the two bars.
     const iw = art.naturalWidth || W, ih = art.naturalHeight || H, box = photo ? { y: 0, w: W, h: H } : { y: head + 6, w: W - 56, h: H - head - foot - 12 };
     const [, zoom, fx, fy] = photo ?? ["", 1, 0.5, 0.5], k = photo ? Math.max(box.w / iw, box.h / ih) * zoom : Math.min(box.w / iw, box.h / ih);

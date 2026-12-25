@@ -119,7 +119,7 @@ export interface Figure {
   paper?: boolean;
 }
 
-export type Diagram = "andreev" | "disclosure" | "lab" | "urbanpulse" | "lensing" | "fuelcell" | "voltammetry";
+export type Diagram = "andreev" | "disclosure" | "lab" | "lensing" | "fuelcell" | "voltammetry";
 
 export type Visual =
   | { kind: "image"; figure: Figure; small: string }
@@ -393,9 +393,15 @@ export const projects: Project[] = [
       "A 3-module edge-AI and open-API smart-city platform aligned with Surabaya's SITS/ATCS traffic system, built on React/TypeScript.",
     blurb: "Open CCTV meets AI navigation across Surabaya’s 235-intersection traffic network. Top 20 of 210 at GEMASTIK 18.",
     visual: {
-      kind: "diagram", name: "urbanpulse",
-      caption: "Schematic network with 235 nodes, one for each SITS/ATCS intersection in scope. Not a survey map of Surabaya.",
+      kind: "image", small: "media/urbanpulse/overview-800.webp",
+      figure: { src: "media/urbanpulse/overview.webp", w: 1600, h: 1000, alt: "UrbanPulse overview: city pulse, camera health, incidents and response times above a map of Surabaya", caption: "Overview for the control room: city pulse, camera and edge health, incidents and response times over the city map. Demo data. Map © OpenStreetMap contributors." },
     },
+    figures: [
+      { src: "media/urbanpulse/ops.webp", w: 1600, h: 1000, alt: "UrbanPulse operations view with a triage queue, a tactical map and a response checklist", caption: "Operations: a report becomes a workspace with a tactical map, the priority route and a response checklist. Demo data. Map © OpenStreetMap contributors." },
+      { src: "media/urbanpulse/cctv.webp", w: 1600, h: 1000, alt: "UrbanPulse camera table with status, health, uptime, latency and packet loss per camera", caption: "CCTV monitoring: status, health and latency for every camera, the weakest first. Demo data." },
+      { src: "media/moments/gemastik-18.webp", w: 1280, h: 720, full: true, alt: "Three UrbanPulse team members in navy ITS jackets and headsets behind their laptops", caption: "The UrbanPulse team at GEMASTIK 18, Smart City division." },
+    ],
+    figuresNote: "Screens captured from the app’s own source code, running on its built-in demo data.",
     context:
       "Smart-city competition entry designed around Surabaya's SITS/ATCS network of 235 intersections, combining open CCTV feeds with AI-assisted navigation.",
     approach: [
@@ -642,23 +648,41 @@ export const certificates: Certificate[] = [
 ];
 
 /**
- * Award photos. Only real photos from incoming-photos/awards/ are shown, matched when the file name starts with `id`.
- * One photo becomes a feature card, two or more become the filmstrip. `certificate` links to a document in the vault.
+ * Award moments. The ones with a photo (scripts/sync_real_media.py) take turns on the stage in Honors, in this order; the others
+ * go in the strip below it. `focus` is the object-position that keeps every face in the frame, `certificate` a document in the vault.
  */
-export interface Moment { id: string; year: string; title: string; detail: string; alt: string; event?: string; badge?: string; story?: string; facts?: { k: string; v: string }[]; certificate?: string }
+export interface Moment { id: string; year: string; tab?: string; focus?: string; title: string; detail: string; alt: string; event?: string; badge?: string; story?: string; facts?: { k: string; v: string }[]; certificate?: string }
 export const moments: Moment[] = [
   {
-    id: "pimnas-37", year: "October 2024", title: "Silver at PIMNAS 37", event: "PIMNAS", badge: "Silver medal", certificate: "pimnas-2024",
+    id: "pimnas-37", tab: "PIMNAS 37", focus: "50% 16%", year: "October 2024", title: "Silver at PIMNAS 37", event: "PIMNAS", badge: "Silver medal", certificate: "pimnas-2024",
     detail: "Universitas Airlangga, Surabaya. PKM-RE presentation, five-member team.",
     alt: "The team on the PIMNAS 37 stage in navy ITS jackets, holding the ITS flag and the second-place prize board",
     story: "I led a five-member team that turned keratin into a proton-exchange membrane for fuel cells. At Indonesia’s national student science week, our presentation took silver.",
     facts: [{ k: "Field", v: "525+ teams, 118 universities" }, { k: "Category", v: "PKM-RE, presentation" }, { k: "Host", v: "Universitas Airlangga, Surabaya" }],
   },
-  { id: "gyiif-2026", year: "January 2026", title: "Gold at the 4th GYIIF", event: "GYIIF", badge: "Gold medal", detail: "Physics category, Bogor and online. 364 teams from 9 countries.", alt: "The team at the 4th GYIIF", certificate: "gyiif-2026" },
-  { id: "gemastik-18", year: "2025", title: "GEMASTIK 18 finalist", event: "GEMASTIK", badge: "Finalist", detail: "Smart City division with UrbanPulse. Top 20 of 210 teams.", alt: "The UrbanPulse team at GEMASTIK 18", certificate: "gemastik-2025" },
-  { id: "csirt", year: "2026", title: "Accepted CSIRT disclosures", detail: "Four reports accepted by government CSIRTs.", alt: "Accepted CSIRT disclosures" },
-  { id: "isopa-2024", year: "August 2024", title: "Presenting at the 1st ISoPA", event: "ISoPA", badge: "Presenter", detail: "Universitas Negeri Surabaya. Keratin membranes for fuel cells.", alt: "Presenting at the 1st ISoPA", certificate: "isopa-2024" },
-  { id: "gyiif-2023", year: "January 2023", title: "Gold and FATETA special award", event: "GYIIF", badge: "Gold medal", detail: "1st GYIIF, IPB University, Bogor. Environmental Science.", alt: "The team at the 1st GYIIF", certificate: "gyiif-2023" },
+  {
+    id: "gyiif-2026", tab: "4th GYIIF ’26", focus: "50% 42%", year: "January 2026", title: "Gold at the 4th GYIIF", event: "GYIIF", badge: "Gold medal", certificate: "gyiif-2026",
+    detail: "Physics category, Bogor and online. 364 teams from 9 countries.",
+    alt: "Six team members outside the Fisika Madya laboratory at ITS with their certificates, one of them holding up the gold medal",
+    story: "I led a team of six through one question in cosmology: how wide to slice galaxy distances so a weak-lensing map keeps the most signal. It took gold in Physics.",
+    facts: [{ k: "Field", v: "364 teams, 9 countries" }, { k: "Category", v: "Physics" }, { k: "Photo", v: "Fisika Madya laboratory, ITS" }],
+  },
+  {
+    id: "gemastik-18", tab: "GEMASTIK 18", focus: "50% 45%", year: "2025", title: "GEMASTIK 18 finalist", event: "GEMASTIK", badge: "Finalist", certificate: "gemastik-2025",
+    detail: "Smart City division with UrbanPulse. Top 20 of 210 teams.",
+    alt: "Three UrbanPulse team members in navy ITS jackets and headsets behind their laptops, in front of a green screen",
+    story: "UrbanPulse joins open CCTV with AI navigation across Surabaya’s 235 intersections. I led the system and AI architecture, and we finished in the national top 20.",
+    facts: [{ k: "Field", v: "Top 20 of 210 teams" }, { k: "Division", v: "Smart City" }, { k: "Project", v: "UrbanPulse, team of four" }],
+  },
+  { id: "csirt", tab: "4× CSIRT accepted", year: "2026", title: "Accepted CSIRT disclosures", detail: "Four reports accepted by government CSIRTs.", alt: "Accepted CSIRT disclosures" },
+  { id: "isopa-2024", tab: "1st ISoPA, presenter", year: "2024", title: "Presenting at the 1st ISoPA", event: "ISoPA", badge: "Presenter", detail: "Universitas Negeri Surabaya. Keratin membranes for fuel cells.", alt: "Presenting at the 1st ISoPA", certificate: "isopa-2024" },
+  {
+    id: "gyiif-2023", tab: "1st GYIIF ’23", focus: "50% 25%", year: "January 2023", title: "Gold and FATETA special award", event: "GYIIF", badge: "Gold medal", certificate: "gyiif-2023",
+    detail: "1st GYIIF, IPB University, Bogor. Environmental Science.",
+    alt: "Seven people in blue embroidered blazers holding up gold medals at the 1st GYIIF",
+    story: "In high school in Bengkulu, our team of five studied flavonoids in the wild plants around the school. The project took gold and a special award in food science from FATETA.",
+    facts: [{ k: "Category", v: "Environmental Science" }, { k: "Special", v: "Food Science & Technology, FATETA" }, { k: "Host", v: "IPB University, Bogor" }],
+  },
 ];
 
 /** Recognition that has no certificate in the vault. */
@@ -674,6 +698,14 @@ export const leadership: { period: string; title: string; detail: string }[] = [
   { period: "2024 – 2025", title: "Physics Lecturer — Matriculation Programs, ITS", detail: "Classical Mechanics (AMN, BIMITS) and Electricity & Magnetism (KEMENAG scholars); authored a 65-page exam solution book." },
   { period: "2025", title: "Coordinator — Thematic Community Service (Perpusnas / ITS)", detail: "Led 10 students and managed an Rp 27M ITS grant for literacy programs and a book chapter in Nganjuk." },
   { period: "2023 – 2025", title: "Campus Organizations, ITS", detail: "Vice GM, MetaSense Research Team (BEM FSAD); Staff, R&T Division (BEM ITS); SRE ITS; Secretary, ILITS Bengkulu." },
+];
+
+/** Photos of the same work, cut to 4:3 by scripts/sync_real_media.py. */
+export const leadershipPhotos: { id: string; title: string; note: string; alt: string }[] = [
+  { id: "asdos-class", title: "Physics Teaching Assistant", note: "7 undergraduate classes (~450+ students)", alt: "Eleven students and teaching assistants in front of a whiteboard full of mechanics equations" },
+  { id: "aslab-modern", title: "Modern Physics Lab Assistant", note: "Dept. of Physics, ITS", alt: "Seven people with reports and laptops in front of the Department of Physics sign at ITS" },
+  { id: "kkn-tematik", title: "KKN Tematik Coordinator", note: "Rp 27M ITS / Perpusnas literacy grant", alt: "Students in navy ITS jackets and two officials on stage at the closing of the literacy programme" },
+  { id: "bem-fsad", title: "Vice GM, MetaSense (BEM FSAD)", note: "Campus research & organizations", alt: "Twelve members of the MetaSense team in matching mint jackets" },
 ];
 
 /* ───────────────────────────── Social ───────────────────────────── */

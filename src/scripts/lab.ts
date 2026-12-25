@@ -3,7 +3,7 @@ import { tick } from "./SoundEngine";
 import { $, $$ } from "./util";
 
 /** Roving tabs: one tab stop, arrows move, Home and End jump. */
-function tabs(buttons: HTMLElement[], pick: (i: number) => void) {
+export function tabs(buttons: HTMLElement[], pick: (i: number) => void) {
   const go = (i: number, focus: boolean) => {
     const at = (i + buttons.length) % buttons.length;
     buttons.forEach((b, n) => { b.setAttribute("aria-selected", String(n === at)); b.tabIndex = n === at ? 0 : -1; });

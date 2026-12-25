@@ -196,6 +196,12 @@ const jobs = {
     const id = await page.evaluate(() => document.querySelector("[data-sheet][open]")?.id ?? "none");
     check("rail: click opens the case", id.startsWith("case-"), id);
     await page.keyboard.press("Escape"); await sleep(300); check("case: Escape closes it", !(await page.$("[data-sheet][open]")));
+    // UrbanPulse shows its real screens: on the poster, in the case and in the lightbox.
+    await page.click('[data-lens="freelance"]'); await sleep(2200); await shot(page, "06b-urbanpulse-poster"); await page.click('[data-lens="all"]'); await sleep(600);
+    await page.evaluate(() => (location.hash = "#case-urbanpulse")); await sleep(1300); await shot(page, "06c-urbanpulse-case");
+    { const f = await page.evaluate(async () => { const l = [...document.querySelectorAll("#case-urbanpulse [data-zoom]")]; await Promise.all(l.map((b) => { const i = b.querySelector("img"); if (i) i.loading = "eager"; return i?.decode(); })); return l.map((b) => [b.dataset.src?.split("/").pop(), b.querySelector("img")?.naturalWidth ?? 0, /Demo data|team/.test(b.dataset.caption)]); }); check("UrbanPulse: three app screens and the team photo, screens marked as demo data", f.map((x) => x[0]).join() === "overview.webp,ops.webp,cctv.webp,gemastik-18.webp" && f.every((x) => x[1] >= 800 && x[2]), JSON.stringify(f)); }
+    await page.evaluate(() => document.querySelector("#case-urbanpulse .sheet-figs").scrollIntoView({ block: "start" })); await sleep(500); await shot(page, "06d-urbanpulse-figures"); await page.click("#case-urbanpulse .sheet-figs [data-zoom]"); await sleep(700);
+    check("UrbanPulse: its figures open in the lightbox", (await page.textContent("[data-lb-count]")) === "2 / 4"); await page.keyboard.press("Escape"); await sleep(250); await page.keyboard.press("Escape"); await sleep(300);
     await page.click('[data-lens="security"]'); await sleep(1500);
     check("lens: URL follows, rail reorders", page.url().includes("lens=security") && (await hud()).startsWith("04"), `${page.url()} ${await hud()}`); await shot(page, "06c-work-lens");
     await page.click('[data-lens="all"]');
@@ -216,6 +222,16 @@ const jobs = {
     const { page, done } = await open(b);
     await go(page, "#honors", 0, 1700); await shot(page, "08-aurora-honors");
     await go(page, ".moment", 0, 200); await page.evaluate(() => scrollBy({ top: -110, behavior: "instant" })); await sleep(1300); await shot(page, "08b-pimnas");
+    // The award stage: a tab changes photo, story and certificate together, and exactly one of each is on.
+    const stage = () => page.evaluate(() => { const on = (q) => [...document.querySelectorAll(q)].filter((e) => { const c = getComputedStyle(e); return c.visibility === "visible" && +c.opacity > 0.98 && !e.inert; }), [shot, ...more] = on("[data-moment-shot]"), [panel, ...rest] = on("[data-moment-panel]"), img = shot?.querySelector("img");
+      return { one: !!shot && !!panel && !more.length && !rest.length, photo: shot?.dataset.src.split("/").pop(), wide: img?.naturalWidth ?? 0, at: img && getComputedStyle(img).objectPosition, title: panel?.querySelector("h3").textContent, cert: panel?.querySelector("[data-zoom]").dataset.src.split("/").pop(), h: document.querySelector(".moment").offsetHeight }; });
+    const seen = [await stage()]; for (const [k, n] of [[2, "08b2-gyiif-2026"], [3, "08b3-gemastik-18"], [4, "08b4-gyiif-2023"]]) { await page.click(`[data-moment-tab]:nth-child(${k})`); await sleep(1000); seen.push(await stage()); await shot(page, n); }
+    check("moments: four awards, each with its own photo, story, focus and certificate", seen.length === 4 && seen.every((s) => s.one && s.wide >= 1280 && s.cert) && ["photo", "title", "cert", "at"].every((k) => new Set(seen.map((s) => s[k])).size === 4), JSON.stringify(seen));
+    check("moments: changing the award never moves the page", new Set(seen.map((s) => s.h)).size === 1, seen.map((s) => s.h).join(" "));
+    await page.focus("[data-moment-tab]:nth-child(4)"); await page.keyboard.press("ArrowRight"); await sleep(900); check("moments: arrow keys wrap round to PIMNAS", (await stage()).photo === "pimnas-37.webp" && (await page.evaluate(() => document.activeElement.matches("[data-moment-tab]:first-child"))));
+    const zoomed = async (sel) => { await page.click(sel); await sleep(700); const r = await page.evaluate(() => ({ n: document.querySelector("[data-lb-count]").textContent, wide: document.querySelector("[data-lb-view] img")?.naturalWidth ?? 0 })); await page.keyboard.press("Escape"); await sleep(300); return r; };
+    { const z = await zoomed("[data-moment-shot].is-on"); check("moments: the photo opens in the lightbox with the other three", z.n === "1 / 4" && z.wide >= 1280, JSON.stringify(z)); }
+    { const t = await page.evaluate(() => document.querySelector(".timeline").textContent); check("moments: ISoPA and the CSIRT reports stay in the strip", /1st ISoPA/.test(t) && /4× CSIRT/.test(t), t); }
     await go(page, "#vault", 0, 1700); await shot(page, "08c-vault");
     const shown = () => page.$$eval("[data-cert]:not([hidden])", (e) => e.length);
     check("vault: six by default", (await shown()) === 6);
@@ -224,7 +240,9 @@ const jobs = {
     await page.click("[data-vault-filter]:nth-child(1)"); await sleep(700);
     await page.click("[data-cert]:not([hidden]) button"); await sleep(900); await shot(page, "08f-lightbox");
     check("lightbox opens", await page.$("#lightbox[open]")); await page.keyboard.press("Escape"); await sleep(300);
-    await go(page, ".ledger", 0, 1300); await shot(page, "08d-ledger");
+    await go(page, ".proof", 0, 200); await page.evaluate(() => scrollBy({ top: -80, behavior: "instant" })); await sleep(1500); await shot(page, "08d-ledger");
+    { const p = await page.$$eval("[data-proof] li img", (l) => l.map((i) => [i.naturalWidth, Math.round((i.clientWidth / i.clientHeight) * 100) / 100, i.alt.length > 20])); check("leadership: four 4:3 photos with descriptions", p.length === 4 && p.every(([w, r, a]) => w >= 640 && Math.abs(r - 1.33) < 0.02 && a), JSON.stringify(p));
+      const z = await zoomed("[data-proof] li:nth-child(3) button"); check("leadership: photos open in the lightbox", z.n === "3 / 4" && z.wide >= 900, JSON.stringify(z)); }
     check("CSIRT stays unlinked", await page.evaluate(() => !document.body.innerHTML.includes("PLACEHOLDER") && ![...document.querySelectorAll(".ledger a, .milestones a")].some((a) => /CSIRT/.test(a.textContent))));
     await go(page, "#services", 0, 1500); await shot(page, "08e-services");
     const s = await page.evaluate(() => ({ text: document.querySelector("#services").textContent, links: [...new Set([...document.querySelectorAll('a[href*="contra.com"]')].map((a) => a.href))].length, git: !!document.querySelector('a[href="https://github.com/Mad-Syn"]') }));
@@ -348,8 +366,8 @@ const jobs = {
       await shot(page, `18-${place}-wave`); await sleep(1300);
     }
     await go(page, ".about-bio", 0, 200);
-    const badge = await page.evaluate(() => { const i = document.querySelector("[data-about-badge] img"), r = i.getBoundingClientRect(); return { w: r.width, h: r.height, round: getComputedStyle(i).borderRadius, big: [...document.querySelectorAll("#about img")].filter((e) => e.getBoundingClientRect().width > 80).length, text: document.querySelector("[data-about-badge] p").textContent }; });
-    check("about: round portrait badge, 80 px at most, and no large photo", badge.w === badge.h && badge.w <= 80 && badge.round === "50%" && badge.big === 0 && /GPA 3\.48/.test(badge.text), JSON.stringify(badge));
+    const badge = await page.evaluate(() => { const i = document.querySelector("[data-about-badge] img"), r = i.getBoundingClientRect(); return { src: i.src.split("/").pop(), wide: i.naturalWidth, w: r.width, h: r.height, round: getComputedStyle(i).borderRadius, big: [...document.querySelectorAll("#about img")].filter((e) => e.getBoundingClientRect().width > 80).length, text: document.querySelector("[data-about-badge] p").textContent }; });
+    check("about: round portrait badge, 80 px at most, and no large photo", badge.src === "avatar-badge.webp" && badge.wide === 512 && badge.w === badge.h && badge.w <= 80 && badge.round === "50%" && badge.big === 0 && /GPA 3\.48/.test(badge.text), JSON.stringify(badge));
     const stage = await box(page, ".about-stage"), story = await box(page, ".about-story"); check("about: the stage has the two left columns to itself", stage.right <= story.left + 1 && stage.right - stage.left > 480, `${Math.round(stage.right - stage.left)} px wide`);
     await page.focus('[data-slot="about"]'); const n = await greets(); await page.keyboard.press("Enter"); await sleep(150); check("about: Enter on the stage says hi as well", (await greets()) === n + 1);
     await done("figure");

@@ -5,5 +5,26 @@
     "w": 1600,
     "h": 906,
     "name": "pimnas-37"
+  },
+  {
+    "slug": "gyiif-2026",
+    "src": "media/moments/gyiif-2026.webp",
+    "w": 1280,
+    "h": 960,
+    "name": "gyiif-2026"
+  },
+  {
+    "slug": "gemastik-18",
+    "src": "media/moments/gemastik-18.webp",
+    "w": 1280,
+    "h": 720,
+    "name": "gemastik-18"
+  },
+  {
+    "slug": "gyiif-2023",
+    "src": "media/moments/gyiif-2023.webp",
+    "w": 1280,
+    "h": 853,
+    "name": "gyiif-2023"
   }
 ]
