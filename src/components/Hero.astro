@@ -1,0 +1,77 @@
+---
+import Icon from "./Icon.astro";
+import Formula from "./Formula.astro";
+import { asset } from "../lib/links";
+const skies = ["day", "sunset", "night"];
+---
+<section id="top" class="hero" data-chapter="hero" data-ink="sky">
+  <div class="hero-copy pad">
+    <p class="mono hero-eyebrow">Muhammad · ITS Surabaya · Quantum · Security · AI</p>
+    <h1 class="display">First-principles physics, <em class="serif">engineered to ship.</em></h1>
+  </div>
+  <div class="hero-slot" data-slot="hero" data-hint="Say hi"></div>
+  <!-- Shown only when WebGL is missing: a still of the same figure. Lazy, so nobody else downloads it. -->
+  <img class="hero-still" src={asset("media/hero-still.webp")} width="760" height="1000" alt="Muhammad as a small 3D figure in a hoodie and white sneakers, typing on a laptop on a stepped plinth of dark basalt and gold" loading="lazy" decoding="async" />
+  <div class="hero-note">
+    <p class="mono"><Formula text="Fig. 01 · MoS₂ 1T/2H/1T" /></p>
+    <p class="mono num"><Formula text="68.057 µS · Rust/WASM" /></p>
+    <p class="serif">Simulating atomic junctions.</p>
+  </div>
+  <div class="hero-foot pad" data-idle>
+    <div class="sky-switch" role="group" aria-label="Sky" data-sky-switch data-hint="Switch sky">
+      {skies.map((s, i) => <button type="button" class="mono" data-sky-set={s} aria-pressed={i ? "false" : "true"}>{s}</button>)}
+      <i aria-hidden="true"></i>
+    </div>
+    <p class="mono hero-status"><span class="seal"></span><span>Available 2027 · Surabaya / Tokyo / Remote</span><a href="#about" class="hero-scroll">Scroll <Icon name="down" size={14} /></a></p>
+  </div>
+</section>
+
+<style is:global>
+  .hero { position: relative; display: flex; flex-direction: column; height: 100svh; min-height: 34rem; color: var(--sky-ink, var(--ink-dark)); transition: color 0.6s ease; }
+  [data-sky="sunset"] { --sky-ink: #f6f2e8; } [data-sky="night"] { --sky-ink: #eef3f0; }
+  .hero-copy { padding-top: clamp(6.2rem, 13.4svh, 8.4rem); text-align: center; }
+  /* Where the figure sits: from just under the headline to just above the window's edge. */
+  .hero-slot { flex: 1; min-height: 0; width: min(34rem, 100%); margin: clamp(0.9rem, 2.6svh, 1.8rem) auto clamp(1.4rem, 4.6svh, 2.8rem); }
+  .hero-eyebrow { margin-bottom: clamp(0.8rem, 2svh, 1.4rem); }
+  .hero h1 { font-size: min(var(--fs-hero), 11.4svh); text-wrap: initial; }
+  .hero h1 em { display: block; font-size: 1.1em; letter-spacing: -0.025em; line-height: 0.92; }
+  /* A figure label with its leader line, as on a technical drawing. */
+  .hero-note { position: absolute; left: calc(50% + min(33svh, 50vw - 17rem)); top: 60%; padding-left: 1.1rem; border-left: 1px solid currentColor; }
+  .hero-note::before { content: ""; position: absolute; right: 100%; top: 0.62rem; width: clamp(2.5rem, 7svh, 4.6rem); height: 1px; background: currentColor; transform-origin: 0 50%; }
+  .hero-note::after { content: ""; position: absolute; right: calc(100% + clamp(2.5rem, 7svh, 4.6rem) - 3px); top: calc(0.62rem - 3px); width: 7px; height: 7px; background: var(--hanko); }
+  /* As the preloader lifts: eyebrow, headline word by word, then the figure label is drawn from the seal to the text. */
+  .rise-word { display: inline-block; overflow: clip; vertical-align: top; padding: 0.1em 0.09em 0.24em; margin: -0.1em -0.09em -0.24em; }
+  .rise-word > span { display: inline-block; transition: transform 1.05s var(--ease) calc(0.08s + var(--i) * 0.075s); }
+  .js .hero:not(.is-lit) .rise-word > span { transform: translate3d(0, 118%, 0) rotate(2.5deg); }
+  .js .hero h1:not(.is-split) { visibility: hidden; }
+  .hero-eyebrow { transition: opacity 0.9s ease 0.05s; }
+  .hero-note::before { transition: transform 0.75s var(--ease) 0.95s; } .hero-note::after { transition: transform 0.35s var(--ease) 0.75s; }
+  .hero-note > p { transition: opacity 0.6s ease 1.5s; } .hero-note > p:nth-child(2) { transition-delay: 1.6s; } .hero-note > p:nth-child(3) { transition-delay: 1.72s; }
+  .js .hero:not(.is-lit) :is(.hero-eyebrow, .hero-note > p) { opacity: 0; }
+  .js .hero:not(.is-lit) .hero-note::before { transform: scaleX(0); } .js .hero:not(.is-lit) .hero-note::after { transform: scale(0); }
+  /* Light ink over sunlit cloud needs a shade of its own. */
+  [data-sky="sunset"] :is(.hero-note, .hero-foot) { text-shadow: 0 0 10px rgba(62, 26, 34, 0.75), 0 0 2px rgba(62, 26, 34, 0.6); }
+  .hero-note .serif { margin-top: 0.3rem; font-size: 1.42rem; line-height: 1.15; }
+  .hero-still { display: none; position: absolute; left: 50%; bottom: 3%; width: auto; height: 58%; transform: translateX(-50%); }
+  :is(.no-webgl, .no-js) .hero-still { display: block; }
+  .hero-foot { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-bottom: clamp(1.1rem, 3svh, 1.8rem); }
+  .sky-switch { --at: 0; position: relative; display: grid; grid-template-columns: repeat(3, 6rem); padding: 4px; border: 1px solid currentColor; border-radius: 99px; }
+  .sky-switch button { position: relative; z-index: 1; min-height: 2.75rem; background: none; border: 0; font-weight: 700; transition: color 0.35s; }
+  .sky-switch i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 6rem; border-radius: 99px; background: var(--accent-bone-hover); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.6s var(--ease); }
+  .sky-switch button[aria-pressed="true"] { color: var(--ink-dark); }
+  [data-sky="sunset"] .sky-switch { --at: 1; } [data-sky="night"] .sky-switch { --at: 2; }
+  .hero-status { display: flex; align-items: center; gap: 0.8rem; }
+  .hero-scroll { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; margin-left: 0.7rem; }
+  .hero-scroll svg { animation: nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(4px); } }
+  @media (max-width: 63.99rem) { .hero-note { display: none; } }
+  @media (max-width: 47.99rem) {
+    .hero-copy { padding-top: 6.2rem; }
+    .hero-slot { min-height: 14rem; margin-block: 1.2rem 9.6rem; }
+    .hero h1 { font-size: clamp(2.35rem, 11.6vw, 3.4rem); }
+    .hero-eyebrow { font-size: 0.66rem; letter-spacing: 0.02em; }
+    .hero-foot { flex-direction: column; align-items: stretch; gap: 0.7rem; }
+    .sky-switch { grid-template-columns: repeat(3, 1fr); } .sky-switch i { width: calc((100% - 8px) / 3); }
+    .hero-status { justify-content: center; font-size: 0.66rem; letter-spacing: 0.02em; } .hero-scroll { display: none; }
+  }
+</style>

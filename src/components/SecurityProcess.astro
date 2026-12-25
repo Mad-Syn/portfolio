@@ -1,0 +1,25 @@
+---
+// Five stages, all taken from the disclosure case in profile.ts. The artifacts are illustrative and say so.
+const stages = [
+  { t: "Scope check", d: "Written scope verification before any testing. If a host is not listed, it is not touched.", art: ["scope.txt", "in   *.example.go.id", "out  mail.example.go.id", "rate 5 req/s, office hours", "contact CSIRT, before first request"] },
+  { t: "Passive and active recon", d: "Rate-limited reconnaissance with Subfinder, dnsx, katana and Nuclei. Every result is logged with a SHA-256 hash.", art: ["recon.log", "subfinder  -> hosts.txt", "dnsx       -> live.txt", "katana     -> urls.txt", "sha256sum  -> evidence.sha256"] },
+  { t: "Reproducible PoC", d: "Minimal proof of impact: enough to show the exposure, never enough to use it. Someone else can repeat it from the notes.", art: ["poc.md", "1. request the public bundle", "2. follow sourceMappingURL", "3. confirm original sources load", "4. stop. Nothing is kept."] },
+  { t: "CVSS and CWE report", d: "Internal triage first, then a report a response team can act on. Two accepted findings were CWE-200 source-map exposures.", art: ["report.md", "class     CWE-200", "severity  CVSS 5.3, medium", "evidence  hashes attached", "fix       stop shipping .map files"] },
+  { t: "CSIRT fix verification", d: "The team triages, fixes and confirms. Of eleven coordinated reports four were accepted, and one is verified fixed.", art: ["status", "submitted  11", "programs    6", "accepted    4", "verified fixed  1"] },
+];
+---
+<div class="proc" data-proc>
+  <ol role="tablist" aria-label="Disclosure stages" aria-orientation="vertical">
+    {stages.map((s, i) => <li role="presentation"><button type="button" role="tab" id={`proc-tab-${i}`} aria-controls={`proc-${i}`} aria-selected={i ? "false" : "true"} tabindex={i ? -1 : 0} data-proc-tab={i}><span class="mono num">{i + 1}</span><span>{s.t}</span></button></li>)}
+  </ol>
+  <div class="proc-view">
+    {stages.map((s, i) => (
+      <div role="tabpanel" id={`proc-${i}`} aria-labelledby={`proc-tab-${i}`} data-proc-panel={i} data-on={i ? undefined : ""}>
+        <pre class="mono mono-keep" aria-label="Illustrative note">{s.art.map((l, n) => <span class={n ? "" : "is-file"}>{l}</span>)}</pre>
+        <p class="proc-text">{s.d}</p>
+      </div>
+    ))}
+    <i class="proc-bar" aria-hidden="true"></i>
+    <p class="mono mono-keep muted proc-note">Notes are illustrative. Counts and classes are from the accepted reports.</p>
+  </div>
+</div>

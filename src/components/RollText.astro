@@ -1,0 +1,6 @@
+---
+// Rolling label. Screen readers get the plain text once; the letters are decoration.
+interface Props { text: string }
+const { text } = Astro.props;
+---
+<span class="sr-only">{text}</span><span class="roll" aria-hidden="true">{[...text].map((c, i) => <span style={`--i:${i}`} data-c={c}>{c}</span>)}</span>

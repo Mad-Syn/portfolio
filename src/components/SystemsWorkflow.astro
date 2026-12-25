@@ -1,0 +1,9 @@
+---
+const cards = [
+  { n: "1", t: "First-principles model", d: "Start from what has to be true. For the thesis that was DFT, before a single device was drawn.", e: "Quantum ESPRESSO to Wannier90 to Kwant" },
+  { n: "2", t: "Reproducible build", d: "One command, same result. Scripts carry the pipeline and every output can be traced back to its input.", e: "SLURM jobs, dry-run installer, one-command rollback" },
+  { n: "3", t: "Automated visual and performance audit", d: "A script opens the page, reads the console and photographs every chapter. This site went through it.", e: "Playwright, 0 console errors, 2 WebGL contexts" },
+  { n: "4", t: "Production ship", d: "Small enough to load anywhere, documented well enough to hand over.", e: "Static build, no trackers, README included" },
+];
+---
+<ol class="flow">{cards.map((c) => <li><span class="flow-n display num">{c.n}</span><h3 class="title">{c.t}</h3><p>{c.d}</p><p class="mono mono-keep">{c.e}</p></li>)}</ol>

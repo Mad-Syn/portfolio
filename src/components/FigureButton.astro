@@ -1,0 +1,13 @@
+---
+import type { Figure } from "../data/profile";
+import { asset } from "../lib/links";
+interface Props { figure: Figure; class?: string }
+const { figure: f, class: cls } = Astro.props;
+---
+
+<figure class={cls}>
+  <button type="button" class:list={["zoom", f.paper && "paper"]} data-zoom data-hint="Zoom" data-src={asset(f.src)} data-w={f.w} data-h={f.h} data-paper={f.paper ? "" : undefined} data-caption={f.caption} data-alt={f.alt} aria-label={`Enlarge figure: ${f.alt}`}>
+    <img src={asset(f.src)} width={f.w} height={f.h} alt={f.alt} loading="lazy" decoding="async" />
+  </button>
+  <figcaption class="muted">{f.caption}</figcaption>
+</figure>

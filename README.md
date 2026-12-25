@@ -1,0 +1,91 @@
+# Portfolio 3D
+
+Muhammad's portfolio as one continuous scroll: a small 3D figure of him who types above a sea of clouds, gets up to wave in the studio, drifts weightless beside his laptop and later conducts a ring of MoS₂; an exhibition rail with nine projects, a laptop you fall into, honors under an aurora, a lab that runs live, and a black poster framed by the sky.
+
+The sky has three settings: DAY (the default), SUNSET and NIGHT. The page moves between a white studio and obsidian. Type is Space Grotesk, Space Mono and Cormorant Garamond italic. In the hero the figure sits on the same stepped plinth as the laptop you fall into: dark basalt with a gold inlay. The M with a vermilion corner square is the logo and the favicon.
+
+Astro, TypeScript, Tailwind CSS 4, three.js, GSAP, Lenis and a 40 KB Rust/WebAssembly core. The output is a static folder with no backend and no trackers.
+
+## Run it
+
+```sh
+npm install
+npm run dev        # http://localhost:4321
+npm run build      # Rust core, type check, then dist/
+npm run preview    # serves dist/
+```
+
+The build needs Rust with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`). `npm run dev` uses the `.wasm` file that is already in `public/wasm/`.
+
+If a server stays in the background, stop it with `npx astro dev stop` or `npx astro preview stop`.
+
+## Publish it
+
+Upload `dist/` to any static host. Two variables matter at build time:
+
+| Variable | When | Example |
+| --- | --- | --- |
+| `SITE_URL` | Always, so the canonical link and the social card get absolute addresses | `https://example.com` |
+| `BASE_PATH` | Only when the site lives in a subfolder, such as a GitHub Pages project | `/portfolio/` |
+
+```sh
+SITE_URL=https://example.com npm run build
+```
+
+## Change the content
+
+| What | Where |
+| --- | --- |
+| Projects, honors, services, links, CV tracks | `src/data/profile.ts` |
+| Colors, type and spacing | `src/styles/global.css` |
+| The figure's four poses and his wave | `scripts/avatar_poses.py`, then `npm run avatar` |
+| Light on the figure in each sky | the `LOOKS` table in `src/scripts/gl/Avatar.ts` |
+| Social card | `scripts/og.mjs`, then `npm run og` (it photographs the built site) |
+| Chapter order | `src/pages/index.astro` |
+| Certificates, photos, covers | `public/media/` |
+| CV files | `public/cv/` |
+
+A link that starts with `PLACEHOLDER:` is shown as plain text and never becomes clickable.
+
+## How it is put together
+
+- `src/components/` holds one Astro component per chapter. All text is in the HTML, so the page reads without JavaScript.
+- `src/scripts/ScrollDirector.ts` owns the only animation loop. Lenis and both canvases run from it. It measures the page when the layout changes and works from that cache while scrolling, so a frame never reads the DOM. The figure, the lattice ring and the rail stand in empty boxes marked `data-slot`, so CSS decides where they go.
+- `src/scripts/kinetic.ts` holds everything that moves with the scroll or the pointer outside the canvases: the headline, the statement that inks in, the marquee, tilting cards, magnetic buttons, the line under the lab tabs. It writes only `transform`, `translate` and `opacity`, and measures the page in `onMeasure` or in a pointer event, never inside a frame.
+- The figure has four poses, one per chapter: `SeatTyping`, `StandWave`, `ZeroGFloat` and `ConductRing`. The model carries them as one-frame animations, and `Avatar.ts` blends them bone by bone. Cloth gets a small correction per pose, so a bent knee or a raised arm keeps its volume. Each chapter remembers its own blend (a `Stance`), because two of them can be on screen at once.
+- A click on the figure, or Enter on the stage in About, makes him wave. The pointer listeners sit on the `data-slot` boxes; no frame asks what lies under the pointer.
+- While the page races past a resting pointer, an invisible shield keeps hover effects from starting underneath. Moving the mouse lifts it.
+- `rust-engine/` is the compute core, without dependencies: the MoS₂ transport solver, the physics of the exhibition rail, the portal camera and the noise texture behind the clouds and the aurora. `src/scripts/wasm.ts` loads it. If it cannot load, `engine-fallback.ts` does the same work in TypeScript.
+- The portal camera's timing exists twice, in `rust-engine/src/portal.rs` and in `engine-fallback.ts`. Change both together.
+- `src/scripts/gl/` holds the 3D code. There are two WebGL contexts and no more: `BackdropCanvas` (sky, clouds, aurora, veil) and `ForegroundCanvas` (figure, exhibition rail, laptop, Genie shader).
+- The clouds are seven banks drawn in one shader. The slow channels of the noise texture shape the towers; its fine channel erodes them into billows.
+- The backdrop renders at 1x, the figure at up to 1.5x. There are no shadow maps; the contact shadows are soft discs.
+- Phones, reduced motion and browsers without WebGL get a flat layout with the same content.
+
+## Rebuild the 3D models
+
+Needs Blender 5.3. The models are generated from Python, so there is no `.blend` file to keep.
+
+```sh
+npm run avatar     # public/models/muhammad-avatar.glb
+npm run laptop     # public/models/laptop-portal.glb
+```
+
+Both scripts also render previews into `scripts/.tmp/`; the figure gets one per pose, `pose-*.png`. While working on a pose, `blender --background --python scripts/build_avatar.py -- StandWave --quick --around` renders only that one, faster and from four sides. `scripts/avatar_poses.py` holds the skeleton, the poses and the gestures. `scripts/plinth_kit.py` holds the plinth that both share. After changing the figure, run `npm run build && npm run still && npm run og && npm run build` to refresh the still image used without WebGL and the social card.
+
+## Audit
+
+```sh
+npm run build && npm run audit
+```
+
+The audit opens the built site in Chromium, walks every chapter, and checks the console, the number of WebGL contexts, lost contexts, keyboard use, layout at several sizes, reduced motion and the fallbacks. It also measures real pixels: no letter may sit under the figure or the ring, the plinth keeps 44 px from the bottom bar, the exhibits clear the heading and the label row, and the header stays readable in every chapter and every sky. A copy check looks for borrowed phrases in the page and in the built files. It clicks the figure in all four chapters and compares his outline before and during the wave. The frame-time benchmark runs last: three passes, of which the median counts, because other open programs share the GPU. Before it starts, the machine gets twelve seconds to cool down from the other checks. It asks for 120 fps over the whole page and in every chapter, and it fails when the machine is slow, not only when the page is: the same build has measured anything between 75 and 160 fps on one laptop. To judge a change, keep the old `dist/` and run `npm run bench -- --root <folder>` on both in turn. The whole audit takes about two minutes. Screenshots and `report.json` go to `.tmp/audit-3d/`.
+
+```sh
+node scripts/audit_3d.mjs --only hero,portal   # some of: hero studio portal honors lab chrome identity figure kinetic fit1440 fit1280 fit1920 intro mobile calm bench
+node scripts/audit_3d.mjs --gl swiftshader     # software rendering, slow
+CHROMIUM_PATH=/path/to/chrome npm run audit    # another browser
+npm run bench                                  # frame times only, uncapped, waits for the GPU
+npm run bench -- --headed                      # a real window at this screen's refresh rate
+npm run bench -- --gl gl-egl                   # the other GPU of a hybrid laptop
+```

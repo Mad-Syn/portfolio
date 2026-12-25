@@ -1,0 +1,45 @@
+---
+import { cvTracks } from "../data/profile";
+import { asset, cvDefault, cvFile } from "../lib/links";
+import Icon from "./Icon.astro";
+---
+<dialog id="cv-modal" class="cv" aria-labelledby="cv-title">
+  <div class="cv-in" data-lenis-prevent>
+    <div class="cv-head"><h2 id="cv-title" class="display">Pick a CV</h2><button type="button" class="icon-btn" data-cv-close aria-label="Close CV picker"><Icon name="close" /></button></div>
+    <fieldset>
+      <legend class="muted">Same facts, three emphases. One page each.</legend>
+      {cvTracks.map((t, i) => (
+        <label>
+          <input type="radio" name="cv" value={t.id} checked={i === 0} data-href={cvFile(t.file)} data-file={`${t.file}.pdf`} />
+          <span><strong class="title">{t.label}</strong><small class="muted">{t.note}</small></span>
+          <em class="mono" data-cv-fit={t.id} hidden={i > 0}>Recommended</em>
+        </label>
+      ))}
+    </fieldset>
+    <div class="cv-pages" aria-hidden="true">{cvTracks.map((t, i) => <img src={asset(`media/cv/${t.file}.webp`)} width="800" height="1132" alt="" loading="lazy" decoding="async" data-cv-page={t.id} data-on={i ? undefined : ""} />)}</div>
+    <div class="cv-actions">
+      <a class="cta" href={cvDefault} download={`${cvTracks[0].file}.pdf`} data-cv-download><span>Download PDF</span><span class="badge"><Icon name="down" size={20} /></span></a>
+      <a class="link" href={cvDefault} target="_blank" rel="noopener" data-cv-view>Preview in a new tab</a>
+    </div>
+  </div>
+</dialog>
+
+<style is:global>
+  .cv { width: min(60rem, calc(100vw - 2rem)); background: #fff; color: var(--ink-dark); }
+  .cv-in { display: grid; grid-template-columns: 1fr minmax(0, 21rem); grid-template-rows: auto 1fr auto; gap: 1.4rem 2.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; padding: clamp(1.1rem, 3vw, 2.2rem); }
+  .cv-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .cv-head h2 { font-size: clamp(2rem, 4vw, 3rem); }
+  .cv fieldset { border: 0; padding: 0; margin: 0; }
+  .cv legend { margin-bottom: 1rem; }
+  .cv label { position: relative; display: flex; align-items: center; gap: 1rem; padding: 1.1rem 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .cv label:last-child { border-bottom: 1px solid var(--line); }
+  .cv label input { appearance: none; flex: none; width: 1.15rem; height: 1.15rem; border: 1px solid var(--ink); }
+  .cv label input:checked { background: var(--accent-gold); box-shadow: inset 0 0 0 3px #fff; }
+  .cv label span { flex: 1; } .cv label strong { display: block; font-size: 1.2rem; } .cv label small { display: block; margin-top: 0.3rem; font-size: 0.92rem; }
+  .cv label em { font-style: normal; color: var(--gold-ink); }
+  .cv-pages { position: relative; grid-row: 2 / 4; grid-column: 2; aspect-ratio: 800 / 1132; background: var(--bg-paper); border: 1px solid var(--line); overflow: hidden; }
+  .cv-pages img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.35s; }
+  .cv-pages img[data-on] { opacity: 1; }
+  .cv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; align-self: end; }
+  @media (max-width: 47.99rem) { .cv-in { grid-template-columns: minmax(0, 1fr); } .cv-pages { display: none; } .cv label { flex-wrap: wrap; } .cv label em { margin-left: 2.15rem; } .cv-actions .cta { width: 100%; } }
+</style>

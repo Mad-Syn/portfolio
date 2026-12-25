@@ -1,0 +1,468 @@
+// Visual and functional audit of the built site. Usage: npm run build && npm run audit
+//   node scripts/audit_3d.mjs [--root dist] [--only hero,studio,bench] [--gl vulkan|gl-egl|swiftshader]
+// The jobs check looks and behaviour; the frame-time benchmark runs last, three passes, and the median counts.
+// Five browsers share the work, so a full run stays near a minute and a half. CHROMIUM_PATH overrides the browser.
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { chromium } from "playwright";
+import { bench, table } from "./bench.mjs";
+import { serve } from "./serve.mjs";
+
+const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? "" : process.argv[i + 1]; };
+const only = arg("only").split(",").filter(Boolean), GL = arg("gl") || "vulkan", ROOT = arg("root") || "dist";
+const OUT = ".tmp/audit-3d";
+const server = await serve(ROOT), URL_ = server.url;
+const LOCAL = `${homedir()}/.hermes/tools/chromium-1254/chrome-linux64/chrome`;
+const executablePath = process.env.CHROMIUM_PATH || (existsSync(LOCAL) ? LOCAL : undefined);
+mkdirSync(OUT, { recursive: true });
+
+const results = [], check = (name, ok, info = "") => { results.push({ name, ok: !!ok, info: String(info) }); if (!ok) console.log(`  FAIL  ${name}  ${info}`); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Runs in the page before any script: counts contexts and records losses. */
+const probe = () => {
+  const seen = new Set(); window.__gl = { made: 0, lost: 0 };
+  for (const C of [HTMLCanvasElement, typeof OffscreenCanvas === "undefined" ? null : OffscreenCanvas]) {
+    if (!C) continue;
+    const get = C.prototype.getContext;
+    C.prototype.getContext = function (type, ...rest) {
+      const ctx = get.call(this, type, ...rest);
+      if (ctx && /webgl/.test(type) && !seen.has(ctx)) { seen.add(ctx); window.__gl.made++; this.addEventListener("webglcontextlost", () => window.__gl.lost++); }
+      return ctx;
+    };
+  }
+};
+
+/** Keeps the last frame readable, so the 3D layer can be compared with the type behind it pixel by pixel. */
+const keepPixels = () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return get.call(this, t, /webgl/.test(t) ? { ...o, preserveDrawingBuffer: true } : o); }; };
+
+async function open(browser, { w = 1440, h = 900, path = "", intro = false, touch = false, reduced = false, ready = true, js = true, keep = false, block = "" } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, javaScriptEnabled: js, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch, reducedMotion: reduced ? "reduce" : "no-preference", permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await ctx.newPage(), log = [];
+  page.on("console", (m) => { if (m.type() === "error") log.push(`console: ${m.text()}`); });
+  page.on("pageerror", (e) => log.push(`pageerror: ${e.message}`));
+  page.on("response", (r) => { if (r.status() >= 400) log.push(`${r.status()} ${r.url()}`); });
+  await page.addInitScript(probe);
+  if (keep) await page.addInitScript(keepPixels);
+  if (block) await page.route(block, (r) => r.abort());
+  if (!intro) await page.addInitScript(() => { try { sessionStorage.setItem("ryoku3d_intro", "1"); } catch {} });
+  await page.goto(URL_ + path, { waitUntil: "load" });
+  if (ready) await page.waitForFunction(() => window.__studio?.ready, null, { timeout: 45000 });
+  return { page, log, done: async (name) => {
+    const gl = await page.evaluate(() => window.__gl);
+    const bad = block ? log.filter((l) => !l.includes("ERR_FAILED")) : log;
+    check(`${name}: console and page errors`, bad.length === 0, bad.slice(0, 4).join(" | "));
+    check(`${name}: WebGL contexts <= 2`, gl.made <= 2, gl.made);
+    check(`${name}: WebGL contexts lost`, gl.lost === 0, gl.lost);
+    await ctx.close();
+  } };
+}
+/** Jumps, then lets reveals and springs settle. `at` is a share of the element's scrollable length. */
+async function go(page, sel, at = 0, settle = 1500) {
+  await page.evaluate(([sel, at]) => { const el = document.querySelector(sel), r = el.getBoundingClientRect(); window.scrollTo({ top: r.top + scrollY + Math.max(0, r.height - innerHeight) * at, behavior: "instant" }); }, [sel, at]);
+  await sleep(settle);
+}
+/** Moves there first, like a hand would. */
+const press = async (page, sel) => { const r = await page.locator(sel).boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 }); await sleep(120); await page.mouse.down(); await page.mouse.up(); };
+const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
+const overflow = async (page, name) => { const v = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); check(`${name}: no horizontal overflow`, v[0] <= v[1], v.join(" / ")); };
+/** Share of distinct colours in a canvas, read back in the frame it was drawn. */
+const paint = (page, sel) => page.evaluate((sel) => new Promise((res) => requestAnimationFrame(() => setTimeout(async () => {
+  const c = document.querySelector(sel), t = document.createElement("canvas"); t.width = 64; t.height = 40;
+  const stream = await createImageBitmap(c).catch(() => null); if (!stream) return res(-1);
+  const g = t.getContext("2d"); g.drawImage(stream, 0, 0, 64, 40);
+  const d = g.getImageData(0, 0, 64, 40).data, set = new Set(); for (let i = 0; i < d.length; i += 4) set.add(`${d[i] >> 3},${d[i + 1] >> 3},${d[i + 2] >> 3},${d[i + 3] >> 5}`);
+  res(set.size);
+}, 0))), sel);
+/** Visual proof that a region is not blank: distinct colours in a real screenshot, decoded in the page. */
+const colours = async (page, clip) => { const b = (await page.screenshot({ clip })).toString("base64"); return page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement("canvas"); c.width = 80; c.height = 50; const g = c.getContext("2d"); g.drawImage(i, 0, 0, 80, 50); const d = g.getImageData(0, 0, 80, 50).data, s = new Set(); for (let k = 0; k < d.length; k += 4) s.add((d[k] >> 1) * 16384 + (d[k + 1] >> 1) * 128 + (d[k + 2] >> 1)); return s.size; }, b); };
+/** Opacity of the 3D layer at every page pixel, kept in the page. */
+const grabAlpha = (page) => page.evaluate(() => { const c = document.querySelector("[data-foreground] canvas"), t = document.createElement("canvas"); t.width = innerWidth; t.height = innerHeight; const g = t.getContext("2d", { willReadFrequently: true }); g.drawImage(c, 0, 0, innerWidth, innerHeight); const d = g.getImageData(0, 0, innerWidth, innerHeight).data, a = (window.__alpha = new Uint8Array(innerWidth * innerHeight)); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; });
+/** Solid 3D pixels over some text, between the top and bottom of its ink, worst of a few moments: the ring and the head move, so one frame proves little. */
+async function covered(page, sels, moments = 2) {
+  let worst = { n: 0, at: "" };
+  for (let m = 0; m < moments; m++) {
+    await sleep(m ? 600 : 60); await grabAlpha(page);
+    const v = await page.evaluate((sels) => {
+      let top = { n: 0, at: "" }, boxes = 0; const pen = document.createElement("canvas").getContext("2d");
+      for (const el of document.querySelectorAll(sels)) for (const b of (() => { // Text nodes only: the masks that words rise out of are larger than the letters in them.
+        const out = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { if (!walk.currentNode.data.trim()) continue; const g = document.createRange(); g.selectNodeContents(walk.currentNode); out.push(...g.getClientRects()); } return out; })()) {
+        const c = getComputedStyle(el); pen.font = `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; const m = pen.measureText(el.textContent.trim() || "x"), r = { left: b.left, right: b.right, top: b.top + Math.max(0, m.fontBoundingBoxAscent - m.actualBoundingBoxAscent), bottom: b.bottom - Math.max(0, m.fontBoundingBoxDescent - m.actualBoundingBoxDescent) };
+        boxes++; let n = 0;
+        for (let y = Math.max(0, r.top | 0); y < Math.min(innerHeight, r.bottom); y++) for (let x = Math.max(0, r.left | 0); x < Math.min(innerWidth, r.right); x++) if (window.__alpha[y * innerWidth + x] > 100) n++;
+        if (n > top.n) top = { n, at: el.textContent.trim().slice(0, 32) };
+      }
+      return { ...top, boxes };
+    }, sels);
+    if (!v.boxes) return { n: -1, at: `nothing matches ${sels}` };
+    if (v.n > worst.n) worst = v;
+  }
+  return worst;
+}
+/** First and last row, and column, that the 3D layer paints solidly. The soft ground shadow stays below 200 and does not count. */
+const extent = async (page) => { await grabAlpha(page); return page.evaluate(() => { const a = window.__alpha, W = innerWidth, H = innerHeight; let x0 = W, x1 = -1, y0 = H, y1 = -1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 200) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, x1, y0, y1 }; }); };
+const box = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }, sel);
+/** WCAG contrast of the header's ink against the worst twentieth of the pixels behind one of its groups. */
+async function barContrast(page, sel = ".bar-end") {
+  const r = await box(page, sel), clip = { x: r.left, y: r.top + 4, width: r.right - r.left, height: r.bottom - r.top - 8 };
+  const hide = (v) => page.evaluate((v) => document.querySelectorAll(".bar-end > *, .bar-links > *, .brand > *").forEach((e) => { e.style.transition = "none"; e.style.opacity = v; }), v);
+  await hide("0"); await sleep(60);
+  const b = (await page.screenshot({ clip })).toString("base64"); await hide("");
+  return page.evaluate(async (b) => {
+    const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), L = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+    const ink = L(...getComputedStyle(document.querySelector("[data-bar]")).color.match(/[\d.]+/g).map(Number)), all = []; for (let k = 0; k < d.length; k += 4) { const p = L(d[k], d[k + 1], d[k + 2]); all.push((Math.max(p, ink) + 0.05) / (Math.min(p, ink) + 0.05)); }
+    all.sort((a, b) => a - b); return +all[(all.length * 0.05) | 0].toFixed(1);
+  }, b);
+}
+const hint = (page) => page.evaluate(() => { const c = document.querySelector("[data-hint-chip]"); return c.classList.contains("is-on") ? c.textContent : ""; });
+const lum = (rgb) => { const [r, g, b] = rgb.match(/[\d.]+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+/** Collisions between the 3D layer and the page at one window size, measured on real pixels. */
+const fit = (w, h) => async (b) => {
+  const { page, done } = await open(b, { w, h, keep: true }), at = `${w}`, extra = w !== 1440;
+  await sleep(700); await overflow(page, `${at} hero`); if (extra) await shot(page, `13-${w}-hero`);
+  { const c = await covered(page, ".hero h1 > *, .hero-copy p, .hero-note p, .hero-foot button, .hero-status span", 3); check(`${at} hero: figure covers no text`, c.n === 0, `${c.n} px of ${c.at}`); }
+  let gap = 1e9, hit = { n: 0, at: "" };
+  for (const p of [0, 0.5, 1]) {
+    await go(page, ".depth", p, 900);
+    const c = await covered(page, ".depth h2 span, .depth-bridge, .depth-bar li *"); if (c.n > hit.n || c.n < 0) hit = c;
+    gap = Math.min(gap, Math.round((await box(page, ".depth-bar")).top - (await extent(page)).y1));
+    if (extra && p === 0.5) await shot(page, `13-${w}-depth`);
+    if (p === 0.5) { const v = await page.evaluate(() => { const g = document.createElement("canvas").getContext("2d"), e = document.querySelector(".depth-words span:last-child"), c = getComputedStyle(e), r = e.getBoundingClientRect(); g.font = `500 ${c.fontSize} "Space Grotesk Variable"`; const m = g.measureText("Systems."), f = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent, base = r.top + (r.height - f) / 2 + m.fontBoundingBoxAscent; return Math.round(document.querySelector(".depth-bridge").getBoundingClientRect().top - base - m.actualBoundingBoxDescent); }); check(`${at} depth: the last descender clears the paragraph`, v >= 0, `${v} px`); }
+  }
+  check(`${at} depth: figure covers no text`, hit.n === 0, `${hit.n} px of ${hit.at}`);
+  check(`${at} depth: >= 44 px between the plinth and the bottom bar`, gap >= 44 && gap < 1e8, `${gap} px`);
+  let head = 1e9, foot = 1e9, tris = 0;
+  for (const p of [0.02, 0.5, 0.98]) {
+    await go(page, "#work", p, 1200); const e = await extent(page), hud = await box(page, "[data-hud]"), bar = await box(page, ".work-head");
+    head = Math.min(head, Math.round(e.y0 - bar.bottom)); foot = Math.min(foot, Math.round(hud.top - e.y1)); tris = Math.max(tris, await page.evaluate(() => window.__studio.triangles));
+    if (extra && p === 0.02) await shot(page, `13-${w}-work`);
+  }
+  check(`${at} work: exhibits clear the heading and the label row`, head >= 8 && foot >= 8, `${head} px above, ${foot} px below`);
+  check(`${at} work: only exhibits on the rail, no figure`, tris > 0 && tris < 1000, `${tris} triangles`);
+  await go(page, ".prelude", 0, 1100);
+  { const c = await covered(page, ".prelude h2 > *, .prelude p", 3); check(`${at} prelude: figure and lattice ring cover no text`, c.n === 0, `${c.n} px of ${c.at}`); }
+  if (extra) await shot(page, `13-${w}-prelude`);
+  for (const s of [".depth", "#work", ".portal", "#honors", "#services", ".prelude", "#lab", "#contact"]) { await go(page, s, 0.2, 350); await overflow(page, `${at} ${s}`); if (extra && s === "#contact") { await go(page, s, 1, 700); await shot(page, `13-${w}-footer`); } }
+  await go(page, "#lab", 0, 900); if (extra) await shot(page, `13-${w}-lab`);
+  { const r = await box(page, "[data-lab]"); check(`${at} lab: console fits one screen`, r.bottom <= h + 1, `${Math.round(r.bottom)} / ${h}`); }
+  await done(at);
+};
+
+const jobs = {
+  async hero(b) {
+    const { page, done } = await open(b);
+    check("hero: DAY is the default sky", (await page.evaluate(() => document.documentElement.dataset.sky)) === "day");
+    check("hero: switcher offers day, sunset, night", (await page.$$eval("[data-sky-set]", (l) => l.map((e) => e.dataset.skySet).join())) === "day,sunset,night");
+    await sleep(1100);
+    for (const [i, sky] of ["day", "sunset", "night"].entries()) {
+      if (i) { await page.click(`[data-sky-set=${sky}]`); await page.mouse.move(700, 100); await sleep(1700); }
+      await shot(page, `0${i + 1}-hero-${sky}`);
+      const v = await page.evaluate(() => ({ sky: document.documentElement.dataset.sky, nav: getComputedStyle(document.querySelector("[data-bar]")).color, h1: getComputedStyle(document.querySelector(".hero h1")).color, on: document.querySelector("[data-sky-set][aria-pressed=true]").dataset.skySet }));
+      check(`hero ${sky}: switcher, ink`, v.sky === sky && v.on === sky && (sky === "day" ? lum(v.nav) < 0.2 && lum(v.h1) < 0.2 : lum(v.nav) > 0.8 && lum(v.h1) > 0.8), JSON.stringify(v));
+      check(`hero ${sky}: figure is painted`, (await colours(page, { x: 560, y: 340, width: 340, height: 540 })) > 250);
+      { const a = page.evaluate(() => window.__studio.wasm); check(`hero ${sky}: engine runs on Rust/WASM`, (await a) === true); }
+      const c = {}; for (const s of [".brand", ".bar-links", ".bar-end"]) c[s] = await barContrast(page, s);
+      check(`hero ${sky}: header contrast >= 4.5:1`, Object.values(c).every((x) => x >= 4.5), JSON.stringify(c));
+    }
+    check("both canvases have pixels", (await paint(page, "[data-backdrop] canvas")) !== 0 && (await paint(page, "[data-foreground] canvas")) !== 0);
+    // The heavy photos below the fold are decoded while the visitor still reads the hero.
+    await page.waitForFunction(() => document.querySelector("[data-predecode]").complete && [...document.querySelectorAll("[data-cert]:not([hidden]) img")].slice(0, 6).every((i) => i.complete && i.naturalWidth), null, { timeout: 6000 }).then(() => check("pre-decode: PIMNAS photo and six certificates are ready on the hero", true), () => check("pre-decode: PIMNAS photo and six certificates are ready on the hero", false));
+    const s = await page.evaluate(() => window.__studio); console.log(`  hero: ${s.fps} fps, ratio ${s.ratio}, ${s.triangles} triangles`);
+    await done("hero");
+  },
+  async studio(b) {
+    const { page, done } = await open(b);
+    await go(page, "#about", 0, 1900); await shot(page, "04-about-studio");
+    check("about: pure white studio, dark ink", await page.evaluate(() => { const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); c.fillStyle = getComputedStyle(document.querySelector("#about")).backgroundColor; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join() === "255,255,255"; }) && lum(await page.evaluate(() => getComputedStyle(document.querySelector("[data-bar]")).color)) < 0.2);
+    await go(page, ".about-bio", 0, 1700); await shot(page, "04b-about-bio");
+    await go(page, ".depth", 0.55); await shot(page, "05-depth-headline");
+    await go(page, "#work", 0.5, 1700); await shot(page, "06-work-orbit");
+    await go(page, "#work", 0.02, 1700); await shot(page, "06a-work-start");
+    // Drag slides the rail, arrows step it, a click on the front plate opens its case.
+    const hud = () => page.textContent("[data-hud-index]"), a = await hud();
+    await page.mouse.move(900, 460); await sleep(120); await page.mouse.down();
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(900 - i * 32, 460); await sleep(16); }
+    await page.mouse.up(); await sleep(2200);
+    const c = await hud(); check("rail: drag slides it", a !== c, `${a} -> ${c}`);
+    await press(page, "[data-rail-next]"); await sleep(900);
+    const d = await hud(); check("rail: arrow button steps", c !== d, `${c} -> ${d}`);
+    await page.focus("[data-rail]"); await page.keyboard.press("ArrowLeft"); await sleep(900);
+    { const e = await hud(); check("rail: arrow key steps back", e === c, `${d} -> ${e}, expected ${c}`); }
+    await page.mouse.move(720, 460); await page.mouse.move(724, 464, { steps: 3 }); await sleep(250); const chip = await hint(page); await shot(page, "06b-work-hover"); await sleep(1300);
+    check("hint: names the plate, gone after a second", /drag.*click/i.test(chip) && (await hint(page)) === "", chip);
+    check("rail: canvas never takes the pointer", await page.evaluate(() => getComputedStyle(document.querySelector("[data-foreground] canvas")).pointerEvents === "none" || getComputedStyle(document.querySelector("[data-foreground]")).pointerEvents === "none"));
+    await page.mouse.click(720, 460); await sleep(900);
+    const id = await page.evaluate(() => document.querySelector("[data-sheet][open]")?.id ?? "none");
+    check("rail: click opens the case", id.startsWith("case-"), id);
+    await page.keyboard.press("Escape"); await sleep(300); check("case: Escape closes it", !(await page.$("[data-sheet][open]")));
+    await page.click('[data-lens="security"]'); await sleep(1500);
+    check("lens: URL follows, rail reorders", page.url().includes("lens=security") && (await hud()).startsWith("04"), `${page.url()} ${await hud()}`); await shot(page, "06c-work-lens");
+    await page.click('[data-lens="all"]');
+    await go(page, "[data-index-toggle]", 0, 300); await page.evaluate(() => scrollBy({ top: -110, behavior: "instant" })); await sleep(400); await page.click("[data-index-toggle]"); await sleep(1100);
+    check("index: nine rows", (await page.$$eval("[data-row]", (r) => r.filter((x) => x.getBoundingClientRect().height > 20).length)) === 9); await shot(page, "06d-work-index");
+    await done("studio");
+  },
+  async portal(b) {
+    const { page, done } = await open(b);
+    for (const [at, n] of [[0.04, "07a-portal-closed"], [0.42, "07-laptop-portal"], [0.72, "07b-portal-dive"], [0.84, "07c-portal-through"]]) { await go(page, ".portal", at, 1500); await shot(page, n); }
+    // Header ink against what is really behind it, all the way through the dive.
+    const ink = {}; for (const at of [0.05, 0.6, 0.64, 0.68, 0.72, 0.74, 0.76, 0.79, 0.84, 0.92]) { await go(page, ".portal", at, 600); ink[at] = Math.min(await barContrast(page, ".brand"), await barContrast(page, ".bar-links"), await barContrast(page, ".bar-end")); }
+    check("header: contrast >= 7:1 through the dive", Object.values(ink).every((v) => v >= 7), JSON.stringify(ink));
+    await go(page, ".portal", 0.99, 1500); await shot(page, "07d-portal-out");
+    await done("portal");
+  },
+  async honors(b) {
+    const { page, done } = await open(b);
+    await go(page, "#honors", 0, 1700); await shot(page, "08-aurora-honors");
+    await go(page, ".moment", 0, 200); await page.evaluate(() => scrollBy({ top: -110, behavior: "instant" })); await sleep(1300); await shot(page, "08b-pimnas");
+    await go(page, "#vault", 0, 1700); await shot(page, "08c-vault");
+    const shown = () => page.$$eval("[data-cert]:not([hidden])", (e) => e.length);
+    check("vault: six by default", (await shown()) === 6);
+    await page.click("[data-vault-more]"); await sleep(900); check("vault: thirteen on demand", (await shown()) === 13);
+    for (const [k, n] of [[2, 2], [3, 8], [4, 3]]) { await page.click(`[data-vault-filter]:nth-child(${k})`); await sleep(600); check(`vault: filter ${k} shows ${n}`, (await shown()) === n, await shown()); }
+    await page.click("[data-vault-filter]:nth-child(1)"); await sleep(700);
+    await page.click("[data-cert]:not([hidden]) button"); await sleep(900); await shot(page, "08f-lightbox");
+    check("lightbox opens", await page.$("#lightbox[open]")); await page.keyboard.press("Escape"); await sleep(300);
+    await go(page, ".ledger", 0, 1300); await shot(page, "08d-ledger");
+    check("CSIRT stays unlinked", await page.evaluate(() => !document.body.innerHTML.includes("PLACEHOLDER") && ![...document.querySelectorAll(".ledger a, .milestones a")].some((a) => /CSIRT/.test(a.textContent))));
+    await go(page, "#services", 0, 1500); await shot(page, "08e-services");
+    const s = await page.evaluate(() => ({ text: document.querySelector("#services").textContent, links: [...new Set([...document.querySelectorAll('a[href*="contra.com"]')].map((a) => a.href))].length, git: !!document.querySelector('a[href="https://github.com/Mad-Syn"]') }));
+    check("services: prices and days", ["$150", "$250", "$300", "3 days", "4 days", "5 days"].every((t) => s.text.toLowerCase().includes(t)));
+    check("links: four Contra addresses and the GitHub profile", s.links === 4 && s.git, JSON.stringify([s.links, s.git]));
+    await done("honors");
+  },
+  async lab(b) {
+    const { page, done } = await open(b);
+    await go(page, ".prelude", 0, 300); await page.evaluate(() => scrollBy({ top: -330, behavior: "instant" })); await sleep(1500); await shot(page, "09a-prelude-veil");
+    await go(page, ".prelude", 0, 1500); await shot(page, "09b-craft-studio");
+    await go(page, "#lab", 0, 300); await page.evaluate(() => scrollBy({ top: -430, behavior: "instant" })); await sleep(1500); await shot(page, "09-prelude-and-lab");
+    await go(page, "#lab", 0, 1500); await shot(page, "09c-lab-quantum");
+    const g = () => page.textContent("[data-q-g]"), start = await g(), energy = (v) => page.evaluate((v) => { const r = document.querySelector("[data-q-energy]"); r.value = v; r.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+    check("quantum: benchmark is 68.057", start.includes("68.057"), start);
+    await energy("0.4"); check("quantum: slider changes G", (await g()) !== start, await g());
+    const wasm = await page.evaluate(() => ({ on: window.__studio.wasm, bytes: window.__studio.wasmBytes, chip: document.querySelector("[data-q-solver]").textContent, ms: document.querySelector("[data-q-ms]").textContent }));
+    check("wasm: Rust engine is live and named in the lab", wasm.on === true && wasm.bytes > 0 && /rust\s*\/\s*wasm/i.test(wasm.chip) && /\d/.test(wasm.ms), JSON.stringify(wasm));
+    await energy("0"); check("quantum: back at zero energy, back at 68.057", (await g()).includes("68.057"), await g());
+    for (const t of ["genie", "security", "systems", "quantum"]) {
+      await page.click(`[data-lab-tab=${t}]`); await sleep(650);
+      check(`lab: ${t} panel shows`, await page.evaluate((t) => { const p = document.querySelector(`[data-lab-panel=${t}]`); return getComputedStyle(p).visibility === "visible" && [...document.querySelectorAll("[data-lab-panel][data-on]")].length === 1; }, t));
+      if (t === "genie") {
+        await page.evaluate(() => { const r = document.querySelector("[data-genie-range]"); r.value = "300"; r.dispatchEvent(new Event("input", { bubbles: true })); }); await sleep(150);
+        check("genie: window is drawn", await page.evaluate(() => { const c = document.querySelector("[data-genie-canvas]"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n / (d.length / 4) > 0.05; }));
+        await shot(page, "09d-lab-genie"); await page.click("[data-genie-toggle]"); await sleep(1200);
+        check("genie: docks", (await page.getAttribute("[data-genie]", "data-genie-state")) === "docked");
+      }
+      if (t === "security") { await page.click('[data-proc-tab="3"]'); await sleep(700); await shot(page, "09e-lab-security"); }
+      if (t === "systems") await shot(page, "09f-lab-systems");
+    }
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" })); await sleep(1600); await shot(page, "10-footer-monolith");
+    const read = () => page.evaluate(() => ["wib", "jst"].map((z) => document.querySelector(`.monolith [data-clock=${z}]`).textContent)), t0 = await read(); await sleep(1300); const t1 = await read();
+    const now = (tz) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format();
+    check("footer: Surabaya and Tokyo clocks tick live", t0[0] !== t1[0] && t0[1] !== t1[1] && t1[0].startsWith(now("Asia/Jakarta")) && t1[1].startsWith(now("Asia/Tokyo")), `${t0} -> ${t1}`);
+    { const r = await page.evaluate(() => { const e = document.querySelector(".monolith"), r = e.getBoundingClientRect(), W = document.documentElement.clientWidth; return { left: r.left, right: W - r.right, bottom: innerHeight - r.bottom, bg: getComputedStyle(e).backgroundColor }; }); check("footer: black poster, inset 40 px, framed by the sky", [r.left, r.right, r.bottom].every((v) => Math.abs(v - 40) < 2) && r.bg === "rgb(0, 0, 0)", JSON.stringify(r)); check("footer: the sky behind it is live", (await colours(page, { x: 0, y: 200, width: 38, height: 600 })) > 60); }
+    check("footer: headline, seal and RYOKU mark", await page.evaluate(() => /Let.s build something rigorous\./.test(document.querySelector(".monolith h2").textContent.replace(/\s+/g, " ")) && !!document.querySelector(".monolith .seal") && document.querySelector(".mono-mark").dataset.word === "RYOKU"));
+    await page.click(".mono-act [data-copy]"); await sleep(400);
+    check("footer: email copies", (await page.evaluate(() => navigator.clipboard.readText())).includes("@gmail.com"));
+    await done("lab");
+  },
+  async chrome(b) {
+    const { page, done } = await open(b, { path: "#work" }); await sleep(1500);
+    check("deep link lands on #work", await page.evaluate(() => Math.abs(document.querySelector("#work").getBoundingClientRect().top) < 4), await page.evaluate(() => document.querySelector("#work").getBoundingClientRect().top));
+    const state = () => page.evaluate(() => ({ menu: !document.querySelector("[data-menu]").hidden, sheet: document.querySelector("[data-sheet][open]")?.id ?? "" }));
+    await page.click("[data-menu-toggle]"); await sleep(700); const s0 = await state(); await shot(page, "11a-drawer");
+    { const r = await box(page, "[data-menu]"); check("drawer: full height on the right edge, up to 440 px", r.top === 0 && Math.round(r.bottom) === 900 && Math.round(r.right) === (await page.evaluate(() => document.documentElement.clientWidth)) && Math.round(r.right - r.left) <= 440, JSON.stringify(r)); }
+    await page.evaluate(() => (location.hash = "#case-ryoku-noir")); await sleep(1100); const s1 = await state(); await shot(page, "11b-case");
+    check("overlays: opening a case closes the drawer", s0.menu && !s0.sheet && !s1.menu && s1.sheet === "case-ryoku-noir", JSON.stringify([s0, s1]));
+    check("overlays: the page and header behind a case are inert", await page.evaluate(() => ["main", "[data-bar]"].every((q) => document.querySelector(q).inert)));
+    await page.keyboard.press("Control+k"); await sleep(500); const s2 = await state();
+    check("overlays: opening the palette closes the case", !s2.sheet && !!(await page.$("#palette[open]")), JSON.stringify(s2)); await page.keyboard.press("Escape"); await sleep(300);
+    await page.click("[data-menu-toggle]"); await sleep(500);
+    await page.keyboard.press("Control+k"); await sleep(400); const s3 = await state();
+    check("overlays: opening the palette closes the drawer", !s3.menu && !!(await page.$("dialog[open]")), JSON.stringify(s3));
+    await page.keyboard.type("mos"); await sleep(250); await shot(page, "11c-palette"); check("palette: search finds MoS2", (await page.$$eval("#palette-list li:not([hidden])", (l) => l.length)) > 0); await page.keyboard.press("Escape"); await sleep(250);
+    await go(page, "#work", 0.02, 900); await page.click("[data-menu-toggle]"); await sleep(500);
+    check("drawer: marks the current chapter", (await page.evaluate(() => document.querySelector("[data-menu] [data-menu-link][aria-current]")?.dataset.menuLink)) === "work");
+    await page.keyboard.press("Escape"); await sleep(500);
+    await page.click("[data-rail-open]"); await sleep(1000); await page.evaluate(() => document.querySelector("[data-sheet][open] .sheet-scroll").scrollTo(0, 900)); await sleep(700); await shot(page, "11e-case-body"); await page.keyboard.press("Escape"); await sleep(300);
+    await page.click("[data-menu-toggle]"); await sleep(500); await page.click("[data-menu] [data-cv-open]"); await sleep(900); await shot(page, "11d-cv");
+    check("cv: three tracks", (await page.$$("#cv-modal input[type=radio]")).length === 3); await page.keyboard.press("Escape"); await sleep(200);
+    await page.click("[data-sound-toggle]"); await sleep(300); check("audio: turns on", (await page.getAttribute("[data-sound-toggle]", "aria-pressed")) === "true"); await page.click("[data-sound-toggle]");
+    await page.click('.bar-links [data-menu-link="honors"]'); await sleep(3000);
+    check("header: jump lands on #honors", await page.evaluate(() => Math.abs(document.querySelector("#honors").getBoundingClientRect().top) < 4));
+    const barTop = () => page.evaluate(() => Math.round(document.querySelector("[data-bar]").getBoundingClientRect().bottom));
+    await page.mouse.move(700, 500); const rest = await barTop(); await page.mouse.wheel(0, 260); await sleep(1200); const down = await barTop();
+    check("header: 72 px, stays in place while scrolling", rest === 72 && down === rest, `${rest} ${down}`);
+    // The shield keeps a racing page from hovering what slides under the pointer. It must be gone the moment someone aims.
+    const guard = () => page.evaluate(() => document.elementFromPoint(700, 500).hasAttribute("data-shield"));
+    await page.mouse.move(700, 500); await sleep(400); const racing = await page.evaluate(() => new Promise((ok) => { let n = 0, up = 0; const f = () => { scrollBy({ top: 40, behavior: "instant" }); up += +(document.querySelector("[data-shield]").style.pointerEvents === "auto"); ++n < 30 ? requestAnimationFrame(f) : ok(up); }; requestAnimationFrame(f); }));
+    await sleep(120); check("shield: up while the page races, down at rest", racing > 10 && !(await guard()), `${racing} of 30 frames`);
+    const ratios = {}; for (const [s, p] of [["#about", 0], [".about-bio", 0], [".depth", 0.5], ["#work", 0.02], ["#honors", 0], [".moment", 0.3], ["#vault", 0], ["#services", 0], [".prelude", 0], ["#lab", 0], ["#contact", 1]]) { await go(page, s, p, 600); ratios[s] = Math.min(await barContrast(page, ".bar-end"), await barContrast(page, ".bar-links")); }
+    check("header: contrast >= 7:1 in every chapter", Object.values(ratios).every((v) => v >= 7), JSON.stringify(ratios));
+    await done("chrome");
+  },
+  /** The words are his own, the type is the brief's three families, the cursor is the system's. */
+  async identity(b) {
+    const { page, done } = await open(b); await page.evaluate(() => document.querySelectorAll("img").forEach((i) => (i.loading = "eager"))); await sleep(1500);
+    const bad = await page.evaluate(() => [...document.images].filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.src)); check("images: all decoded", bad.length === 0, bad.slice(0, 3).join(" "));
+    const v = await page.evaluate(() => {
+      const all = [...document.querySelectorAll("*")], css = all.map((e) => [e, getComputedStyle(e)]), name = (l) => [...new Set(l.map(([e]) => `${e.tagName}.${e.className?.baseVal ?? e.className}`))].slice(0, 5).join(" ");
+      return { text: document.documentElement.innerHTML, none: name(css.filter(([, s]) => s.cursor === "none")), fonts: [...new Set(css.map(([, s]) => s.fontFamily.split(",")[0].replace(/"/g, "")))], ids: ["top", "about", "work", "honors", "services", "lab", "contact"].filter((i) => !document.getElementById(i)) };
+    });
+    const words = ["Still scrolling", "third coffee", "Where Physics Meets Code", "Good sign", "Got A Project", "Sagar", "stone hands"], hit = words.filter((w) => v.text.toLowerCase().includes(w.toLowerCase()));
+    check("anti-clone: none of the borrowed copy in the DOM", hit.length === 0 && !/\bhello\b/i.test(await page.evaluate(() => document.body.innerText)), hit.join(", "));
+    check("cursor: the system cursor is never hidden", v.none === "", v.none);
+    check("type: Space Grotesk, Space Mono and Cormorant Garamond only", v.fonts.every((f) => ["Space Grotesk Variable", "Space Mono", "Cormorant Garamond"].includes(f)), v.fonts.join(", "));
+    check("anchors: all seven exist", v.ids.length === 0, v.ids.join());
+    const units = await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), out = []; for (let t; (t = w.nextNode()); ) if (/\u00b5S|\u03bcS|MoS|\d[ \u00a0](Hz|KB|eV|nm)\b/.test(t.data) && getComputedStyle(t.parentElement).textTransform === "uppercase") out.push(t.data.trim().slice(0, 40)); return out; });
+    check("type: formulas and units keep their case", units.length === 0, units.slice(0, 6).join(" | "));
+    const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${d}/${e.name}`) : /\.(html|css|js)$/.test(e.name) ? [`${d}/${e.name}`] : []));
+    const built = files(ROOT).map((f) => [f, readFileSync(f, "utf8")]), left = built.flatMap(([f, t]) => [...words, "cursor:none", "cursor: none"].filter((w) => t.includes(w)).map((w) => `${w} in ${f}`));
+    check("anti-clone: none of it in the built files either", built.length > 3 && left.length === 0, left.slice(0, 4).join(", "));
+    const html = await page.content();
+    check("privacy: no phone number in the HTML", !/(\+62|(?<![\d.])08)\d[\d\s-]{7,}/.test(html)); check("seo: og:image", /og-card\.png/.test(html));
+    await done("identity");
+    const lens = await open(b, { path: "?lens=security#work" }); await sleep(1200);
+    check("lens: ?lens=security deep link", (await lens.page.textContent("[data-hud-index]")).startsWith("04") && (await lens.page.getAttribute("[data-lens=security]", "aria-pressed")) === "true"); await lens.done("lens link");
+  },
+  /** The living figure: four poses, one per chapter, and what he does when somebody says hi. */
+  async figure(b) {
+    const { page, done } = await open(b, { keep: true });
+    const mix = (place) => page.evaluate((p) => { const s = window.__studio.stances[p]; return { live: s.live, mix: [...s.mix].map((v) => +v.toFixed(2)) }; }, place), greets = () => page.evaluate(() => window.__studio.greets);
+    /** Solid 3D pixels inside a slot, as a share of it. */
+    const inked = async (sel) => { await grabAlpha(page); return page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); let n = 0, all = 0; for (let y = Math.max(0, r.top | 0); y < Math.min(innerHeight, r.bottom); y += 2) for (let x = Math.max(0, r.left | 0); x < Math.min(innerWidth, r.right); x += 2) { all++; if (window.__alpha[y * innerWidth + x] > 200) n++; } return +(n / Math.max(1, all)).toFixed(3); }, sel); };
+    const names = ["SeatTyping", "StandWave", "ZeroGFloat", "ConductRing"], places = [["hero", "#top", 0], ["about", ".about-bio", -110], ["depth", ".depth", 170], ["prelude", ".prelude", 60]];
+    check("about: he has not greeted anybody yet", (await greets()) === 0);
+    for (const [k, [place, sel, by]] of places.entries()) {
+      const seen = await greets();
+      await go(page, sel, 0, 60); if (by) await page.evaluate((by) => scrollBy({ top: by, behavior: "instant" }), by);
+      if (place === "about") { const n = await greets(); await sleep(3500); const m = await greets(); check("about: waves hello by himself, once", n === seen && m === seen + 1, `${seen} before, ${m} after`); } else await sleep(2000);
+      const v = await mix(place), full = await inked(`[data-slot=${place}]`);
+      check(`figure: ${names[k]} in ${place}`, v.live && v.mix[k] > 0.97 && full > 0.08, `${JSON.stringify(v)}, covers ${full}`);
+      // A click has to be seen, not only counted: compare the figure's outline just before and in the middle of the wave.
+      const r = await box(page, `[data-slot=${place}]`), x = (r.left + r.right) / 2, y = (Math.max(80, r.top) + Math.min(880, r.bottom)) / 2, before = await greets();
+      await page.mouse.move(x, y, { steps: 3 }); await sleep(900); await grabAlpha(page); await page.evaluate(() => (window.__was = window.__alpha));
+      await page.mouse.down(); await page.mouse.up(); await sleep(620); await grabAlpha(page);
+      const moved = await page.evaluate(() => { let n = 0; for (let i = 0; i < window.__alpha.length; i++) n += +((window.__alpha[i] > 128) !== (window.__was[i] > 128)); return n; });
+      check(`figure: a click in ${place} makes him wave`, (await greets()) === before + 1 && moved > 700, `${moved} px of his outline changed`);
+      await shot(page, `18-${place}-wave`); await sleep(1300);
+    }
+    await go(page, ".about-bio", 0, 200);
+    const badge = await page.evaluate(() => { const i = document.querySelector("[data-about-badge] img"), r = i.getBoundingClientRect(); return { w: r.width, h: r.height, round: getComputedStyle(i).borderRadius, big: [...document.querySelectorAll("#about img")].filter((e) => e.getBoundingClientRect().width > 80).length, text: document.querySelector("[data-about-badge] p").textContent }; });
+    check("about: round portrait badge, 80 px at most, and no large photo", badge.w === badge.h && badge.w <= 80 && badge.round === "50%" && badge.big === 0 && /GPA 3\.48/.test(badge.text), JSON.stringify(badge));
+    const stage = await box(page, ".about-stage"), story = await box(page, ".about-story"); check("about: the stage has the two left columns to itself", stage.right <= story.left + 1 && stage.right - stage.left > 480, `${Math.round(stage.right - stage.left)} px wide`);
+    await page.focus('[data-slot="about"]'); const n = await greets(); await page.keyboard.press("Enter"); await sleep(150); check("about: Enter on the stage says hi as well", (await greets()) === n + 1);
+    await done("figure");
+  },
+  /** Everything that moves with the page or the pointer. */
+  async kinetic(b) {
+    const { page, done } = await open(b), css = (sel, prop) => page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s))[p], [sel, prop]);
+    const scroll = (by, frames = 24) => page.evaluate(([by, n]) => new Promise((ok) => { const f = () => { scrollBy({ top: by, behavior: "instant" }); --n > 0 ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); }), [by, frames]);
+    check("hero: every word has risen", await page.evaluate(() => document.querySelector(".hero").classList.contains("is-lit") && document.querySelectorAll(".hero h1 .rise-word").length >= 5));
+    const ink = () => page.evaluate(() => [...document.querySelectorAll(".scrub-word")].map((w) => +getComputedStyle(w).opacity));
+    await page.evaluate(() => scrollTo({ top: document.querySelector(".about-statement").getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: "instant" })); await sleep(300); const half = await ink();
+    await go(page, "#about", 0, 400); const full = await ink();
+    check("about: the statement inks in word by word", half.length > 15 && half[0] > 0.9 && half.at(-1) < 0.5 && full.every((v) => v === 1), `${half.map((v) => v.toFixed(1)).join(" ")}`);
+    const shift = () => page.evaluate(() => [...document.querySelectorAll(".depth-words > span")].map((e) => new DOMMatrix(getComputedStyle(e).transform).e / innerWidth * 100));
+    await go(page, ".depth", 0, 300); const d0 = await shift(); await go(page, ".depth", 1, 300); const d1 = await shift();
+    check("depth: the three lines cross each other", Math.abs(d0[0] + 2.5) < 0.1 && Math.abs(d1[0] - 3.5) < 0.1 && Math.abs(d0[1] - 3.5) < 0.1 && Math.abs(d1[1] + 4) < 0.1 && Math.abs(d0[2] + 2) < 0.1 && Math.abs(d1[2] - 2.5) < 0.1, JSON.stringify([d0, d1].map((l) => l.map((v) => +v.toFixed(2)))));
+    await go(page, "#work", 0.02, 1500); const line = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("[data-rail-progress]")).transform).a), first = await line();
+    await page.click("[data-rail-prev]"); await sleep(1400); const last = await line(); check("work: the progress line runs from 1/9 to 9/9", Math.abs(first - 1 / 9) < 0.03 && last > 0.97, `${first.toFixed(3)}, ${last.toFixed(3)}`);
+    await go(page, "#honors", 0, 700); const at = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".tools-row")).transform).e), drift = async (ms) => { const a = await at(); await sleep(ms); return (await at()) - a; };
+    const calm = await drift(400); await scroll(9, 14); const a = await at(); await scroll(-12, 30); const c = await at(); await scroll(-10, 10); const back = (await at()) - c;
+    check("honors: the marquee runs by itself and turns round on the way up", calm < -4 && back > 4, `${calm.toFixed(1)} px at rest, ${back.toFixed(1)} px while scrolling up (${a.toFixed(0)} to ${c.toFixed(0)})`);
+    for (const [name, sel, lead] of [["the PIMNAS photo", ".moment figure", -160], ["a certificate", ".cert-card", -200], ["a service card", ".services-grid a", -160]]) {
+      await go(page, sel, 0, 200); await page.evaluate((y) => scrollBy({ top: y, behavior: "instant" }), lead); await sleep(1300);
+      const r = await box(page, sel); await page.mouse.move(r.left + 30, r.top + 30, { steps: 4 }); await page.mouse.move(r.left + 24, r.top + 24, { steps: 2 }); await sleep(700);
+      const v = await page.evaluate((s) => ({ m: new DOMMatrix(getComputedStyle(document.querySelector(s)).transform), sheen: +getComputedStyle(document.querySelector(`${s} > .sheen`)).opacity }), sel); await shot(page, `19-tilt-${sel.replace(/\W+/g, "")}`);
+      await page.mouse.move(4, 500); await sleep(1000); const rest = await css(sel, "transform");
+      check(`tilt: ${name} tips towards the pointer and comes back`, v.m.is2D === false && v.sheen > 0.9 && rest === "none", `sheen ${v.sheen}, then ${rest}`);
+    }
+    await go(page, ".mono-act", 0, 900); { const sel = ".mono-act .cta", r = await box(page, sel); await page.mouse.move(r.right - 6, r.bottom - 6, { steps: 4 }); await sleep(600); const v = (await css(sel, "translate")).match(/-?[\d.]+/g)?.map(Number) ?? [0]; await page.mouse.move(4, 400); await sleep(900); const rest = await css(sel, "translate");
+      check("magnet: the button leans at most 6 px and snaps back", v[0] > 3 && v.every((x) => Math.abs(x) <= 6) && rest === "none", `${v.join(" ")}, then ${rest}`); }
+    await go(page, "#lab", 0, 600); const under = () => page.evaluate(() => { const l = document.querySelector("[data-lab-line]").getBoundingClientRect(), t = document.querySelector("[data-lab-tab][aria-selected=true]").getBoundingClientRect(); return Math.abs(l.left - t.left) < 2 && Math.abs(l.width - t.width) < 2 && Math.abs(l.top - t.top) < 3; }), u0 = await under(); await page.click("[data-lab-tab=security]"); await sleep(900);
+    check("lab: one gold line slides under the chosen tab", u0 && (await under()));
+    await done("kinetic");
+  },
+  fit1440: fit(1440, 900), fit1280: fit(1280, 800), fit1920: fit(1920, 1080),
+  async intro(b) {
+    // The Rust file is blocked: the TypeScript engine takes over and nothing else changes.
+    const ts = await open(b, { block: "**/*.wasm" }); await go(ts.page, "#work", 0.02, 1300); await shot(ts.page, "17-no-wasm-work"); await go(ts.page, "#lab", 0, 1300);
+    const v = await ts.page.evaluate(() => ({ wasm: window.__studio.wasm, g: document.querySelector("[data-q-g]").textContent, chip: document.querySelector("[data-q-solver]").textContent }));
+    check("wasm blocked: TypeScript engine gives the same benchmark", v.wasm === false && v.g.includes("68.057") && /typescript/i.test(v.chip), JSON.stringify(v)); await ts.done("wasm blocked");
+    const { page, done } = await open(b, { intro: true, ready: false });
+    await sleep(350); await shot(page, "00-preloader");
+    check("preloader: shows once", await page.evaluate(() => document.documentElement.classList.contains("intro")));
+    await sleep(3400); check("preloader: lifts", await page.evaluate(() => !document.documentElement.classList.contains("intro")));
+    await done("preloader");
+  },
+  async mobile(b) {
+    const { page, done } = await open(b, { w: 390, h: 844, touch: true, keep: true });
+    await sleep(700); await shot(page, "12-mobile-390"); await overflow(page, "390 top");
+    { const c = await covered(page, ".hero h1 > *, .hero-copy p, .hero-foot button"); check("mobile hero: figure covers no text", c.n === 0, `${c.n} px of ${c.at}`); }
+    { const r = await box(page, ".hero-status"); check("mobile hero: fits one screen, status line included", r.bottom <= 844, Math.round(r.bottom)); }
+    let i = 0;
+    for (const s of ["#about", ".about-bio", ".depth", "#work", "[data-index-toggle]", ".portal", "#honors", ".moment", "#vault", "#services", ".prelude", "#lab", "#contact"]) { if (!(await page.$(s))) { check(`mobile: ${s} exists`, false); continue; } await go(page, s, 0, 650); await shot(page, `12-m${String(++i).padStart(2, "0")}`); await overflow(page, `390 ${s}`); }
+    for (const [s, words] of [[".depth", ".depth h2 span, .depth-bridge"], [".prelude", ".prelude h2 > *, .prelude p"]]) { await go(page, s, 0, 900); const c = await covered(page, words); check(`mobile ${s}: figure covers no text`, c.n === 0, `${c.n} px of ${c.at}`); }
+    check("mobile: the 3D stage in About is gone and leaves no gap", await page.evaluate(() => { const top = (s) => document.querySelector(s).getBoundingClientRect(); return top(".about-stage").height === 0 && top(".about-story").top - top(".about-top").bottom < 100; }));
+    check("mobile: skips the laptop model", await page.evaluate(() => !performance.getEntriesByType("resource").some((e) => e.name.includes("laptop-portal"))));
+    check("mobile: snap carousel replaces the rail", await page.evaluate(() => getComputedStyle(document.querySelector("[data-snap]")).display === "flex"));
+    const small = await page.evaluate(() => [...document.querySelectorAll("button, a")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility === "visible" && r.height < 24; }).map((e) => (e.textContent || e.ariaLabel).trim().slice(0, 30)));
+    check("mobile: tap targets are at least 24 px", small.length === 0, small.slice(0, 6).join(", "));
+    await page.click("[data-menu-toggle]"); await sleep(700); await shot(page, "12-m14-drawer"); await overflow(page, "390 drawer");
+    await done("mobile");
+  },
+  async calm(b) {
+    const calm = await open(b, { reduced: true });
+    await go(calm.page, "#work", 0, 500); await shot(calm.page, "14-reduced-work");
+    check("reduced motion: flat layout", await calm.page.evaluate(() => document.documentElement.classList.contains("is-flat")));
+    const frozen = await calm.page.evaluate(async () => { const c = () => new Promise((r) => requestAnimationFrame(() => { const t = document.createElement("canvas"); t.width = 48; t.height = 30; const g = t.getContext("2d"); g.drawImage(document.querySelector("[data-backdrop] canvas"), 0, 0, 48, 30); r(g.getImageData(0, 0, 48, 30).data.join()); })); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); const a = await c(); await new Promise((r) => setTimeout(r, 500)); return a === await c(); });
+    check("reduced motion: backdrop stands still", frozen);
+    check("reduced motion: the statement is fully inked, the marquee rests", await calm.page.evaluate(() => [...document.querySelectorAll(".scrub-word")].every((w) => getComputedStyle(w).opacity === "1") && !document.querySelector(".tools-row").style.transform));
+    await go(calm.page, ".depth", 0, 500); await shot(calm.page, "14-reduced-depth"); await calm.done("reduced");
+    const none = await b.newContext({ viewport: { width: 1440, height: 900 } }), q = await none.newPage(), errs = [];
+    q.on("pageerror", (e) => errs.push(e.message));
+    await q.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...r) { return /webgl/.test(t) ? null : g.call(this, t, ...r); }; sessionStorage.setItem("ryoku3d_intro", "1"); });
+    await q.goto(URL_); await sleep(1500); await shot(q, "15-no-webgl");
+    check("no WebGL: page still works", errs.length === 0 && (await q.evaluate(() => document.documentElement.classList.contains("no-webgl") && document.documentElement.classList.contains("is-flat"))), errs.join(" "));
+    await q.evaluate(() => document.querySelector("#honors").scrollIntoView({ behavior: "instant" })); await sleep(700); await shot(q, "15b-no-webgl-honors"); await none.close();
+    const plain = await open(b, { js: false, ready: false }).catch((e) => { check("no JavaScript: page opens", false, e.message); });
+    if (plain) { await shot(plain.page, "16-no-js"); const hidden = await plain.page.locator(".js, .intro").count(); check("no JavaScript: nothing stays hidden", hidden === 0 && await plain.page.locator(".about-statement").isVisible() && await plain.page.locator("[data-snap]").isVisible()); await plain.page.context().close(); }
+  },
+};
+
+const started = Date.now();
+for (const [f, max] of [["public/wasm/ryoku_engine.wasm", 80 * 1024], ["public/models/muhammad-avatar.glb", 1.5 * 1024 * 1024], ["public/models/laptop-portal.glb", 450 * 1024]]) { const n = existsSync(f) ? statSync(f).size : 0; check(`budget: ${f}`, n > 0 && n <= max, n); }
+for (const f of ["pose-hero-seat", "pose-about-wave", "pose-depth-float", "pose-prelude-conduct", "laptop-open"].map((n) => `scripts/.tmp/${n}.png`)) check(`preview: ${f}`, existsSync(f));
+try {
+  const queue = Object.keys(jobs).filter((j) => !only.length || only.includes(j));
+  // Five at a time: enough to finish in about a minute without starving the GPU.
+  await Promise.all(Array.from({ length: Math.min(5, queue.length) }, async () => {
+    const browser = await chromium.launch({ executablePath, headless: true, args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", `--use-angle=${GL}`, ...(GL === "swiftshader" ? ["--enable-unsafe-swiftshader"] : [])] });
+    for (let name; (name = queue.shift()); ) { const t = Date.now(); try { await jobs[name](browser); } catch (e) { check(`${name}: finished`, false, e.message.split("\n").slice(0, 3).join(" ")); } console.log(`  ${name} done in ${((Date.now() - t) / 1000).toFixed(1)} s`); }
+    await browser.close();
+  }));
+} finally { server.close(); }
+let frames;
+if (!only.length || only.includes("bench")) {
+  // Other programs share the GPU, so one pass proves little either way. Three passes, and the median counts, not the best.
+  // The load is printed next to the result: on a busy or hot machine a miss says little about the site.
+  const cpu = () => { try { const v = readFileSync("/proc/stat", "utf8").split("\n")[0].trim().split(/\s+/).slice(1).map(Number); return [v[3] + v[4], v.reduce((a, b) => a + b, 0)]; } catch { return [0, 0]; } };
+  // Five browsers have just heated the machine up, and a hot laptop clocks down. Let it breathe first.
+  await sleep(12000); const c0 = cpu(); await sleep(1500); const c1 = cpu(), busy = c1[1] > c0[1] ? Math.round(100 * (1 - (c1[0] - c0[0]) / (c1[1] - c0[1]))) : -1;
+  console.log(`  other programs keep the CPU ${busy < 0 ? "?" : busy} % busy before the benchmark`);
+  const runs = []; for (let i = 0; i < 3; i++) { await sleep(1500); runs.push(await bench({ root: ROOT, gl: GL })); }
+  console.log(`  passes: ${runs.map((r) => `${r.total.fps} fps (p50 ${r.total.p50} ms, max ${r.total.max} ms)`).join(", ")}`);
+  frames = { ...[...runs].sort((a, b) => a.total.fps - b.total.fps)[1], passes: runs.map((r) => ({ ...r.total, chapters: Object.fromEntries(Object.entries(r.chapters).map(([k, c]) => [k, c.fps])) })), cpuBusyBefore: busy };
+  const middle = (k) => runs.map((r) => r.chapters[k]?.fps ?? 0).sort((a, b) => a - b)[1], each = Object.fromEntries(Object.keys(frames.chapters).map((k) => [k, middle(k)]));
+  console.log(`  chapters, median of the passes: ${JSON.stringify(each)}`);
+  console.log(table(frames));
+  check("frames: 0 layout reads and 0 hit tests inside the loop", runs.every((r) => r.spy.rects === 0 && r.spy.points === 0), JSON.stringify(runs.map((r) => r.spy)));
+  if (GL === "vulkan") check("frames: 120 fps or better from Hero to the Lab", frames.total.fps >= 120 && frames.total.p50 <= 8.5, `p50 ${frames.total.p50} ms, p95 ${frames.total.p95} ms, ${frames.total.fps} fps`);
+  if (GL === "vulkan") check("frames: 120 fps or better in Honors", frames.chapters.honors.fps >= 120, `${frames.chapters.honors.fps} fps`);
+  if (GL === "vulkan") check("frames: 120 fps or better in every chapter", Object.values(each).every((v) => v >= 120), JSON.stringify(each));
+}
+const failed = results.filter((r) => !r.ok);
+writeFileSync(`${OUT}/report.json`, JSON.stringify({ at: new Date().toISOString(), gl: GL, seconds: (Date.now() - started) / 1000, passed: results.length - failed.length, failed, frames, results }, null, 2));
+console.log(`\n${results.length - failed.length} / ${results.length} checks passed in ${((Date.now() - started) / 1000).toFixed(0)} s (${GL})`);
+process.exit(failed.length ? 1 : 0);

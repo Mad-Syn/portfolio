@@ -1,0 +1,49 @@
+---
+import { lenses, LINKS, profile, projects, stack } from "../data/profile";
+import { menu } from "../lib/nav";
+import Icon from "./Icon.astro";
+type Item = { action: string; value?: string; label: string; hint: string; keys?: string };
+const items: Item[] = [
+  ...menu.map((s) => ({ action: "section", value: s.id, label: s.label, hint: "Section", keys: "go to section jump" })),
+  ...projects.map((p) => ({ action: "project", value: p.id, label: p.title, hint: "Case study", keys: `${p.kicker} ${p.stack.join(" ")}` })),
+  ...lenses.map((l) => ({ action: "lens", value: l.id, label: l.id === "all" ? "Lens: show all work" : `Lens: ${l.label}`, hint: "Recruiter lens", keys: "recruiter role view filter sort hiring reorder" })),
+  { action: "section", value: "about", label: "Background and education", hint: "About", keys: stack.flatMap((g) => [g.group, ...g.items]).join(" ") },
+  ...(["day", "sunset", "night"] as const).map((s) => ({ action: "sky", value: s, label: `Sky: ${s}`, hint: "Hero", keys: "weather light theme mode dark aurora" })),
+  { action: "copy", value: profile.email, label: "Copy email", hint: profile.email, keys: "contact mail address" },
+  { action: "link", value: LINKS.contra, label: "Open Contra services", hint: "contra.com", keys: "freelance hire" },
+  { action: "link", value: LINKS.github, label: "Open GitHub", hint: "Mad-Syn", keys: "code repositories source mad-syn" },
+  { action: "cv", label: "Resume / CV", hint: "3 versions, PDF", keys: "download résumé resume curriculum vitae pdf data ai security oil gas engineering" },
+  { action: "lab", value: "quantum", label: "Tune the MoS₂ simulator", hint: "Lab", keys: "quantum transport fermi landauer transistor simulation" },
+  { action: "lab", value: "genie", label: "Play the Genie shader", hint: "Lab", keys: "window dock animation demo minimize" },
+  { action: "lab", value: "security", label: "Walk the disclosure process", hint: "Lab", keys: "security csirt vulnerability" },
+  { action: "section", value: "vault", label: "Certificate vault", hint: "Honors", keys: "certificates hki copyright awards medals" },
+  { action: "motion", label: "Pause or resume motion", hint: "Motion", keys: "animation stop reduce" },
+  { action: "sound", label: "Toggle ambient sound", hint: "Off by default", keys: "audio mute click volume" },
+];
+---
+<dialog id="palette" class="palette" aria-label="Command palette">
+  <div class="palette-top">
+    <Icon name="search" />
+    <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search projects, sections and actions" placeholder="Search projects, sections, actions" autocomplete="off" spellcheck="false" />
+    <button type="button" data-palette-close aria-label="Close command palette"><Icon name="close" /></button>
+  </div>
+  <ul id="palette-list" role="listbox" tabindex="-1" aria-label="Results" data-lenis-prevent>
+    {items.map((it, i) => <li id={`cmd-${i}`} role="option" aria-selected="false" data-action={it.action} data-value={it.value} data-label={it.label} data-keys={it.keys}><span>{it.label}</span><span class="mono mono-keep">{it.hint}</span></li>)}
+  </ul>
+  <p data-palette-empty hidden>Nothing matches. Try “MoS₂”, “security” or “sky”.</p>
+</dialog>
+
+<style is:global>
+  .palette { width: min(40rem, calc(100vw - 2rem)); margin-top: 13vh; background: #111; color: var(--ink-light); border: 1px solid rgba(255, 255, 255, 0.12); }
+  .palette-top { display: flex; align-items: center; gap: 0.9rem; padding: 0 0.6rem 0 1.2rem; border-bottom: 1px solid rgba(255, 255, 255, 0.12); color: var(--accent-gold); }
+  .palette-top input { flex: 1; min-width: 0; height: 4rem; background: none; border: 0; outline: none; font: inherit; font-size: 1.1rem; color: var(--ink-light); }
+  .palette-top input::placeholder { color: var(--ink-muted-light); }
+  .palette-top button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: none; border: 0; color: var(--ink-light); }
+  #palette-list { max-height: min(26rem, 56vh); overflow-y: auto; padding: 0.4rem; outline: none; }
+  #palette-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.9rem; padding: 0.3rem 0.9rem; cursor: pointer; }
+  #palette-list li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #palette-list li > span:last-child { flex: none; max-width: 45%; color: var(--ink-muted-light); }
+  #palette-list li[aria-selected="true"] { background: var(--accent-gold); color: #0f0f0f; }
+  #palette-list li[aria-selected="true"] > span:last-child { color: #3a2f17; }
+  .palette > p { padding: 2rem 1.2rem; color: var(--ink-muted-light); }
+</style>

@@ -1,0 +1,52 @@
+---
+import { certGroups, certificates, topCertificates } from "../data/profile";
+import { asset } from "../lib/links";
+import Icon from "./Icon.astro";
+const count = (id: string) => (id === "all" ? certificates.length : certificates.filter((c) => c.group === id).length);
+---
+<div id="vault" class="vault" data-vault data-top={topCertificates}>
+  <div class="vault-head pad">
+    <h3 class="display" data-reveal>Certificate vault</h3>
+    <div class="chips" role="group" aria-label="Filter certificates">
+      {certGroups.map((g, i) => <button type="button" class="chip" data-vault-filter={g.id} aria-pressed={i ? "false" : "true"}>{g.label} ({count(g.id)})</button>)}
+    </div>
+  </div>
+  <p class="sr-only" role="status" data-vault-status></p>
+  <ul id="vault-grid" class="vault-grid pad" data-zoom-group>
+    {certificates.map((c, i) => (
+      <li data-cert={c.group} hidden={i >= topCertificates}>
+        <button type="button" class="cert-card" data-tilt data-zoom data-hint="Zoom" data-src={asset(`media/certificates/${c.id}.webp`)} data-w={c.w} data-h={c.h} data-alt={`Certificate: ${c.title}, ${c.issuer}, ${c.year}`} data-caption={`${c.title}. ${c.issuer}, ${c.year}. ${c.detail}`} aria-label={`Inspect certificate: ${c.title}, ${c.year}`}>
+          <span class="mat"><img src={asset(`media/certificates/${c.id}-640.webp`)} width={c.tw} height={c.th} alt="" loading="lazy" decoding="async" /></span>
+        </button>
+        <p class="mono"><span class="num">{c.year}</span><span class="vault-badge">{c.badge}</span></p>
+        <h4 class="title">{c.title}</h4>
+        <p class="mono muted vault-issuer">{c.issuer}</p>
+      </li>
+    ))}
+  </ul>
+  <div class="vault-foot"><button type="button" class="btn-line" data-vault-more aria-expanded="false" aria-controls="vault-grid"><span data-vault-more-label>Show all {certificates.length} credentials</span><Icon name="down" size={17} /></button></div>
+</div>
+
+<style is:global>
+  .vault { padding-top: clamp(4rem, 10vh, 7rem); }
+  .vault-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.2rem 2rem; }
+  .vault-head h3 { margin: 0; font-size: clamp(2rem, 1.2rem + 2.4vw, 3.4rem); }
+  .vault-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem 1.6rem; margin-top: 2rem; }
+  .vault-grid button { position: relative; display: block; width: 100%; padding: 0; background: none; border: 0; }
+  /* The mat: obsidian rail, gold fillet, warm board. Borders and one gradient on purpose: each blurred shadow here made the
+     GPU compile new shaders in the middle of a scroll, a 35 ms frame. */
+  .mat { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 7.5%; background: linear-gradient(rgba(43, 34, 14, 0.2), transparent 16%) var(--bg-paper); border: 1px solid #38331f; }
+  .mat::before, .mat::after { content: ""; position: absolute; pointer-events: none; }
+  .mat::before { inset: 0; border: 5px solid #17150f; background: rgba(150, 112, 48, 0.05); z-index: 1; }
+  .mat::after { inset: 5px; border: 1px solid rgba(184, 147, 79, 0.75); transition: border-color 0.3s, inset 0.3s var(--ease); }
+  .mat img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; background: #fff; outline: 1px solid rgba(60, 48, 20, 0.28); }
+  @media (hover: hover) { .vault-grid button:hover .mat::after { inset: 10px; border-color: var(--accent-gold-deep); } }
+  .vault-grid li > .mono { display: flex; justify-content: space-between; margin-top: 0.95rem; }
+  .vault-badge { color: var(--accent-gold); }
+  .vault-grid h4 { margin: 0.35rem 0 0.25rem; font-size: 1.12rem; }
+  .vault-grid li > .vault-issuer { margin: 0; }
+  .vault-foot { display: flex; justify-content: center; margin-top: 2.6rem; min-height: 2.75rem; }
+  .vault-foot svg { transition: transform 0.4s var(--ease); } .vault-foot [aria-expanded="true"] svg { transform: rotate(180deg); }
+  @media (max-width: 63.99rem) { .vault-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 39.99rem) { .vault-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

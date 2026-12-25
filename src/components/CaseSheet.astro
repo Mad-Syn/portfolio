@@ -1,0 +1,69 @@
+---
+import type { Project } from "../data/profile";
+import { asset, resolveLink } from "../lib/links";
+import { next } from "../lib/work";
+import CompositorDiagram from "./CompositorDiagram.astro";
+import FigureButton from "./FigureButton.astro";
+import Formula from "./Formula.astro";
+import Icon from "./Icon.astro";
+interface Props { project: Project }
+const { project: p } = Astro.props;
+const v = p.visual, caption = v.kind === "image" ? v.figure.caption : v.caption, alt = v.kind === "image" ? v.figure.alt : caption;
+const links = (p.links ?? []).map((l) => ({ ...l, ...resolveLink(l.href) })).filter((l) => l.href);
+const after = next(p);
+---
+<dialog id={`case-${p.id}`} class="sheet" aria-labelledby={`case-${p.id}-title`} data-sheet>
+  <div class="sheet-bar"><span class="mono">{p.index} / 09 · {p.kicker}</span><button type="button" data-close class="btn-line">Close <Icon name="close" size={16} /></button></div>
+  <div class="sheet-scroll" data-lenis-prevent data-zoom-group>
+    <header>
+      <h3 id={`case-${p.id}-title`} class="display"><Formula text={p.title} /></h3>
+      <p class="muted">{p.role}, {p.period}</p>
+    </header>
+    {p.metrics && <dl class="sheet-metrics">{p.metrics.map((m) => <div><dt class="mono muted">{m.k}</dt><dd class="display num"><Formula text={m.v} /></dd></div>)}</dl>}
+    <figure class="sheet-hero">
+      <button type="button" class:list={["dark-surface", v.kind === "image" && "is-photo"]} data-zoom data-hint="Zoom" data-caption={caption} data-src={v.kind === "image" ? asset(v.figure.src) : undefined} data-w={v.kind === "image" ? v.figure.w : undefined} data-h={v.kind === "image" ? v.figure.h : undefined} data-alt={alt} aria-label={`Enlarge figure: ${alt}`} data-visual-clone={p.id}></button>
+      <figcaption class="muted">{caption}</figcaption>
+    </figure>
+    <section><h4 class="mono">Problem</h4><p class="sheet-lead">{p.context}</p></section>
+    <section><h4 class="mono">Method</h4><ul class="sheet-list">{p.approach.map((a) => <li>{a}</li>)}</ul></section>
+    <section><h4 class="mono">Results</h4><ul class="sheet-list is-strong">{p.outcomes.map((o) => <li><Formula text={o} /></li>)}</ul></section>
+    {p.exhibits?.includes("compositor") && <section><h4 class="mono">Architecture</h4><CompositorDiagram /></section>}
+    {p.figures && <section><h4 class="mono">Figures</h4><div><div class="sheet-figs">{p.figures.map((f) => <FigureButton figure={f} class={f.w / f.h > 3 || f.full ? "is-wide" : undefined} />)}</div>{p.figuresNote && <p class="muted">{p.figuresNote}</p>}</div></section>}
+    <section><h4 class="mono">Stack</h4><div><ul class="sheet-tags mono mono-keep">{p.stack.map((s) => <li>{s}</li>)}</ul>{p.credits && <p class="muted">{p.credits}</p>}{links.map((l) => <a href={l.href} class="link" target="_blank" rel="noopener noreferrer">{l.label}</a>)}</div></section>
+    {p.exhibits?.includes("genie") && <button type="button" class="sheet-next" data-close-to="lab" data-lab-open="genie"><span><small class="mono muted">Runs live on this page</small><strong class="title">Pour a window into the dock</strong></span><Icon name="right" size={28} /></button>}
+    <button type="button" class="sheet-next" data-open={after.id}><span><small class="mono muted">Next project</small><strong class="title"><Formula text={after.title} /></strong></span><Icon name="right" size={28} /></button>
+  </div>
+</dialog>
+
+<style is:global>
+  /* Below the header (z 45), so the menu stays reachable while a case is open. */
+  /* The scrim dims the header too: while a case is open, its own Close button is the way out. */
+  .sheet { position: fixed; inset: 20px auto 20px 20px; z-index: 47; width: min(63.75rem, calc(100vw - 40px)); height: auto; margin: 0; background: #fff; color: var(--ink-dark); border: 1px solid var(--line); }
+  .sheet[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: sheet 0.6s var(--ease); }
+  @keyframes sheet { from { opacity: 0; transform: translateX(-40px); } }
+  .scrim { position: fixed; inset: 0; z-index: 46; background: rgba(6, 10, 9, 0.62); opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+  .scrim.is-on { opacity: 1; visibility: visible; }
+  .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.7rem 0.7rem clamp(1rem, 3vw, 2.2rem); border-bottom: 1px solid var(--line); }
+  .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: clamp(1.4rem, 3.4vw, 2.6rem) clamp(1rem, 3vw, 2.2rem); }
+  .sheet header h3 { margin: 0; font-size: clamp(2rem, 1.3rem + 2.4vw, 3.5rem); }
+  .sheet header p { margin-top: 0.8rem; }
+  .sheet-metrics { display: flex; flex-wrap: wrap; margin: 1.6rem 0; border-block: 1px solid var(--line); }
+  .sheet-metrics > div { flex: 1 1 9rem; padding: 1rem 1.2rem 1.1rem 0; } .sheet-metrics > div + div { padding-left: 1.2rem; border-left: 1px solid var(--line); }
+  .sheet-metrics dd { margin: 0.35rem 0 0; font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.2rem); color: var(--gold-ink); }
+  .sheet-hero { margin: 0 0 1rem; }
+  .sheet-hero button { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; background: var(--bg-obsidian); border: 0; cursor: zoom-in; }
+  .sheet-hero img { width: 100%; height: 100%; object-fit: cover; }
+  .sheet figcaption { margin-top: 0.7rem; font-size: 0.92rem; line-height: 1.5; }
+  .sheet section { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem 1.5rem; padding-block: 1.7rem; border-top: 1px solid var(--line); }
+  .sheet h4 { margin: 0; padding-top: 0.25rem; color: var(--gold-ink); }
+  .sheet-lead { font-size: 1.2rem; line-height: 1.5; max-width: 60ch; }
+  .sheet-list { display: grid; gap: 0.7rem; max-width: 66ch; } .sheet-list li { padding-left: 1.3rem; position: relative; } .sheet-list li::before { content: ""; position: absolute; left: 0; top: 0.68em; width: 0.6rem; height: 1px; background: var(--gold); }
+  .sheet-list.is-strong { font-size: 1.1rem; }
+  .sheet-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1.2rem; } .sheet-figs .is-wide { grid-column: 1 / -1; } .sheet-figs figure { margin: 0; }
+  .sheet-figs button { display: block; width: 100%; padding: 0; background: var(--bg-paper); border: 1px solid var(--line); cursor: zoom-in; } .sheet-figs img { width: 100%; }
+  .sheet-figs + p { margin-top: 1rem; font-size: 0.92rem; }
+  .sheet-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; } .sheet-tags li { padding: 0.35rem 0.7rem; border: 1px solid var(--line); }
+  .sheet-next { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 1.4rem 0; background: none; border: 0; border-top: 1px solid var(--line-strong); text-align: left; }
+  .sheet-next strong { display: block; margin-top: 0.3rem; font-size: clamp(1.25rem, 1rem + 1vw, 1.8rem); } .sheet-next svg { flex: none; transition: transform 0.4s var(--ease); } .sheet-next:hover svg { transform: translateX(6px); }
+  @media (max-width: 47.99rem) { .sheet { inset: 1.75rem 0 0; width: 100%; } .sheet section, .sheet-figs { grid-template-columns: minmax(0, 1fr); } }
+</style>

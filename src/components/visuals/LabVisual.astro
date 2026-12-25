@@ -1,0 +1,33 @@
+---
+// 50 hexagonal cells = 50 completed rooms. The route is illustrative.
+const R = 26;
+const cells = Array.from({ length: 50 }, (_, i) => {
+  const col = i % 10, row = Math.floor(i / 10);
+  return { x: 110 + col * R * 1.74 + (row % 2) * R * 0.87, y: 84 + row * R * 1.52 * 1.2, i, col, row };
+});
+const hex = (x: number, y: number, r: number) =>
+  Array.from({ length: 6 }, (_, k) => {
+    const a = Math.PI / 6 + (k * Math.PI) / 3;
+    return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`;
+  }).join(" ");
+const route = [40, 31, 32, 22, 13, 14, 25, 35, 36, 27, 18, 9];
+const pts = route.map((i) => cells[i]);
+---
+<svg class="viz is-threat" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+  {cells.map((c) => {
+    const on = route.includes(c.i);
+    return (
+      <g>
+        <polygon points={hex(c.x, c.y, R - 2)} fill="var(--gold)" fill-opacity={on ? 0.17 : 0.03 + ((c.i * 7) % 5) * 0.011} stroke={on ? "var(--gold)" : "var(--ink)"} stroke-opacity={on ? 0.9 : 0.24} />
+        {!on && <path d={`M${c.x - 4} ${c.y}l3 3.500 5.500-7`} stroke="var(--ink)" stroke-opacity=".38" stroke-width="1.2" />}
+      </g>
+    );
+  })}
+  <path d={pts.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join("")} stroke="var(--gold)" stroke-width="2.2" stroke-linejoin="round" />
+  {pts.map((p, i) => i > 0 && i < pts.length - 1 && <circle cx={p.x} cy={p.y} r="3.600" fill="var(--bg)" stroke="var(--gold)" stroke-width="1.6" />)}
+  <circle cx={pts[0].x} cy={pts[0].y} r="7" fill="var(--accent2)" /><circle cx={pts[0].x} cy={pts[0].y} r="13" stroke="var(--accent2)" stroke-opacity=".7" />
+  <path d={`M${pts.at(-1)!.x} ${pts.at(-1)!.y - 9}l9 9-9 9-9-9z`} fill="var(--gold)" />
+  <text class="t-seal" x="110" y="334">foothold</text><text class="t-gold" x="530" y="52" text-anchor="middle">root</text>
+  <text x="530" y="334" text-anchor="end">50 rooms</text>
+  <path d="M110 350H530" stroke="var(--ink)" stroke-opacity=".22" />
+</svg>

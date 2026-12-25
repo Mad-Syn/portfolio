@@ -1,0 +1,8 @@
+---
+// `**…**` in profile copy becomes the Cormorant italic accent. Punctuation after it joins the accent, so a comma never starts a line.
+import { parts } from "../lib/rich";
+import Formula from "./Formula.astro";
+interface Props { text: string }
+const copy = Astro.props.text.replace(/\*\*([^*]+)\*\*([,.;:]?)/g, "**$1$2**");
+---
+{parts(copy).map((p) => (p.em ? <em class="serif"><Formula text={p.text} /></em> : <Formula text={p.text} />))}

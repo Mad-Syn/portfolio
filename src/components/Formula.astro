@@ -1,0 +1,7 @@
+---
+// The latin subsets have no subscript-two and no Greek mu, so "MoS₂" and "μS" would fall back to another typeface.
+// Formulas and units also keep their case inside the uppercase labels: MOS₂, HZ and a capital mu would all be wrong.
+interface Props { text: string }
+const parts = Astro.props.text.replaceAll("\u03bc", "\u00b5").split(/(MoS₂|[\d.]+[ \u00a0](?:Hz|KB|\u00b5S|eV|nm)\b)/).filter(Boolean).map((t) => ({ keep: /^MoS₂|[ \u00a0]\S+$/.test(t) && /^(MoS₂$|[\d.]+[ \u00a0])/.test(t), bits: t.replace(/^([\d.]+) (?=\S+$)/, "$1\u00a0").split("₂") }));
+---
+{parts.map(({ keep, bits }) => { const body = bits.map((t, i) => <>{i > 0 && <span class="sub2">2</span>}{t}</>); return keep ? <span class="keep">{body}</span> : <>{body}</>; })}

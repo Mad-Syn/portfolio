@@ -1,0 +1,47 @@
+---
+import { headerLinks } from "../lib/nav";
+import RollText from "./RollText.astro";
+---
+<header class="bar is-bare" data-bar>
+  <a href="#top" class="brand" aria-label="Muhammad, back to top">
+    <svg width="35" height="34" viewBox="0 0 35 34" aria-hidden="true">
+      <path d="M2 31V7h5.400L16 20.400 24.600 7H30v24h-5.100V15.300L16 29 7.100 15.300V31z" fill="currentColor" />
+      <rect x="28" y="0" width="7" height="7" fill="var(--hanko)" />
+    </svg>
+    <span class="roll-host" aria-hidden="true"><RollText text="Muhammad" /></span>
+  </a>
+  <nav class="bar-links" aria-label="Chapters">{headerLinks.map((m) => <a href={`#${m.id}`} data-menu-link={m.id}>{m.label}</a>)}</nav>
+  <div class="bar-end">
+    <button type="button" class="sound mono" data-sound-toggle aria-pressed="false" aria-label="Ambient sound"><span>Sound</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+    <button type="button" class="menu-btn" data-menu-toggle aria-expanded="false" aria-controls="menu"><RollText text="MENU" /></button>
+  </div>
+</header>
+
+<style is:global>
+  .bar { position: fixed; inset: 0 0 auto; z-index: 45; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--nav-h); padding-inline: var(--cell); color: var(--nav-ink); pointer-events: none; transition: color 0.35s ease, transform 0.5s var(--ease), padding 0.5s var(--ease); }
+  /* Two soft fades, paper and obsidian. One of them lies behind the header wherever text can pass under it; there is no box and no edge. */
+  .bar::before, .bar::after { content: ""; position: absolute; inset: 0 0 -1.5rem; z-index: -1; opacity: 0; transition: opacity 0.35s ease; }
+  .bar::before { background: linear-gradient(#fff 66%, rgba(255, 255, 255, 0)); }
+  .bar::after { background: linear-gradient(rgba(6, 10, 9, 0.95) 55%, rgba(6, 10, 9, 0)); }
+  .bar:not(.is-bare, .is-light)::before, .bar.is-light:not(.is-bare)::after { opacity: 1; }
+  /* Over the framed footer the header steps inside the black poster. */
+  .bar.is-inset { transform: translateY(calc(var(--frame) - 2px)); padding-inline: calc(var(--frame) + clamp(1.1rem, 3vw, 2.75rem)); }
+  .bar.is-inset::after { inset: calc(-1 * var(--frame)) var(--frame) -1.5rem; background: linear-gradient(#000 66%, rgba(0, 0, 0, 0)); }
+  .bar > * { pointer-events: auto; }
+  .brand { justify-self: start; display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; font-size: 1.3rem; font-weight: 500; letter-spacing: -0.02em; }
+  .bar-links { display: flex; gap: clamp(1.3rem, 2.3vw, 2.5rem); }
+  .bar-links a { position: relative; display: flex; align-items: center; min-height: 2.75rem; font-size: 0.98rem; letter-spacing: -0.01em; }
+  .bar-links a::after { content: ""; position: absolute; inset: auto 0 0.6rem; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: 100% 50%; transition: transform 0.4s var(--ease); }
+  .bar-links a[aria-current]::after { transform: none; background: var(--hanko); }
+  @media (hover: hover) { .bar-links a:not([aria-current]):hover::after { transform: none; transform-origin: 0 50%; } }
+  .bar-end { justify-self: end; display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2.2rem); }
+  .sound { display: flex; align-items: center; gap: 0.65rem; min-height: 2.75rem; padding: 0; background: none; border: 0; font-weight: 700; }
+  .eq { display: flex; align-items: center; gap: 3px; height: 18px; }
+  .eq i { width: 3px; height: 100%; background: currentColor; transform: scaleY(0.28); transition: transform 0.3s; }
+  .sound[aria-pressed="true"] .eq i { animation: eq 0.9s ease-in-out infinite alternate; }
+  .eq i:nth-child(2) { animation-delay: -0.35s !important; } .eq i:nth-child(3) { animation-delay: -0.7s !important; } .eq i:nth-child(4) { animation-delay: -0.15s !important; }
+  @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+  .menu-btn { min-height: 2.75rem; padding: 0; background: none; border: 0; font-size: 1.3rem; font-weight: 500; letter-spacing: -0.01em; }
+  .no-js .bar-end { display: none; }
+  @media (max-width: 63.99rem) { .bar { grid-template-columns: 1fr auto; } .bar-links { display: none; } }
+</style>

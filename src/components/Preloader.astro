@@ -1,0 +1,26 @@
+---
+// Visible only while <html> carries .intro (first visit in a session, motion allowed). Logic lives inline in Base.astro.
+// The page waits behind paper-white fog. It thins out as the count runs, and the sky that is being built comes through.
+---
+<div class="veil" aria-hidden="true">
+  <b data-intro-fog></b>
+  <div class="veil-name"><strong>MUHAMMAD</strong><span class="mono">Physics · Security · Systems</span></div>
+  <span class="veil-count mono num" data-intro-count>000</span>
+  <i data-intro-bar></i>
+</div>
+
+<style is:global>
+  .veil { display: none; }
+  .intro .veil { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; color: var(--ink-dark); }
+  .veil b { position: absolute; inset: 0; background: #fdfbf6; }
+  .intro body { overflow: hidden; }
+  .intro :is(main, .bar, .layer-stage) { opacity: 0; }
+  .intro-lift body { overflow: visible; }
+  .intro-lift .veil { opacity: 0; transition: opacity 0.45s ease; }
+  .intro-lift :is(main, .bar, .layer-stage) { opacity: 1; transition: opacity 0.8s 0.1s ease; }
+  .veil-name { position: relative; text-align: center; }
+  .veil-name strong { display: block; font-size: clamp(2.6rem, 8vw, 6.5rem); font-weight: 500; letter-spacing: -0.045em; line-height: 1; }
+  .veil-name .mono { display: block; margin-top: 1rem; }
+  .veil-count { position: absolute; right: var(--cell); bottom: 1.5rem; font-size: 1rem; }
+  .veil i { position: absolute; inset: auto 0 0; height: 3px; background: var(--accent-gold-deep); transform: scaleX(0); transform-origin: 0 50%; }
+</style>

@@ -1,0 +1,26 @@
+---
+import { asset } from "../lib/links";
+import Formula from "./Formula.astro";
+---
+<section class="portal" data-chapter="portal" data-stage data-ink="portal" data-menu-as="work" aria-label="Step inside the machine">
+  <div class="sticky-stage portal-stage">
+    <div class="studio col-lines portal-paper" data-portal-paper></div>
+    <h2 class="portal-title display" data-portal-title>Step inside the machine</h2>
+    <p class="portal-hint mono muted" data-portal-title>Ryoku Noir, my daily Linux desktop</p>
+    <figure class="portal-flat"><img src={asset("media/ryoku/workspace-2.webp")} width="1400" height="788" alt="The Ryoku Noir desktop: dark glass widgets over an illustrated samurai dog at sunset" loading="lazy" decoding="async" /><figcaption class="mono"><Formula text="Ryoku Noir · Hyprland · 144 Hz" /></figcaption></figure>
+  </div>
+</section>
+
+<style is:global>
+  .portal { position: relative; height: 200svh; }
+  .portal-stage { display: flex; flex-direction: column; align-items: center; }
+  .portal-paper { position: absolute; inset: 0; }
+  .portal-title { position: relative; margin: 0; padding-top: clamp(5.2rem, 12svh, 7.4rem); font-size: clamp(2.2rem, 1rem + 4.6vw, 5.6rem); text-align: center; text-transform: uppercase; letter-spacing: -0.045em; }
+  .portal-hint { position: relative; margin-top: 1rem; }
+  .portal-flat { display: none; }
+  .is-flat .portal { height: auto; }
+  .is-flat .portal-stage { position: relative; height: auto; padding-bottom: 4rem; }
+  .is-flat .portal-flat { position: relative; display: block; width: min(100% - 2 * var(--cell), 60rem); margin: 2rem 0 0; padding: 0.7rem 0.7rem 0; background: #17191b; }
+  .portal-flat img { width: 100%; }
+  .portal-flat figcaption { padding: 0.8rem 0.2rem; color: var(--accent-gold); }
+</style>

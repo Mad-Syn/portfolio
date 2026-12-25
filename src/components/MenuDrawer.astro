@@ -1,0 +1,47 @@
+---
+import { profile } from "../data/profile";
+import { cvDefault } from "../lib/links";
+import { drawerLinks, profiles } from "../lib/nav";
+import Icon from "./Icon.astro";
+import RollText from "./RollText.astro";
+---
+<div class="drawer-scrim" data-drawer-scrim></div>
+<nav id="menu" class="drawer dark-surface" data-menu data-lenis-prevent aria-label="Main" hidden>
+  <div class="drawer-top"><span class="mono muted">Menu</span><button type="button" data-menu-close aria-label="Close menu"><Icon name="close" size={22} /></button></div>
+  <ul class="drawer-links">
+    {drawerLinks.map((m, i) => <li><a href={`#${m.id}`} data-menu-link={m.id}><span>{m.label}</span><span class="mono num">{String(i + 1).padStart(2, "0")}</span></a></li>)}
+  </ul>
+  <div class="drawer-actions">
+    <a href={cvDefault} data-cv-open>Download CV <span class="mono muted">3 tracks</span></a>
+    <button type="button" data-palette-open>Command palette <kbd class="mono muted">Ctrl+K</kbd></button>
+  </div>
+  <div class="drawer-foot">
+    <button type="button" class="link mono-keep" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>{profile.email}</button>
+    <ul>{profiles.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer"><RollText text={s.label} /></a></li>)}</ul>
+  </div>
+</nav>
+
+<style is:global>
+  .drawer-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(6, 10, 9, 0.5); opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+  .drawer-scrim.is-on { opacity: 1; visibility: visible; }
+  .drawer { position: fixed; inset: 0 0 0 auto; z-index: 50; display: flex; flex-direction: column; width: min(27rem, 100vw); overflow-y: auto; overscroll-behavior: contain; padding: 0 1.8rem 1.8rem; background: #0b0f0e; color: var(--ink); animation: drawer 0.55s var(--ease); }
+  @keyframes drawer { from { transform: translateX(100%); } }
+  .drawer-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: var(--nav-h); }
+  .drawer-top button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -0.7rem; padding: 0; background: none; border: 0; }
+  .drawer-links { margin-block: auto; }
+  .drawer-links li { border-top: 1px solid var(--line); }
+  .drawer-links a { position: relative; display: flex; align-items: center; justify-content: space-between; padding: clamp(0.5rem, 1.35vh, 0.95rem) 0; font-size: clamp(1.9rem, 4.8vh, 2.7rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.035em; transition: color 0.25s; }
+  .drawer-links .mono { color: var(--muted); }
+  .drawer-links a > span:first-child { transition: transform 0.45s var(--ease); }
+  .drawer-links a:hover > span:first-child { transform: translateX(0.5rem); }
+  .drawer-links a[aria-current] { color: var(--accent-gold); } .drawer-links a[aria-current] .mono { color: inherit; }
+  .drawer-links a[aria-current]::before { content: ""; position: absolute; left: -1.8rem; top: 50%; width: 0.55rem; height: 0.55rem; margin-top: -0.275rem; background: var(--hanko); }
+  .drawer-actions { border-block: 1px solid var(--line); }
+  .drawer-actions > * { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.1rem; padding: 0; background: none; border: 0; text-align: left; transition: color 0.25s; }
+  .drawer-actions > * + * { border-top: 1px solid var(--line); }
+  .drawer-actions > *:hover { color: var(--accent-gold); }
+  .drawer-foot { display: grid; gap: 0.6rem; margin-top: 1.2rem; }
+  .drawer-foot > button { justify-self: start; min-height: 2.4rem; padding-inline: 0; border: 0; background-color: transparent; font-size: 0.98rem; }
+  .drawer-foot ul { display: flex; flex-wrap: wrap; gap: 0 1.2rem; font-size: 0.95rem; }
+  .drawer-foot li a { display: inline-flex; align-items: center; min-height: 2.4rem; }
+</style>
