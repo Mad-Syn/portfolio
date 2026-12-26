@@ -66,17 +66,17 @@ LAT = np.cross(UP, D)  # away from the thumb
 
 # Two phalanges per finger. The typing curl comes from the seated hand, the rest is open.
 FINGERS, KNUCKLE, TYPING = {}, {}, {}
-for name, off, ln, r, lift in [("Index", -0.074, 0.215, 0.037, 0.0), ("Middle", -0.024, 0.235, 0.038, 0.012), ("Ring", 0.027, 0.220, 0.036, 0.004), ("Pinky", 0.074, 0.175, 0.032, -0.004)]:
+for name, off, ln, r, lift in [("Index", -0.074, 0.224, 0.0335, 0.0), ("Middle", -0.024, 0.245, 0.0345, 0.012), ("Ring", 0.027, 0.229, 0.0325, 0.004), ("Pinky", 0.074, 0.180, 0.0285, -0.004)]:
     frame = np.stack([D, LAT, UP], 1)
     a4, b4 = np.array([ln * 0.56, off * 0.22, 0.022 + lift]), np.array([ln * 0.36, off * 0.05, -(0.105 + lift)])
     a = unit((1, off * 1.9, -0.10)) * np.linalg.norm(a4)
     b = unit((1, off * 1.6, -0.34)) * np.linalg.norm(b4)
     base = W + D * (0.215 - abs(off) * 0.35) + LAT * off
     mid = base + frame @ a
-    FINGERS[name] = ([base, mid, mid + frame @ b], [r * 1.06, r, r * 0.84])
+    FINGERS[name] = ([base, mid, mid + frame @ b], [r * 1.12, r * 0.98, r * 0.74])
     if name != "Pinky":
         KNUCKLE[name], TYPING[name] = (base, mid), (between(a, a4), between(b, b4))
-THUMB = ([W + D * 0.055 - LAT * 0.050 - UP * 0.010, W + D * 0.130 - LAT * 0.145 - UP * 0.022, W + D * 0.205 - LAT * 0.212 - UP * 0.040], [0.047, 0.041, 0.033])
+THUMB = ([W + D * 0.055 - LAT * 0.050 - UP * 0.010, W + D * 0.130 - LAT * 0.145 - UP * 0.022, W + D * 0.205 - LAT * 0.212 - UP * 0.040], [0.046, 0.038, 0.029])
 
 # ── bones ──
 flip = lambda v: np.array([-v[0], v[1], v[2]], dtype=np.float64)
@@ -96,15 +96,18 @@ FLOOR, SOLE_DROP = -1.350, 0.390  # the ground, and how far the ankle stands abo
 # ── poses ──
 # arm: upper arm, forearm, fingers, back of the hand, curl of the fingers in degrees (or "typing"), thumb, how high the shoulder is
 # drawn, how far the fingers spread and how much more each one curls than the last, from the index to the little finger.
+# KEYS puts a hand on the laptop instead, wherever that is: the wrist's place and the elbow's direction are given, the arm follows.
 # leg: thigh and shin directions with a foot pitch and yaw, or ("plant", x, y, yaw) to put the sole on the ground there.
 ARM = lambda upper, fore, hand, back, curl=12, thumb=0, shrug=0, splay=0, fan=0: dict(upper=upper, fore=fore, hand=hand, back=back, curl=curl, thumb=thumb, shrug=shrug, splay=splay, fan=fan)
+KEYS = lambda x, out, press=0.0: dict(keys=(x, 0.325, 0.205 - press), out=out, hand=(-0.13 * np.sign(x), -0.99, 0.02), back=(0, 0.02, 1), curl="typing", thumb=26, shrug=0, splay=0, fan=0)
 seat = lambda a, b: np.subtract(SEAT[b], SEAT[a])
 x_ = lambda v: (-v[0], v[1], v[2])
 type_arm = lambda m: ARM(m(seat("shoulder", "elbow")), m(seat("elbow", "wrist")), m((-0.13, -0.99, 0)), (0, 0, 1), "typing", 26)
 # A wave from the elbow: the upper arm hangs low, the forearm leans out, the wrist trails a little and the open fingers are at ease.
 WAVE = lambda tilt, reach: ARM((-0.70, -0.30, -0.52), unit((-0.36 + tilt, -0.34, 0.90)), unit((-0.17 + tilt * 1.4, -0.16, 1.0)), (0.22, 1.0, 0.16), reach, -16, 3, 9, 6)
 # The conductor's right hand: `up` lifts the forearm for the top of the stroke.
-BEAT = lambda up: ARM((-0.52, -0.44, -0.62), unit((-0.34, -0.62 + up * 0.36, 0.62 + up * 0.50)), unit((-0.30, -0.74 + up * 0.40, 0.42 + up * 0.62)), (-0.30, 0.48, 0.82), 13 - up * 6, 6, 2, 5, 9)
+# It stays below the lattice behind his shoulders and well in front of it.
+BEAT = lambda up: ARM((-0.50, -0.40, -0.76), unit((-0.34, -0.80 + up * 0.20, 0.30 + up * 0.62)), unit((-0.24, -0.92 + up * 0.26, 0.12 + up * 0.80)), (-0.26, 0.26, 0.93), 13 - up * 6, 6, 2, 5, 9)
 
 POSES = {
     "SeatTyping": dict(
@@ -114,16 +117,15 @@ POSES = {
     # Weight on the left leg, the right knee soft, the closed laptop under the left hand.
     "StandWave": dict(
         pelvis=("stand", 0.050, -0.41), hips=euler(y=-3.0, z=4), torso=euler(x=1.5, y=2.5, z=2), head=euler(y=-7.5, z=-5),
-        arms=dict(R=WAVE(0.0, 9), L=ARM((0.40, 0.06, -0.92), (0.10, -0.16, -0.98), (0.02, -0.06, -1), (1, 0.05, 0.0), 58, 20)),
+        arms=dict(R=WAVE(0.0, 9), L=ARM((0.50, 0.10, -0.86), (0.02, -0.20, -0.98), (0.00, -0.08, -1), (1, 0.05, 0.0), 58, 20)),
         legs=dict(L=("plant", 0.330, -0.36, 10), R=("plant", -0.420, -0.50, -20)),
         laptop=dict(hold="L", lid=0)),
-    # Adrift: ten degrees off the upright, one knee up and one leg trailing. The open laptop hovers by itself about a hand's length in
-    # front of him; the left hand floats over the keys, the right one has just let go.
+    # Adrift: ten degrees off the upright, one knee up and one leg trailing. The open laptop hovers in front of him and he keeps typing.
     "ZeroGFloat": dict(
         pelvis=(0, 0.05, 1.05), hips=euler(x=14, y=-7, z=3), torso=euler(x=10, y=-5, z=2), head=euler(x=-10, y=4, z=-3),
-        arms=dict(R=ARM((-0.60, -0.34, -0.72), (-0.42, -0.88, 0.10), (-0.36, -0.92, 0.14), (-0.34, 0.10, 0.93), 14, -8, 0, 6, 5), L=ARM((0.52, -0.40, -0.76), (0.00, -0.99, 0.02), (-0.06, -0.98, -0.16), (0.16, -0.14, 0.97), 16, 4, 0, 5, 4)),
+        arms=dict(R=KEYS(-0.31, (-0.80, 0.30, -0.55)), L=KEYS(0.31, (0.80, 0.30, -0.55))),
         legs=dict(L=((0.18, -0.90, -0.24), (0.06, 0.02, -1), 26, 8), R=((-0.16, -0.62, -0.76), (-0.08, 0.52, -0.85), 34, -8)),
-        laptop=dict(at=(0.02, -1.80, 1.60), turn=euler(x=7, y=-6, z=4), lid=118)),
+        laptop=dict(at=(-0.02, -1.36, 1.66), turn=euler(x=6, y=-5, z=3), lid=116)),
     # At ease on both feet, the weight on the left one. The right hand is raised to the shoulder and gives the beat, the left arm hangs.
     "ConductRing": dict(
         pelvis=("stand", 0.045, -0.41), hips=euler(y=-2.5, z=-4), torso=euler(x=2, y=2, z=-6), head=euler(y=-3, z=-5),
@@ -176,6 +178,16 @@ class Stance:
         R[f"Shoulder{s}"] = R["Torso"] @ spin((0, 1, 0), -m * math.radians(a["shrug"]))
         self.follow(f"Shoulder{s}")
         up = R[f"Shoulder{s}"]
+        if "keys" in a:  # two bones and a wrist: the elbow swings out to the side that is asked for
+            at, lap, _ = self.laptop()
+            a = {**a, "hand": lap @ a["hand"], "back": lap @ a["back"]}
+            here = self.H[f"Shoulder{s}"] + up @ (REST[f"Arm{s}"] - REST[f"Shoulder{s}"])
+            reach = at + lap @ np.array(a["keys"]) - here
+            far = min(np.linalg.norm(reach), (UPPER + FORE) * 0.995)
+            along, n = (UPPER ** 2 - FORE ** 2 + far ** 2) / (2 * far), np.array(a["out"], dtype=float)
+            bow = unit(n - unit(reach) * (n @ unit(reach))) * math.sqrt(max(0, UPPER ** 2 - along ** 2))
+            a["upper"] = unit(reach) * along + bow
+            a["fore"] = unit(reach) * far - a["upper"]
         for bone, tail, to in ((f"Arm{s}", f"Forearm{s}", a["upper"]), (f"Forearm{s}", f"Hand{s}", a["fore"])):
             R[bone] = between(up @ (REST[tail] - REST[bone]), to) @ up
             self.follow(bone)
@@ -236,9 +248,9 @@ class Stance:
         # Carried on edge: the hinge down in the fingers, the lid against the leg.
         s = spec["hold"]
         hand, wrist = self.R[f"Hand{s}"], self.H[f"Hand{s}"]
-        lean = spin((0, 1, 0), math.radians(-7)) @ spin((1, 0, 0), math.radians(-3))
+        lean = spin((0, 1, 0), math.radians(-9)) @ spin((1, 0, 0), math.radians(-14))
         turn = lean @ np.stack([(0, 1, 0), (0, 0, 1), (1, 0, 0)], 1).astype(float)
-        grip = wrist + hand @ (REST[f"Hand{s}"] * 0 + D * 0.315 - UP * 0.075)
+        grip = wrist + hand @ (D * 0.315 - UP * 0.085)
         return grip + lean @ np.array([0, 0, 0.440]), turn, 0
 
 

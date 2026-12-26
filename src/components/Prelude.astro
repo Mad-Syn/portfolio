@@ -1,9 +1,8 @@
 ---
 import Formula from "./Formula.astro";
 ---
-<section class="prelude" data-chapter="prelude" data-stage data-ink="veil" data-menu-as="lab" aria-label="Theory, running live">
+<section class="dark-surface prelude" data-chapter="prelude" data-stage data-ink="light" data-menu-as="lab" aria-label="Theory, running live">
   <div class="sticky-stage prelude-stage">
-    <div class="studio col-lines prelude-paper" data-prelude-paper></div>
     <div class="prelude-in">
       <!-- One block of type on the left, him and the lattice on the right, and an empty gutter between them. -->
       <div class="prelude-words" data-prelude-words>
@@ -16,15 +15,15 @@ import Formula from "./Formula.astro";
 </section>
 
 <style is:global>
-  .prelude { position: relative; height: 125svh; color: var(--ink-dark); }
-  .prelude-paper { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
-  .no-js .prelude-paper { opacity: 1; }
+  .prelude { position: relative; height: 125svh; color: var(--ink); }
+  /* Nothing in here sticks out, and a clip on a sticky box makes Chrome paint it again on every scrolled frame. */
+  .prelude-stage { overflow: visible; }
   .prelude-in { position: relative; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); column-gap: max(64px, 4.5vw); height: 100%; padding: calc(var(--nav-h) + 1svh) calc(var(--cell) * 1.4) 4svh; }
   /* One layer for all of it: it fades and closes in as a whole. */
   .prelude-words { --f: min(10.2vw, 21svh); align-self: center; justify-self: start; will-change: transform, opacity; }
   .prelude h2 { margin: 0; font-size: var(--f); font-weight: 500; letter-spacing: -0.06em; line-height: 0.92; }
-  .prelude h2 em { display: block; margin-left: -0.03em; font-size: 1.14em; letter-spacing: -0.04em; line-height: 0.9; white-space: nowrap; }
-  .prelude-words p { margin: clamp(1.4rem, 4svh, 2.4rem) 0 0 0.3em; font-size: clamp(1.05rem, 0.85rem + 0.6vw, 1.4rem); line-height: 1.42; color: var(--ink-muted-dark); }
+  .prelude h2 em { display: block; margin-left: -0.03em; font-size: 1.14em; letter-spacing: -0.04em; line-height: 0.9; white-space: nowrap; color: var(--accent-gold); }
+  .prelude-words p { margin: clamp(1.4rem, 4svh, 2.4rem) 0 0 0.3em; font-size: clamp(1.05rem, 0.85rem + 0.6vw, 1.4rem); line-height: 1.42; color: var(--muted); }
   .prelude-slot { min-width: 0; min-height: 0; }
   .is-flat .prelude { height: auto; }
   .is-flat .prelude-stage { position: relative; height: auto; }

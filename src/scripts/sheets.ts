@@ -3,7 +3,7 @@ import { openLab } from "./lab";
 import { $, $$ } from "./util";
 
 let opener: HTMLElement | null = null;
-const page = () => $$("main, .monolith-wrap, [data-bar]");
+const page = () => $$("main, .colophon, [data-bar]");
 const current = () => $<HTMLDialogElement>("[data-sheet][open]");
 
 /** One overlay at a time: whoever opens closes the rest first. The lightbox does not call this, it lies on top of what holds the picture. */

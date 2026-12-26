@@ -7,7 +7,7 @@ import RollText from "./RollText.astro";
 ---
 <div class="drawer-scrim" data-drawer-scrim></div>
 <nav id="menu" class="drawer dark-surface" data-menu data-lenis-prevent aria-label="Main" hidden>
-  <div class="drawer-top"><span class="mono muted">Menu</span><button type="button" data-menu-close aria-label="Close menu"><Icon name="close" size={22} /></button></div>
+  <div class="drawer-top"><span class="mono muted">Menu</span><button type="button" class="icon-btn" data-menu-close aria-label="Close menu"><Icon name="close" size={22} /></button></div>
   <ul class="drawer-links">
     {drawerLinks.map((m, i) => <li><a href={`#${m.id}`} data-menu-link={m.id}><span>{m.label}</span><span class="mono num">{String(i + 1).padStart(2, "0")}</span></a></li>)}
   </ul>
@@ -23,25 +23,22 @@ import RollText from "./RollText.astro";
 </nav>
 
 <style is:global>
-  .drawer-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(6, 10, 9, 0.5); opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+  .drawer-scrim { position: fixed; inset: 0; z-index: 49; background: rgba(6, 10, 9, 0.5); opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; }
   .drawer-scrim.is-on { opacity: 1; visibility: visible; }
-  .drawer { position: fixed; inset: 0 0 0 auto; z-index: 50; display: flex; flex-direction: column; width: min(27rem, 100vw); overflow-y: auto; overscroll-behavior: contain; padding: 0 1.8rem 1.8rem; background: #0b0f0e; color: var(--ink); animation: drawer 0.55s var(--ease); }
-  @keyframes drawer { from { transform: translateX(100%); } }
-  .drawer-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: var(--nav-h); }
-  .drawer-top button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -0.7rem; padding: 0; background: none; border: 0; }
+  .drawer { position: fixed; inset: 10px 10px 10px auto; z-index: 50; display: flex; flex-direction: column; width: min(27rem, 100vw - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 1.4rem 1.6rem; border-radius: 28px; background: #0c1210; box-shadow: inset 0 0 0 1px rgba(238, 243, 240, 0.09), 0 40px 90px -40px rgba(0, 0, 0, 0.55); color: var(--ink); animation: drawer 0.5s var(--spring); }
+  @keyframes drawer { from { opacity: 0; transform: translate3d(48px, 0, 0) scale(0.985); } }
+  .drawer-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: 4.6rem; padding-left: 0.6rem; }
   .drawer-links { margin-block: auto; }
-  .drawer-links li { border-top: 1px solid var(--line); }
-  .drawer-links a { position: relative; display: flex; align-items: center; justify-content: space-between; padding: clamp(0.5rem, 1.35vh, 0.95rem) 0; font-size: clamp(1.9rem, 4.8vh, 2.7rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.035em; transition: color 0.25s; }
+  .drawer-links a { position: relative; display: flex; align-items: center; justify-content: space-between; padding: clamp(0.5rem, 1.35vh, 0.95rem) 1rem clamp(0.5rem, 1.35vh, 0.95rem) 1.1rem; border-radius: 18px; font-size: clamp(1.9rem, 4.8vh, 2.6rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.035em; transition: color 0.25s, background-color 0.25s; }
   .drawer-links .mono { color: var(--muted); }
-  .drawer-links a > span:first-child { transition: transform 0.45s var(--ease); }
-  .drawer-links a:hover > span:first-child { transform: translateX(0.5rem); }
-  .drawer-links a[aria-current] { color: var(--accent-gold); } .drawer-links a[aria-current] .mono { color: inherit; }
-  .drawer-links a[aria-current]::before { content: ""; position: absolute; left: -1.8rem; top: 50%; width: 0.55rem; height: 0.55rem; margin-top: -0.275rem; background: var(--hanko); }
-  .drawer-actions { border-block: 1px solid var(--line); }
-  .drawer-actions > * { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.1rem; padding: 0; background: none; border: 0; text-align: left; transition: color 0.25s; }
-  .drawer-actions > * + * { border-top: 1px solid var(--line); }
-  .drawer-actions > *:hover { color: var(--accent-gold); }
-  .drawer-foot { display: grid; gap: 0.6rem; margin-top: 1.2rem; }
+  .drawer-links a > span:first-child { transition: transform 0.45s var(--spring); }
+  .drawer-links a:hover { background: rgba(238, 243, 240, 0.05); } .drawer-links a:hover > span:first-child { transform: translateX(0.4rem); }
+  .drawer-links a[aria-current] { background: rgba(212, 180, 117, 0.09); color: var(--accent-gold); } .drawer-links a[aria-current] .mono { color: inherit; }
+  .drawer-links a[aria-current]::before { content: ""; position: absolute; left: 0.35rem; top: 50%; width: 0.4rem; height: 0.4rem; margin-top: -0.2rem; border-radius: 50%; background: var(--hanko); }
+  .drawer-actions { display: grid; gap: 6px; }
+  .drawer-actions > * { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.1rem; padding: 0 1.1rem; background: rgba(238, 243, 240, 0.05); border: 0; border-radius: 16px; text-align: left; transition: color 0.25s, background-color 0.25s; }
+  .drawer-actions > *:hover { background: rgba(238, 243, 240, 0.09); color: var(--accent-gold); }
+  .drawer-foot { display: grid; gap: 0.6rem; margin-top: 1.1rem; padding-inline: 1.1rem; }
   .drawer-foot > button { justify-self: start; min-height: 2.4rem; padding-inline: 0; border: 0; background-color: transparent; font-size: 0.98rem; }
   .drawer-foot ul { display: flex; flex-wrap: wrap; gap: 0 1.2rem; font-size: 0.95rem; }
   .drawer-foot li a { display: inline-flex; align-items: center; min-height: 2.4rem; }

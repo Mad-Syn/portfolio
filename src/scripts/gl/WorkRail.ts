@@ -1,11 +1,11 @@
-import { Group, type Intersection, Mesh, MeshBasicMaterial, type Object3D, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, ShaderChunk, type Texture, Vector2 } from "three";
+import { BufferAttribute, type BufferGeometry, Color, Float32BufferAttribute, Group, type Intersection, Mesh, MeshBasicMaterial, type Object3D, Path, PerspectiveCamera, Raycaster, Scene, Shape, ShaderChunk, ShapeGeometry, type Texture, Vector2 } from "three";
 import { cards } from "../../lib/work";
 import { gsap, inView, page } from "../ScrollDirector";
 import { tick } from "../SoundEngine";
 import { $, clamp, reducedMotion } from "../util";
 import type { OrbitCore } from "../wasm";
 import { softDisc } from "./Avatar";
-import { cover } from "./covers";
+import { COVER, cover } from "./covers";
 import { damp, pause, smooth } from "./kit";
 
 const CARD = { w: 2, h: 2 / 1.6 }, FOV = 26, VIEW = 4;
@@ -14,7 +14,29 @@ const BANK = 0.07;
 const N = cards.length, YAW = 0.42, CONTROLS = "button, a, .chips";
 /** Covers carry small type, so they sample a slightly sharper mip level than the default. */
 const CRISP = ShaderChunk.map_fragment.replace("texture2D( map, vMapUv )", "texture2D( map, vMapUv, -0.75 )");
-type Sheet = Mesh<PlaneGeometry, MeshBasicMaterial>;
+type Sheet = Mesh<BufferGeometry, MeshBasicMaterial>;
+
+/** A card with round corners, cut `inset` units inside the plate's edge. */
+function outline<T extends Path>(p: T, inset: number) {
+  const x = CARD.w / 2 - inset, y = CARD.h / 2 - inset, r = (COVER.r / COVER.w) * CARD.w - inset, q = Math.PI / 2;
+  p.moveTo(-x + r, -y); p.lineTo(x - r, -y); p.absarc(x - r, -y + r, r, -q, 0, false); p.lineTo(x, y - r); p.absarc(x - r, y - r, r, 0, q, false);
+  p.lineTo(-x + r, y); p.absarc(-x + r, y - r, r, q, 2 * q, false); p.lineTo(-x, -y + r); p.absarc(-x + r, -y + r, r, 2 * q, 3 * q, false);
+  return p;
+}
+/** The plate itself. Its edge is geometry, so it stays crisp at every size and the pointer meets the card and not its corners. */
+function plateShape() {
+  const g = new ShapeGeometry(outline(new Shape(), 0), 10), { position: p, uv } = g.attributes;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CARD.w + 0.5, p.getY(i) / CARD.h + 0.5);
+  return g;
+}
+/** Two pixels of brushed gold along the inside of that edge: the light runs across the metal, so it is brighter at two corners. */
+function rimShape() {
+  const s = outline(new Shape(), 0.004);
+  s.holes.push(outline(new Path(), 0.0105));
+  const g = new ShapeGeometry(s, 10), p = g.attributes.position, tone: number[] = [], a = new Color("#a8813f"), b = new Color("#f3dca6"), c = new Color();
+  for (let i = 0; i < p.count; i++) c.copy(a).lerp(b, 0.5 + 0.5 * Math.sin((p.getX(i) / CARD.w) * 5 - (p.getY(i) / CARD.h) * 4 + 0.9)).toArray(tone, i * 3);
+  return g.setAttribute("color", new Float32BufferAttribute(tone, 3) as BufferAttribute);
+}
 
 /** Nine plates on one rail: the middle one faces the visitor, its neighbours stand back and turn in. The engine moves them; this class draws them and listens. */
 export class WorkRail {
@@ -25,7 +47,6 @@ export class WorkRail {
   private readonly plates: Group[] = [];
   private readonly faces: Sheet[] = [];
   private readonly rims: Sheet[] = [];
-  private readonly frames: Sheet[] = [];
   private readonly shades: ReturnType<typeof softDisc>[] = [];
   private readonly ray = new Raycaster();
   private readonly aim = new Vector2();
@@ -43,26 +64,22 @@ export class WorkRail {
   private readonly fan = new Float32Array(N * 2);
   private fanned = -1;
   private bank = 0; private was = 0; private drawn = -1;
-  private readonly ticks = [...document.querySelectorAll<HTMLElement>("[data-rail-tick]")];
   onOpen: (id: string) => void = () => {};
 
   constructor(private readonly core: OrbitCore) {
     this.scene.add(this.rail);
-    const plane = (grow: number) => new PlaneGeometry(CARD.w + grow, CARD.h + grow), sheet = (g: PlaneGeometry, color: string, z: number) => {
-      const m: Sheet = new Mesh(g, new MeshBasicMaterial({ color, transparent: true, toneMapped: false }));
-      m.position.z = z;
-      return m;
-    };
-    const face = plane(0), frame = plane(0.022), rim = plane(0.046);
+    const face = plateShape(), rim = rimShape();
     for (let i = 0; i < N; i++) {
-      const plate = new Group(), a = sheet(face, "#0a100e", 0), b = sheet(frame, "#161614", -0.004), c = sheet(rim, "#d4b475", -0.008), shade = softDisc(CARD.w * 1.16, 0.30, 0.62);
+      const plate = new Group(), a: Sheet = new Mesh(face, new MeshBasicMaterial({ color: "#0a100e", transparent: true, toneMapped: false })), c: Sheet = new Mesh(rim, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })), shade = softDisc(CARD.w * 1.16, 0.30, 0.62);
       a.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", CRISP); };
       a.userData.i = i;
+      c.position.z = 0.002;
+      c.renderOrder = 1;
       shade.position.set(0, -CARD.h / 2 - 0.10, -0.02);
       shade.visible = true;
-      plate.add(shade, c, b, a);
+      plate.add(shade, a, c);
       this.rail.add(plate);
-      this.plates.push(plate); this.faces.push(a); this.frames.push(b); this.rims.push(c); this.shades.push(shade);
+      this.plates.push(plate); this.faces.push(a); this.rims.push(c); this.shades.push(shade);
       core.panel(i, i, 1);
     }
     this.listen();
@@ -201,8 +218,8 @@ export class WorkRail {
       const s = this.fan[i], shut = 1 - s, dir = Math.sign(o[n]) || 0;
       plate.position.set(o[n] * (0.22 + 0.78 * s), o[n + 1] - shut * 0.34, o[n + 2] - shut * 0.5);
       plate.rotation.set(o[n + 3], o[n + 4] * s + this.bank, shut * dir * -0.22 - this.bank * 0.55);
-      this.faces[i].material.opacity = this.frames[i].material.opacity = o[n + 5] * clamp(s * 2.2, 0, 1);
-      this.rims[i].material.opacity = o[n + 6] * smooth(0.7, 1, s);
+      this.faces[i].material.opacity = o[n + 5] * clamp(s * 2.2, 0, 1);
+      this.rims[i].visible = (this.rims[i].material.opacity = o[n + 6] * smooth(0.7, 1, s)) > 0.01;
       this.shades[i].material.opacity = o[n + 5] * clamp(s, 0, 1);
     }
     const front = ((Math.round(this.position) % N) + N) % N;
@@ -212,10 +229,9 @@ export class WorkRail {
   private readout(at: number) {
     const first = this.active < 0, c = cards.find((x) => x.id === this.order[at])!, { index, tag, title, metric, label } = this.hud;
     this.active = at;
-    for (let i = 0; i < this.ticks.length; i++) this.ticks[i].toggleAttribute("data-on", i === at);
     index!.textContent = `${c.index} / 09`; tag!.textContent = c.tag; metric!.textContent = c.big.replaceAll("\u03bc", "\u00b5"); label!.textContent = c.label;
     title!.replaceChildren(...c.title.split("₂").flatMap((t, i) => { if (!i) return [t]; const s = document.createElement("span"); s.className = "sub2"; s.textContent = "2"; return [s, t]; }));
     if (!first && inView("work")) tick("snap");
   }
-  dispose() { for (const m of [...this.faces, ...this.frames, ...this.rims, ...this.shades]) { m.material.map?.dispose(); m.material.dispose(); m.geometry.dispose(); } }
+  dispose() { for (const m of [...this.faces, ...this.rims, ...this.shades]) { m.material.map?.dispose(); m.material.dispose(); m.geometry.dispose(); } }
 }

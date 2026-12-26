@@ -2,7 +2,7 @@ import { initArchive, openArchive } from "./archive";
 import { hideHint, initHint } from "./Cursor";
 import { initCv } from "./cv";
 import { genieWithoutGl, initGenieLab } from "./genie-lab";
-import { initKinetic } from "./kinetic";
+import { glide, initKinetic } from "./kinetic";
 import { initLab } from "./lab";
 import { connectRail, initLens } from "./lens";
 import { initLightbox } from "./lightbox";
@@ -22,7 +22,9 @@ const root = document.documentElement;
 
 startDirector();
 initKinetic(); initReveals(); initClock(); initMenu(); initSound(); initLab(); initLens(); initMoments(); initCv(); initArchive(); initLightbox(); initPalette(); initSheets(); initHint();
-void engine.then((core) => { initQuantumLab(core); if (!core.wasm) $("[data-q-tag]")!.textContent = "Solver · TypeScript"; });
+void engine.then(initQuantumLab);
+
+glide($("[data-lens-group]"), "aria-pressed"); glide($("[data-vault-filters]"), "aria-pressed"); glide($("[data-archive-nav]"), "aria-current");
 
 $$("[data-sky-set]").forEach((b) => b.addEventListener("click", () => setSky(b.dataset.skySet as Sky)));
 $$("[data-copy]").forEach((b) => b.addEventListener("click", () => { void copyText(b.dataset.copy!); tick("copy"); }));

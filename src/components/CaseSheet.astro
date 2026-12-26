@@ -38,34 +38,34 @@ const after = next(p);
 <style is:global>
   /* Below the header (z 45), so the menu stays reachable while a case is open. */
   /* The scrim dims the header too: while a case is open, its own Close button is the way out. */
-  .sheet { position: fixed; inset: 20px auto 20px 20px; z-index: 47; width: min(63.75rem, calc(100vw - 40px)); height: auto; margin: 0; background: var(--bg-studio); color: var(--ink-dark); border: 1px solid var(--line); }
-  .sheet[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: sheet 0.6s var(--ease); }
-  @keyframes sheet { from { opacity: 0; transform: translateX(-40px); } }
+  .sheet { position: fixed; inset: 20px auto 20px 20px; z-index: 47; width: min(63.75rem, calc(100vw - 40px)); height: auto; margin: 0; overflow: hidden; border-radius: 28px; background: var(--bg-studio); color: var(--ink-dark); box-shadow: 0 0 0 1px rgba(22, 22, 20, 0.08), 0 40px 90px -40px rgba(0, 0, 0, 0.55); }
+  .sheet[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: sheet 0.5s var(--spring); }
+  @keyframes sheet { from { opacity: 0; transform: translate3d(-40px, 0, 0) scale(0.985); } }
   .scrim { position: fixed; inset: 0; z-index: 46; background: rgba(6, 10, 9, 0.62); opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
   .scrim.is-on { opacity: 1; visibility: visible; }
-  .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.7rem 0.7rem clamp(1rem, 3vw, 2.2rem); border-bottom: 1px solid var(--line); }
-  .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; padding: clamp(1.4rem, 3.4vw, 2.6rem) clamp(1rem, 3vw, 2.2rem); }
+  .sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.75rem 0.75rem clamp(1.1rem, 3vw, 2.2rem); border-bottom: 1px solid var(--ring); }
+  .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: clamp(1.4rem, 3.4vw, 2.6rem) clamp(1rem, 3vw, 2.2rem); }
   .sheet header h3 { margin: 0; font-size: clamp(2rem, 1.3rem + 2.4vw, 3.5rem); }
   .sheet header p { margin-top: 0.8rem; }
-  .sheet-metrics { display: flex; flex-wrap: wrap; margin: 1.6rem 0; border-block: 1px solid var(--line); }
-  .sheet-metrics > div { flex: 1 1 9rem; padding: 1rem 1.2rem 1.1rem 0; } .sheet-metrics > div + div { padding-left: 1.2rem; border-left: 1px solid var(--line); }
+  .sheet-metrics { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.6rem 0 1.2rem; }
+  .sheet-metrics > div { flex: 1 1 9rem; padding: 1rem 1.2rem 1.1rem; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line); }
   .sheet-metrics dd { margin: 0.35rem 0 0; font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.2rem); color: var(--gold-ink); }
   .sheet-hero { margin: 0 0 1rem; }
-  .sheet-hero button { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; background: var(--bg-obsidian); border: 0; cursor: zoom-in; }
+  .sheet-hero button { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; background: var(--bg-obsidian); border: 0; border-radius: 20px; cursor: zoom-in; }
   .sheet-hero img { width: 100%; height: 100%; object-fit: cover; }
   /* A bright app screen on a stone sheet: all of it, with an edge. */
   #case-urbanpulse .sheet-hero button { aspect-ratio: 16 / 10; border: 1px solid var(--line); }
   .sheet figcaption { margin-top: 0.7rem; font-size: 0.92rem; line-height: 1.5; }
-  .sheet section { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem 1.5rem; padding-block: 1.7rem; border-top: 1px solid var(--line); }
+  .sheet section { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem 1.5rem; padding-block: 1.7rem; border-top: 1px solid var(--ring); }
   .sheet h4 { margin: 0; padding-top: 0.25rem; color: var(--gold-ink); }
   .sheet-lead { font-size: 1.2rem; line-height: 1.5; max-width: 60ch; }
   .sheet-list { display: grid; gap: 0.7rem; max-width: 66ch; } .sheet-list li { padding-left: 1.3rem; position: relative; } .sheet-list li::before { content: ""; position: absolute; left: 0; top: 0.68em; width: 0.6rem; height: 1px; background: var(--gold); }
   .sheet-list.is-strong { font-size: 1.1rem; }
   .sheet-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1.2rem; } .sheet-figs .is-wide { grid-column: 1 / -1; } .sheet-figs figure { margin: 0; }
-  .sheet-figs button { display: block; width: 100%; padding: 0; background: var(--bg-paper); border: 1px solid var(--line); cursor: zoom-in; } .sheet-figs img { width: 100%; }
+  .sheet-figs button { display: block; width: 100%; padding: 0; overflow: hidden; background: var(--bg-paper); border: 1px solid var(--ring); border-radius: 16px; cursor: zoom-in; } .sheet-figs img { width: 100%; }
   .sheet-figs + p { margin-top: 1rem; font-size: 0.92rem; }
-  .sheet-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; } .sheet-tags li { padding: 0.35rem 0.7rem; border: 1px solid var(--line); }
-  .sheet-next { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 1.4rem 0; background: none; border: 0; border-top: 1px solid var(--line-strong); text-align: left; }
-  .sheet-next strong { display: block; margin-top: 0.3rem; font-size: clamp(1.25rem, 1rem + 1vw, 1.8rem); } .sheet-next svg { flex: none; transition: transform 0.4s var(--ease); } .sheet-next:hover svg { transform: translateX(6px); }
-  @media (max-width: 47.99rem) { .sheet { inset: 1.75rem 0 0; width: 100%; } .sheet section, .sheet-figs { grid-template-columns: minmax(0, 1fr); } }
+  .sheet-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; } .sheet-tags li { padding: 0.35rem 0.85rem; border-radius: var(--r-pill); background: var(--fill); box-shadow: inset 0 0 0 1px var(--ring); }
+  .sheet-next { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 10px; padding: 1.2rem 1.4rem; background: var(--card); border: 0; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--card-line); text-align: left; transition: background-color 0.25s; } .sheet-next:hover { background: rgba(255, 255, 255, 0.85); }
+  .sheet-next strong { display: block; margin-top: 0.3rem; font-size: clamp(1.25rem, 1rem + 1vw, 1.8rem); } .sheet-next svg { flex: none; transition: transform 0.45s var(--spring); } .sheet-next:hover svg { transform: translateX(6px); }
+  @media (max-width: 47.99rem) { .sheet { inset: 1.75rem 0 0; width: 100%; border-radius: 28px 28px 0 0; } .sheet section, .sheet-figs { grid-template-columns: minmax(0, 1fr); } }
 </style>

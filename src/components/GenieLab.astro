@@ -5,11 +5,11 @@ const apps = [["#f0b27a", "#b8604a"], ["#8fb7ef", "#4a5fb0"], ["#8fd9bd", "#2f7f
 const presets = [{ label: "Ryoku", ms: 840 }, { label: "Snappy", ms: 320 }, { label: "Slow", ms: 1200 }];
 ---
 <div class="lab-split" data-genie>
-  <div class="genie-screen">
+  <div class="genie-well"><div class="genie-screen">
     <canvas data-genie-canvas tabindex="0" role="img" aria-label="A small desktop window you can drag. Arrow keys move it, Enter pours it into the dock along an S-curve."></canvas>
     <div class="genie-dock">{apps.map(([a, b]) => <i style={`--a:${a};--b:${b}`} aria-hidden="true"></i>)}<button type="button" data-genie-slot aria-label="Restore the window from the dock"></button></div>
     <p class="genie-off" hidden>This exhibit needs WebGL, which this browser has turned off.</p>
-  </div>
+  </div></div>
   <div class="lab-side">
     <h3 class="title">Pour a window into the dock</h3>
     <p class="muted">Drag it anywhere, then drop it low. This is the real <code>genie.frag</code> from my desktop, with the math unchanged.</p>

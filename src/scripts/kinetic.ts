@@ -90,13 +90,14 @@ function drift() {
   onFrame(() => {
     const vw = page.flat ? 0 : page.w / 100, { depth } = page.p;
     if (inView("depth")) {
-      quantum?.to((-2.5 + 6 * depth) * vw);
-      security?.to((3.5 - 7.5 * depth) * vw);
-      systems?.to((-2 + 4.5 * depth) * vw);
+      // The two outer lines start on the margin, so no letter is ever cut by the window's edge.
+      quantum?.to(4 * depth * vw);
+      security?.to((3 - 7 * depth) * vw);
+      systems?.to(3 * depth * vw);
     } else { quantum?.rest(); security?.rest(); systems?.rest(); }
     if (inView("prelude")) {
       // The words slide in from the left and stop where the layout has them, so the gutter beside him stays as wide as it was drawn.
-      theory?.to(-5 * (1 - smooth(0.66, 1.0, 1 - page.rects.prelude.top / page.h)) * vw);
+      theory?.to(-1.5 * (1 - smooth(0.30, 0.94, 1 - page.rects.prelude.top / page.h)) * vw);
     } else theory?.rest();
     const c = page.rects.contact;
     if (brand && inView("contact")) brand.to(0, reducedMotion() ? 0 : -24 + 48 * clamp(c.top / page.h, 0, 1));
@@ -104,27 +105,36 @@ function drift() {
 }
 
 /* ── Cards that tip towards the pointer, with a rim of gold light ── */
-interface Tilt { el: HTMLElement; sheen: HTMLElement; glow: HTMLElement; x: number; y: number; w: number; h: number; tx: number; ty: number; rx: number; ry: number; lift: number; on: boolean }
+interface Tilt { el: HTMLElement; sheen: HTMLElement; glow: HTMLElement; x: number; y: number; w: number; h: number; tx: number; ty: number; rx: number; ry: number; lift: number; on: boolean; /** The pointer, and whether it lies on a corner the card has just tipped away from. */ px: number; py: number; loose: boolean }
 function tilt() {
   if (!finePointer() || reducedMotion()) return;
   const live = new Set<Tilt>();
+  const aim = (t: Tilt, e: PointerEvent) => { t.px = e.clientX; t.py = e.clientY; t.tx = clamp(((e.clientX - t.x) / t.w) * 2 - 1, -1, 1); t.ty = clamp(((e.clientY + page.y - t.y) / t.h) * 2 - 1, -1, 1); };
+  const drop = (t: Tilt) => { t.on = t.loose = false; t.tx = t.ty = 0; };
+  /** Inside the place the card takes up while it lies flat. */
+  const within = (t: Tilt) => t.px >= t.x && t.px <= t.x + t.w && t.py + page.y >= t.y && t.py + page.y <= t.y + t.h;
   for (const el of $$("[data-tilt]")) {
     const sheen = document.createElement("i"), glow = document.createElement("i");
     sheen.className = "sheen"; sheen.setAttribute("aria-hidden", "true"); sheen.append(glow); el.append(sheen);
-    const t: Tilt = { el, sheen, glow, x: 0, y: 0, w: 1, h: 1, tx: 0, ty: 0, rx: 0, ry: 0, lift: 0, on: false };
+    const t: Tilt = { el, sheen, glow, x: 0, y: 0, w: 1, h: 1, tx: 0, ty: 0, rx: 0, ry: 0, lift: 0, on: false, px: 0, py: 0, loose: false };
     el.addEventListener("pointerenter", (e) => {
       if (e.pointerType !== "mouse" || motion.paused) return;
+      if (t.loose) { t.loose = false; return; }
       const r = el.getBoundingClientRect(); // once per visit, in the event and not in the frame
       Object.assign(t, { x: r.left, y: r.top + page.y, w: r.width, h: r.height, on: true });
       live.add(t);
     });
-    el.addEventListener("pointermove", (e) => { t.tx = clamp(((e.clientX - t.x) / t.w) * 2 - 1, -1, 1); t.ty = clamp(((e.clientY + page.y - t.y) / t.h) * 2 - 1, -1, 1); }, { passive: true });
-    el.addEventListener("pointerleave", () => { t.on = false; t.tx = t.ty = 0; });
+    el.addEventListener("pointermove", (e) => aim(t, e), { passive: true });
+    // A tipped card draws its round corner away from under the pointer. If that alone ended the visit, it would fall back, catch the
+    // pointer and tip again, for ever. So as long as only the ground behind the card shows there, the visit goes on.
+    el.addEventListener("pointerleave", (e) => { t.px = e.clientX; t.py = e.clientY; if (t.on && e.relatedTarget instanceof Node && e.relatedTarget.contains(el) && within(t)) t.loose = true; else drop(t); });
   }
+  addEventListener("pointermove", (e) => { for (const t of live) if (t.loose) { aim(t, e); if (!within(t) || !(e.target instanceof Node && e.target.contains(t.el))) drop(t); } }, { passive: true });
   onFrame(() => {
     // While the page flies past, cards only slip under a resting pointer. They tip once it slows down.
     const calm = Math.abs(page.velocity) < 4;
     for (const t of live) {
+      if (t.loose && (motion.paused || !within(t))) drop(t);
       const on = t.on && calm;
       if (t.on && !on && !t.lift) continue;
       t.rx = damp(t.rx, on ? -t.ty * 4.5 : 0, 9); t.ry = damp(t.ry, on ? t.tx * 5.5 : 0, 9); t.lift = damp(t.lift, on ? 1 : 0, 9);
@@ -159,19 +169,36 @@ function magnets() {
   });
 }
 
-/* ── Lab: one gold line slides under the chosen tab ── */
-function labLine() {
-  const line = $<HTMLElement>("[data-lab-line]"), tabs = $$("[data-lab-tab]");
-  if (!line) return;
-  let spots: { x: number; y: number; w: number }[] = [];
+/* ── Segmented controls ── */
+/** Lab: four tabs of one width, so the highlight needs only a step number and CSS springs it there. */
+function labTabs() {
+  const row = $("[data-lab-tabs]"), tabs = $$("[data-lab-tab]");
+  addEventListener("lab:tab", () => row?.style.setProperty("--at", String(Math.max(0, tabs.findIndex((t) => t.getAttribute("aria-selected") === "true")))));
+}
+
+/** For entries of different widths: one pill lies behind the chosen one. It takes the new size at once and springs over from the old
+ *  place, so only a transform ever runs. The row is measured when the choice changes, never in a frame. */
+export function glide(row: HTMLElement | null, attr: "aria-pressed" | "aria-current") {
+  if (!row) return;
+  const pill = document.createElement("i");
+  pill.className = "glide"; pill.setAttribute("aria-hidden", "true");
+  row.append(pill);
+  row.classList.add("has-glide");
+  let was: { x: number; y: number; w: number; h: number } | null = null;
   const move = () => {
-    const s = spots[tabs.findIndex((t) => t.getAttribute("aria-selected") === "true")];
-    if (s) line.style.transform = `translate3d(${s.x}px, ${s.y}px, 0) scaleX(${s.w / 100})`;
+    const el = row.querySelector<HTMLElement>(`[${attr}="true"]`);
+    if (!el?.offsetWidth) { if (!el) pill.style.opacity = "0"; was = null; return; }
+    const at = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    if (was && was.x === at.x && was.w === at.w && was.y === at.y) return;
+    pill.style.cssText = `width:${at.w}px;height:${at.h}px;transform:translate3d(${at.x}px,${at.y}px,0)`;
+    if (was && !reducedMotion()) pill.animate({ transform: [`translate3d(${was.x}px,${was.y}px,0) scale(${was.w / at.w}, ${was.h / at.h})`, `translate3d(${at.x}px,${at.y}px,0)`] }, { duration: 520, easing: "cubic-bezier(0.32, 1.22, 0.42, 1)" });
+    was = at;
   };
-  onMeasure(() => { spots = tabs.map((t) => ({ x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth })); move(); });
-  addEventListener("lab:tab", move);
+  new MutationObserver(move).observe(row, { subtree: true, attributes: true, attributeFilter: [attr] });
+  // Also when a dialog opens or the fonts arrive: then the row gets its size.
+  new ResizeObserver(() => { was = null; move(); }).observe(row);
 }
 
 export function initKinetic() {
-  hero(); statement(); drift(); tilt(); magnets(); labLine();
+  hero(); statement(); drift(); tilt(); magnets(); labTabs();
 }

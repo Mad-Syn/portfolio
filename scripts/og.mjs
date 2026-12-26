@@ -7,7 +7,7 @@ const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
 await p.addInitScript(() => sessionStorage.setItem("ryoku3d_intro", "1"));
 await p.goto(srv.url); await p.waitForFunction(() => window.__studio?.ready); await p.addStyleTag({ content: "body > :not([data-backdrop]) { visibility: hidden !important }" }); await p.waitForTimeout(900);
 const sky = `data:image/png;base64,${(await p.screenshot()).toString("base64")}`; srv.close();
-const mark = '<svg width="58" height="56" viewBox="0 0 35 34"><path d="M2 31V7h5.400L16 20.400 24.600 7H30v24h-5.100V15.300L16 29 7.100 15.300V31z" fill="#171717"/><rect x="28" width="7" height="7" fill="#dc4431"/></svg>';
+const mark = '<svg width="58" height="58" viewBox="0 0 34 34"><rect width="34" height="34" rx="9" fill="#dc4431"/><path d="M8 26V9.500h4.100L17 18.300l4.900-8.800H26V26h-3.900V15.800L17 24.600l-5.100-8.800V26z" fill="#fbf7ee"/></svg>';
 await p.setContent(`<!doctype html><meta charset="utf-8"><style>
 @font-face{font-family:G;src:url(${font("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2")});font-weight:300 700}
 @font-face{font-family:C;font-style:italic;font-weight:500;src:url(${font("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff2")})}

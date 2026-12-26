@@ -13,10 +13,10 @@ import Icon from "./Icon.astro";
   .lb-bar, .lb-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem var(--cell); }
   .lb-bar > span:last-child { display: flex; gap: 0.5rem; }
   .lb-view { display: grid; place-items: center; min-height: 0; padding-inline: var(--cell); overflow: hidden; }
-  .lb-view img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; object-fit: contain; cursor: zoom-in; background: #fff; }
+  .lb-view img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; object-fit: contain; cursor: zoom-in; background: #fff; border-radius: 14px; }
   .lb-view .paper { display: contents; }
   .lb-view svg { width: min(100%, 72rem); height: auto; max-height: 100%; }
   .lb-view.is-full { display: block; overflow: auto; }
-  .lb-view.is-full img { max-width: none; max-height: none; margin: auto; cursor: zoom-out; }
+  .lb-view.is-full img { border-radius: 0; max-width: none; max-height: none; margin: auto; cursor: zoom-out; }
   .lb-foot p { max-width: 48rem; min-height: 4.5rem; display: grid; align-content: center; text-align: center; font-size: 0.95rem; line-height: 1.55; color: #c9d3ce; }
 </style>

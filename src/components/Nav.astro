@@ -4,13 +4,16 @@ import RollText from "./RollText.astro";
 ---
 <header class="bar is-bare" data-bar>
   <a href="#top" class="brand" aria-label="Muhammad, back to top">
-    <svg width="35" height="34" viewBox="0 0 35 34" aria-hidden="true">
-      <path d="M2 31V7h5.400L16 20.400 24.600 7H30v24h-5.100V15.300L16 29 7.100 15.300V31z" fill="currentColor" />
-      <rect x="28" y="0" width="7" height="7" fill="var(--hanko)" />
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="9" fill="var(--hanko)" />
+      <path d="M8 26V9.500h4.100L17 18.300l4.900-8.800H26V26h-3.900V15.800L17 24.600l-5.100-8.800V26z" fill="#fbf7ee" />
     </svg>
     <span class="roll-host" aria-hidden="true"><RollText text="Muhammad" /></span>
   </a>
-  <nav class="bar-links" aria-label="Chapters">{headerLinks.map((m) => <a href={`#${m.id}`} data-menu-link={m.id}>{m.label}</a>)}</nav>
+  <nav class="bar-links" aria-label="Chapters" data-bar-links>
+    <i aria-hidden="true"></i>
+    {headerLinks.map((m) => <a href={`#${m.id}`} data-menu-link={m.id}>{m.label}</a>)}
+  </nav>
   <div class="bar-end">
     <button type="button" class="sound mono" data-sound-toggle aria-pressed="false" aria-label="Ambient sound"><span>Sound</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
     <button type="button" class="menu-btn" data-menu-toggle aria-expanded="false" aria-controls="menu"><RollText text="MENU" /></button>
@@ -18,31 +21,38 @@ import RollText from "./RollText.astro";
 </header>
 
 <style is:global>
-  .bar { position: fixed; inset: 0 0 auto; z-index: 45; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--nav-h); padding-inline: var(--cell); color: var(--nav-ink); pointer-events: none; transition: color 0s 0.16s, transform 0.5s var(--ease), padding 0.5s var(--ease); }
+  .bar { position: fixed; inset: 0 0 auto; z-index: 45; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--nav-h); padding-inline: var(--cell); color: var(--nav-ink); pointer-events: none; transition: color 0s 0.16s; }
   /* The ink flips once, halfway through the fade behind it. A gradual change would restyle every letter up here on every frame. */
-  /* Two soft fades, paper and obsidian. One of them lies behind the header wherever text can pass under it; there is no box and no edge. */
+  /* Two soft fades, stone and obsidian. One of them lies behind the header wherever text can pass under it; there is no box and no edge. */
   .bar::before, .bar::after { content: ""; position: absolute; inset: 0 0 -1.5rem; z-index: -1; opacity: 0; transition: opacity 0.35s ease; will-change: opacity; }
-  .bar::before { background: linear-gradient(var(--bg-studio) 66%, rgba(234, 232, 226, 0)); }
-  .bar::after { background: linear-gradient(rgba(6, 10, 9, 0.95) 55%, rgba(6, 10, 9, 0)); }
+  .bar::before { background: linear-gradient(var(--bg-studio) 64%, rgba(234, 232, 226, 0)); }
+  .bar::after { background: linear-gradient(rgba(7, 10, 9, 0.97) 64%, rgba(7, 10, 9, 0)); }
   .bar:not(.is-bare, .is-light)::before, .bar.is-light:not(.is-bare)::after { opacity: 1; }
-  /* Over the framed footer the header steps inside the black poster. */
-  .bar.is-inset { transform: translateY(calc(var(--frame) - 2px)); padding-inline: calc(var(--frame) + clamp(1.1rem, 3vw, 2.75rem)); }
-  .bar.is-inset::after { inset: calc(-1 * var(--frame)) var(--frame) -1.5rem; background: linear-gradient(#000 66%, rgba(0, 0, 0, 0)); }
   .bar > * { pointer-events: auto; }
-  .brand { justify-self: start; display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; font-size: 1.3rem; font-weight: 500; letter-spacing: -0.02em; }
-  .bar-links { display: flex; gap: clamp(1.3rem, 2.3vw, 2.5rem); }
-  .bar-links a { position: relative; display: flex; align-items: center; min-height: 2.75rem; font-size: 0.98rem; letter-spacing: -0.01em; }
-  .bar-links a::after { content: ""; position: absolute; inset: auto 0 0.6rem; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: 100% 50%; transition: transform 0.4s var(--ease); }
-  .bar-links a[aria-current]::after { transform: none; background: var(--hanko); }
-  @media (hover: hover) { .bar-links a:not([aria-current]):hover::after { transform: none; transform-origin: 0 50%; } }
-  .bar-end { justify-self: end; display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2.2rem); }
-  .sound { display: flex; align-items: center; gap: 0.65rem; min-height: 2.75rem; padding: 0; background: none; border: 0; font-weight: 700; }
-  .eq { display: flex; align-items: center; gap: 3px; height: 18px; }
-  .eq i { width: 3px; height: 100%; background: currentColor; transform: scaleY(0.28); transition: transform 0.3s; }
+  .brand { justify-self: start; display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; font-size: 1.2rem; font-weight: 500; letter-spacing: -0.02em; }
+  /* The only glass on the page itself: two small pills over the moving sky. */
+  .bar-links, .bar-end { --pill: rgba(255, 255, 255, 0.46); --pill-line: rgba(22, 22, 20, 0.08); --pill-on: rgba(255, 255, 255, 0.86); --pill-shade: 0 1px 3px rgba(22, 22, 20, 0.12); position: relative; isolation: isolate; padding: 4px; border-radius: var(--r-pill); background: var(--pill); box-shadow: inset 0 0 0 1px var(--pill-line), 0 8px 24px -14px rgba(22, 22, 20, 0.22); }
+  .bar.is-light :is(.bar-links, .bar-end) { --pill: rgba(16, 23, 20, 0.52); --pill-line: rgba(238, 243, 240, 0.11); --pill-on: rgba(238, 243, 240, 0.14); --pill-shade: inset 0 1px 0 rgba(255, 255, 255, 0.10); }
+  /* Glass only where something moves behind it, the sky and the laptop. Elsewhere the fade lies solid under both pills, and blurring one
+     plain colour would cost every frame 1.4 ms on a slow GPU clock without showing. It lets go only after the fade has arrived. */
+  .bar-links, .bar-end { transition: -webkit-backdrop-filter 0s 0.36s, backdrop-filter 0s 0.36s; }
+  .bar.is-bare :is(.bar-links, .bar-end) { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); transition-delay: 0s; }
+  /* Five entries of one width, so the highlight needs nothing but a step number. */
+  .bar-links { --at: 0; display: grid; grid-template-columns: repeat(5, 5.6rem); }
+  .bar-links a { display: grid; place-items: center; min-height: 2.5rem; border-radius: var(--r-pill); font-size: 0.94rem; font-weight: 500; letter-spacing: -0.01em; }
+  .bar-links > i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: 5.6rem; border-radius: var(--r-pill); background: var(--pill-on); box-shadow: var(--pill-shade); opacity: 0; transform: translateX(calc(var(--at) * 100%)); transition: transform 0.55s var(--spring), opacity 0.3s ease; }
+  .bar-links[data-on] > i { opacity: 1; }
+  .bar-end { justify-self: end; display: flex; align-items: center; }
+  .sound, .menu-btn { display: flex; align-items: center; gap: 0.65rem; min-height: 2.5rem; padding: 0 1rem; background: none; border: 0; border-radius: var(--r-pill); transition: background-color 0.25s; }
+  @media (hover: hover) { .bar-links a:not([aria-current]):hover, :is(.sound, .menu-btn):hover { background: var(--pill-line); } }
+  .sound { font-weight: 700; }
+  .eq { display: flex; align-items: center; gap: 3px; height: 16px; }
+  .eq i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.28); transition: transform 0.3s; }
   .sound[aria-pressed="true"] .eq i { animation: eq 0.9s ease-in-out infinite alternate; }
   .eq i:nth-child(2) { animation-delay: -0.35s !important; } .eq i:nth-child(3) { animation-delay: -0.7s !important; } .eq i:nth-child(4) { animation-delay: -0.15s !important; }
   @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
-  .menu-btn { min-height: 2.75rem; padding: 0; background: none; border: 0; font-size: 1.3rem; font-weight: 500; letter-spacing: -0.01em; }
+  .menu-btn { font-size: 1rem; font-weight: 500; letter-spacing: -0.01em; }
   .no-js .bar-end { display: none; }
-  @media (max-width: 63.99rem) { .bar { grid-template-columns: 1fr auto; } .bar-links { display: none; } }
+  @media (prefers-reduced-transparency: reduce) { .bar :is(.bar-links, .bar-end) { --pill: #f4f3ef; -webkit-backdrop-filter: none; backdrop-filter: none; } .bar.is-light :is(.bar-links, .bar-end) { --pill: #101714; } }
+  @media (max-width: 63.99rem) { .bar { grid-template-columns: 1fr auto; } .bar-links { display: none; } .sound, .menu-btn { min-height: 2.75rem; } }
 </style>

@@ -35,13 +35,13 @@ const items: Item[] = [
 </dialog>
 
 <style is:global>
-  .palette { width: min(40rem, calc(100vw - 2rem)); margin-top: 13vh; background: #111; color: var(--ink-light); border: 1px solid rgba(255, 255, 255, 0.12); }
-  .palette-top { display: flex; align-items: center; gap: 0.9rem; padding: 0 0.6rem 0 1.2rem; border-bottom: 1px solid rgba(255, 255, 255, 0.12); color: var(--accent-gold); }
+  .palette { width: min(40rem, calc(100vw - 2rem)); margin-top: 13vh; overflow: hidden; border-radius: var(--r-lg); background: #0f1513; color: var(--ink-light); box-shadow: inset 0 0 0 1px rgba(238, 243, 240, 0.11), 0 40px 90px -40px rgba(0, 0, 0, 0.55); }
+  .palette-top { display: flex; align-items: center; gap: 0.9rem; padding: 0 0.75rem 0 1.3rem; border-bottom: 1px solid rgba(238, 243, 240, 0.09); color: var(--accent-gold); }
   .palette-top input { flex: 1; min-width: 0; height: 4rem; background: none; border: 0; outline: none; font: inherit; font-size: 1.1rem; color: var(--ink-light); }
   .palette-top input::placeholder { color: var(--ink-muted-light); }
-  .palette-top button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: none; border: 0; color: var(--ink-light); }
-  #palette-list { max-height: min(26rem, 56vh); overflow-y: auto; padding: 0.4rem; outline: none; }
-  #palette-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.9rem; padding: 0.3rem 0.9rem; cursor: pointer; }
+  .palette-top button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: rgba(238, 243, 240, 0.07); border: 0; border-radius: 50%; color: var(--ink-light); }
+  #palette-list { max-height: min(26rem, 56vh); overflow-y: auto; padding: 0.55rem; outline: none; scrollbar-width: thin; }
+  #palette-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.9rem; padding: 0.3rem 0.95rem; border-radius: 14px; cursor: pointer; }
   #palette-list li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #palette-list li > span:last-child { flex: none; max-width: 45%; color: var(--ink-muted-light); }
   #palette-list li[aria-selected="true"] { background: var(--accent-gold); color: #0f0f0f; }

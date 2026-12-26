@@ -6,35 +6,32 @@ const pillars = [
 ];
 ---
 <section class="studio depth" data-chapter="depth" data-stage data-ink="dark" data-menu-as="about">
-  <div class="sticky-stage col-lines depth-stage">
+  <div class="sticky-stage depth-stage">
     <h2 class="depth-words" aria-label="Quantum. Security. Systems."><span aria-hidden="true">Quantum.</span><span aria-hidden="true">Security.</span><span aria-hidden="true">Systems.</span></h2>
     <div class="depth-slot" data-slot="depth" data-hint="Say hi"></div>
     <p class="depth-bridge pad">I model how electrons cross atomic junctions, then test how systems hold up under authorized attack. Both start the same way: write down the scope, keep the evidence, make it reproducible.</p>
-    <ul class="depth-bar rule" data-draw>{pillars.map((p, i) => <li class="pad mono" style={`--d:${i}`}><span>{p.n} · {p.title}</span><span class="muted">{p.tools}</span></li>)}</ul>
+    <ul class="depth-cards">{pillars.map((p, i) => <li class="card mono" data-reveal style={`--d:${i}`}><span>{p.n} · {p.title}</span><span class="muted">{p.tools}</span></li>)}</ul>
   </div>
 </section>
 
 <style is:global>
-  .depth { height: 135svh; }
+  .depth { height: 135svh; background: radial-gradient(58rem 40rem at 78% 46%, rgba(255, 253, 246, 0.6), transparent 72%), var(--bg-studio); }
   /* The words take the height that is left, so the last descender never reaches the paragraph on a low window. */
-  .depth-stage { --f: min(14.8vw, 25svh, calc((100svh - 20.4rem) / 2.72)); display: flex; flex-direction: column; padding-top: clamp(4.6rem, 10svh, 6rem); }
+  .depth-stage { --f: min(14.8vw, 25svh, calc((100svh - 21rem) / 2.72)); display: flex; flex-direction: column; padding-top: clamp(4.6rem, 10svh, 6rem); }
   .depth-words { display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding-inline: calc(var(--cell) * 0.7); font-size: var(--f); font-weight: 500; letter-spacing: -0.06em; line-height: 0.83; }
   /* Without the hint Chrome rasters each word again at every new sub-pixel position while it drifts. */
   .depth-words span { will-change: transform; } .depth-words span:nth-child(2) { margin-left: 11.5vw; }
-  /* The figure's room: from the end of the middle word to the margin, its floor 3.4rem above the pillars. */
-  .depth-slot { position: absolute; top: calc(var(--nav-h) + 1.5svh); bottom: calc(var(--bar-h) + 3.4rem); left: calc(var(--cell) * 0.7 + 11.5vw + 3.86em); right: var(--cell); font-size: var(--f); }
-  .depth-slot, .depth-bar { --bar-h: 6.1rem; }
+  /* The figure's room: from the end of the middle word to the margin, its floor 3rem above the three cards. */
+  .depth-slot { position: absolute; top: calc(var(--nav-h) + 1.5svh); bottom: calc(var(--bar-h) + 3rem); left: calc(var(--cell) * 0.7 + 11.5vw + 3.86em); right: var(--cell); font-size: var(--f); }
+  .depth-slot, .depth-cards { --bar-h: 6.6rem; }
   .depth-bridge { position: relative; margin-top: auto; width: 41%; font-size: clamp(1rem, 0.85rem + 0.5vw, 1.25rem); line-height: 1.42; }
-  .depth-bar { position: relative; min-height: var(--bar-h); align-items: center; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 1.6rem; background: var(--bg-paper); }
-  /* The rule is drawn first, then the three columns come up after it, 01 to 03. */
-  .depth-bar li > span { transition: opacity 0.6s ease, transform 0.8s var(--ease); transition-delay: calc(0.35s + var(--d) * 0.12s); }
-  .js .depth-bar:not(.in)::before { transform: scaleX(0); } .js .depth-bar:not(.in) li > span { opacity: 0; transform: translate3d(0, 14px, 0); }
-  .depth-bar li { display: grid; align-content: center; gap: 0.25rem; height: 100%; padding-block: 0.9rem; }
-  .depth-bar li + li { border-left: 1px solid var(--line); }
+  /* Three cards rest above the window's edge with stone all around them, so the chapter below is never announced by a line. */
+  .depth-cards { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 1.5rem var(--cell) 1.35rem; min-height: calc(var(--bar-h) - 1.35rem); }
+  .depth-cards li { display: grid; align-content: center; gap: 0.25rem; padding: 0.85rem 1.35rem; border-radius: 20px; }
   .is-flat .depth { height: auto; }
   .is-flat .depth-stage { position: relative; height: auto; min-height: 100svh; }
   @media (max-width: 47.99rem) {
     .depth-words { font-size: 21vw; gap: 0.06em; }
-    .depth-slot { position: relative; inset: auto; height: 27rem; margin: 2rem var(--cell) 1.6rem; font-size: 1rem; } .depth-bridge { width: auto; margin-top: 0; } .depth-bar { grid-template-columns: 1fr; } .depth-bar li + li { border-left: 0; border-top: 1px solid var(--line); }
+    .depth-slot { position: relative; inset: auto; height: 27rem; margin: 2rem var(--cell) 1.6rem; font-size: 1rem; } .depth-bridge { width: auto; margin-top: 0; } .depth-cards { grid-template-columns: 1fr; gap: 10px; } .depth-cards li { padding-block: 1rem; }
   }
 </style>

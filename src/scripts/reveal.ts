@@ -13,8 +13,8 @@ export function initReveals() {
     e.target.classList.add("in");
     io.unobserve(e.target);
     if (e.isIntersecting) $$("[data-count]", e.target).forEach(count);
-  }), { rootMargin: "0px 0px -10% 0px" });
-  $$("[data-reveal], [data-draw]").forEach((el) => io.observe(el));
+  }), { rootMargin: "0px 0px -3% 0px" });
+  $$("[data-reveal]").forEach((el) => io.observe(el));
 
   for (const el of $$("[data-lines]")) {
     if (reducedMotion()) { el.classList.add("is-split"); continue; }

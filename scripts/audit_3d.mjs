@@ -126,6 +126,15 @@ async function barContrast(page, sel = ".bar-end") {
     all.sort((a, b) => a - b); return +all[(all.length * 0.05) | 0].toFixed(1);
   }, b);
 }
+/** One pixel column of a real screenshot, top to bottom, averaged over `wide` pixels: [r, g, b] per row. */
+async function column(page, x, wide = 4) {
+  const h = page.viewportSize().height, b = (await page.screenshot({ clip: { x, y: 0, width: wide, height: h } })).toString("base64");
+  return page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width / devicePixelRatio; c.height = i.height / devicePixelRatio; const g = c.getContext("2d"); g.drawImage(i, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height).data, out = []; for (let y = 0; y < c.height; y++) { const s = [0, 0, 0]; for (let x = 0; x < c.width; x++) for (let k = 0; k < 3; k++) s[k] += d[(y * c.width + x) * 4 + k] / c.width; out.push(s); } return out; }, b);
+}
+/** The hardest edge in that column between two rows: the largest step of any channel from one row to the next. */
+const edge = (col, from, to) => { let worst = 0, at = 0; for (let y = Math.max(1, from | 0); y < Math.min(col.length, to | 0); y++) for (let k = 0; k < 3; k++) { const d = Math.abs(col[y][k] - col[y - 1][k]); if (d > worst) { worst = d; at = y; } } return { step: +worst.toFixed(1), at }; };
+/** Scrolls so that the top of a section stands at a share of the window's height. */
+const meet = async (page, sel, share, settle = 900) => { await page.evaluate(([sel, share]) => scrollTo({ top: document.querySelector(sel).getBoundingClientRect().top + scrollY - innerHeight * share, behavior: "instant" }), [sel, share]); await sleep(settle); };
 const hint = (page) => page.evaluate(() => { const c = document.querySelector("[data-hint-chip]"); return c.classList.contains("is-on") ? c.textContent : ""; });
 const lum = (rgb) => { const [r, g, b] = rgb.match(/[\d.]+/g).map(Number); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
 /** Collisions between the 3D layer and the page at one window size, measured on real pixels. */
@@ -136,13 +145,13 @@ const fit = (w, h) => async (b) => {
   let gap = 1e9, hit = { n: 0, at: "" };
   for (const p of [0, 0.5, 1]) {
     await go(page, ".depth", p, 900);
-    const c = await covered(page, ".depth h2 span, .depth-bridge, .depth-bar li *"); if (c.n > hit.n || c.n < 0) hit = c;
-    gap = Math.min(gap, Math.round((await box(page, ".depth-bar")).top - (await extent(page)).y1));
+    const c = await covered(page, ".depth h2 span, .depth-bridge, .depth-cards li *"); if (c.n > hit.n || c.n < 0) hit = c;
+    gap = Math.min(gap, Math.round((await box(page, ".depth-cards")).top - (await extent(page)).y1));
     if (extra && p === 0.5) await shot(page, `13-${w}-depth`);
     if (p === 0.5) { const v = await page.evaluate(() => { const g = document.createElement("canvas").getContext("2d"), e = document.querySelector(".depth-words span:last-child"), c = getComputedStyle(e), r = e.getBoundingClientRect(); g.font = `500 ${c.fontSize} "Space Grotesk Variable"`; const m = g.measureText("Systems."), f = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent, base = r.top + (r.height - f) / 2 + m.fontBoundingBoxAscent; return Math.round(document.querySelector(".depth-bridge").getBoundingClientRect().top - base - m.actualBoundingBoxDescent); }); check(`${at} depth: the last descender clears the paragraph`, v >= 0, `${v} px`); }
   }
   check(`${at} depth: figure covers no text`, hit.n === 0, `${hit.n} px of ${hit.at}`);
-  check(`${at} depth: >= 44 px between the plinth and the bottom bar`, gap >= 44 && gap < 1e8, `${gap} px`);
+  check(`${at} depth: >= 44 px between his shoes and the three cards`, gap >= 44 && gap < 1e8, `${gap} px`);
   let head = 1e9, foot = 1e9, tris = 0;
   for (const p of [0.02, 0.5, 0.98]) {
     await go(page, "#work", p, 1200); const e = await extent(page), hud = await box(page, "[data-hud]"), bar = await box(page, ".work-head");
@@ -150,7 +159,7 @@ const fit = (w, h) => async (b) => {
     if (extra && p === 0.02) await shot(page, `13-${w}-work`);
   }
   check(`${at} work: exhibits clear the heading and the label row`, head >= 8 && foot >= 8, `${head} px above, ${foot} px below`);
-  check(`${at} work: only exhibits on the rail, no figure`, tris > 0 && tris < 1000, `${tris} triangles`);
+  check(`${at} work: only exhibits on the rail, no figure`, tris > 0 && tris < 4000, `${tris} triangles`);
   let clear = 1e9;
   for (const p of [0, 0.5, 1]) { await go(page, ".prelude", p, 900); for (let i = 0; i < 2; i++) { const c = await clearance(page, ".prelude-words"); clear = Math.min(clear, c); await sleep(450); } if (extra && !p) await shot(page, `13-${w}-prelude`); }
   check(`${at} prelude: >= 56 px between every letter and the figure with its halo`, clear >= 56 && clear < 1e8, `${clear} px`);
@@ -165,6 +174,9 @@ const jobs = {
     const { page, done } = await open(b);
     check("hero: DAY is the default sky", (await page.evaluate(() => document.documentElement.dataset.sky)) === "day");
     check("hero: switcher offers day, sunset, night", (await page.$$eval("[data-sky-set]", (l) => l.map((e) => e.dataset.skySet).join())) === "day,sunset,night");
+    check("hero: his eyes are wide open on arrival", (await page.evaluate(() => window.__studio.eyes)) === 1, await page.evaluate(() => window.__studio.eyes));
+    { const g = await page.evaluate(() => [...document.querySelectorAll("*")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.className)); check("glass: blur on the two header pills and nowhere else on the page", g.length === 2 && g.every((c) => /bar-(links|end)/.test(c)), g.join(" | ")); }
+    { const v = await page.evaluate(() => ({ cages: document.querySelectorAll(".col-lines, .grid-pin, .rule, .rail-tick").length, boxy: [...new Set([...document.querySelectorAll(".card, .cta, .chip, .btn-line, .icon-btn, .index-card, .lab-console, .lab-pane, .moment-tabs button, .moment figure, .cert-card, .proof button, .sky-switch, .bar-links, .bar-end, dialog:not(#lightbox), [data-menu]")].filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) < 12).map((e) => e.className || e.id))] })); check("bento: no cage lines, every card, pill and dialog is round (12 px or more)", v.cages === 0 && v.boxy.length === 0, JSON.stringify(v)); }
     await sleep(1100);
     for (const [i, sky] of ["day", "sunset", "night"].entries()) {
       if (i) { await page.click(`[data-sky-set=${sky}]`); await page.mouse.move(700, 100); await sleep(1700); }
@@ -187,7 +199,7 @@ const jobs = {
     await go(page, "#about", 0, 1900); await shot(page, "04-about-studio");
     check("studio: --bg-studio is #eae8e2 and nothing glares", (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg-studio").trim())) === "#eae8e2" && (await glare(page)) < 1, `${await glare(page)} % white`);
     { const n = await words(page, "#about"); check("about: at most 75 words", n > 20 && n <= 75, `${n} words`); }
-    check("about: matte stone studio, dark ink", await page.evaluate(() => { const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); c.fillStyle = getComputedStyle(document.querySelector("#about")).backgroundColor; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join() === "234,232,226"; }) && lum(await page.evaluate(() => getComputedStyle(document.querySelector("[data-bar]")).color)) < 0.2);
+    check("about: matte stone studio, dark ink", (await column(page, 1434)).slice(120).every((p) => [234, 232, 226].every((v, k) => Math.abs(p[k] - v) < 12)) && lum(await page.evaluate(() => getComputedStyle(document.querySelector("[data-bar]")).color)) < 0.2);
     await go(page, "#about", 1, 1700); await shot(page, "04b-about-end");
     await go(page, ".depth", 0.55); await shot(page, "05-depth-headline"); check("depth: nothing glares", (await glare(page)) < 1, `${await glare(page)} % white`);
     await go(page, "#work", 0.5, 1700); await shot(page, "06-work-orbit");
@@ -263,7 +275,7 @@ const jobs = {
   },
   async lab(b) {
     const { page, done } = await open(b);
-    await go(page, ".prelude", 0, 300); await page.evaluate(() => scrollBy({ top: -330, behavior: "instant" })); await sleep(1500); await shot(page, "09a-prelude-veil");
+    await go(page, ".prelude", 0, 300); await page.evaluate(() => scrollBy({ top: -330, behavior: "instant" })); await sleep(1500); await shot(page, "09a-prelude-rise");
     await go(page, ".prelude", 0, 1500); await shot(page, "09b-craft-studio");
     await go(page, "#lab", 0, 300); await page.evaluate(() => scrollBy({ top: -430, behavior: "instant" })); await sleep(1500); await shot(page, "09-prelude-and-lab");
     await go(page, "#lab", 0, 1500); await shot(page, "09c-lab-quantum"); check("lab: nothing glares", (await glare(page)) < 1, `${await glare(page)} % white`);
@@ -286,11 +298,11 @@ const jobs = {
       if (t === "systems") await shot(page, "09f-lab-systems");
     }
     await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" })); await sleep(1600); await shot(page, "10-footer-monolith");
-    const read = () => page.evaluate(() => ["wib", "jst"].map((z) => document.querySelector(`.monolith [data-clock=${z}]`).textContent)), t0 = await read(); await sleep(1300); const t1 = await read();
+    const read = () => page.evaluate(() => ["wib", "jst"].map((z) => document.querySelector(`.colophon [data-clock=${z}]`).textContent)), t0 = await read(); await sleep(1300); const t1 = await read();
     const now = (tz) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format();
     check("footer: Surabaya and Tokyo clocks tick live", t0[0] !== t1[0] && t0[1] !== t1[1] && t1[0].startsWith(now("Asia/Jakarta")) && t1[1].startsWith(now("Asia/Tokyo")), `${t0} -> ${t1}`);
-    { const r = await page.evaluate(() => { const e = document.querySelector(".monolith"), r = e.getBoundingClientRect(), W = document.documentElement.clientWidth; return { left: r.left, right: W - r.right, bottom: innerHeight - r.bottom, bg: getComputedStyle(e).backgroundColor }; }); check("footer: black poster, inset 40 px, framed by the sky", [r.left, r.right, r.bottom].every((v) => Math.abs(v - 40) < 2) && r.bg === "rgb(0, 0, 0)", JSON.stringify(r)); check("footer: the sky behind it is live", (await colours(page, { x: 0, y: 200, width: 38, height: 600 })) > 60); }
-    check("footer: headline, seal and RYOKU mark", await page.evaluate(() => /Let.s build something rigorous\./.test(document.querySelector(".monolith h2").textContent.replace(/\s+/g, " ")) && !!document.querySelector(".monolith .seal") && document.querySelector(".mono-mark").dataset.word === "RYOKU"));
+    { const r = await page.evaluate(() => { const e = document.querySelector(".colophon-in"), r = e.getBoundingClientRect(), W = document.documentElement.clientWidth; return { left: r.left, right: W - r.right, bottom: innerHeight - r.bottom, bg: getComputedStyle(e).backgroundColor, line: getComputedStyle(e).borderTopWidth }; }); check("footer: obsidian from edge to edge, one hairline on top", [r.left, r.right, r.bottom].every((v) => Math.abs(v) < 1) && r.bg === "rgb(6, 9, 8)" && r.line === "1px", JSON.stringify(r)); }
+    check("footer: headline, seal and RYOKU mark", await page.evaluate(() => /Let.s build something rigorous\./.test(document.querySelector(".colophon h2").textContent.replace(/\s+/g, " ")) && !!document.querySelector(".colophon .seal") && document.querySelector(".mono-mark").dataset.word === "RYOKU"));
     await page.click(".mono-act [data-copy]"); await sleep(400);
     check("footer: email copies", (await page.evaluate(() => navigator.clipboard.readText())).includes("@gmail.com"));
     await done("lab");
@@ -329,7 +341,7 @@ const jobs = {
     check("deep link lands on #work", await page.evaluate(() => Math.abs(document.querySelector("#work").getBoundingClientRect().top) < 4), await page.evaluate(() => document.querySelector("#work").getBoundingClientRect().top));
     const state = () => page.evaluate(() => ({ menu: !document.querySelector("[data-menu]").hidden, sheet: document.querySelector("[data-sheet][open]")?.id ?? "" }));
     await page.click("[data-menu-toggle]"); await sleep(700); const s0 = await state(); await shot(page, "11a-drawer");
-    { const r = await box(page, "[data-menu]"); check("drawer: full height on the right edge, up to 440 px", r.top === 0 && Math.round(r.bottom) === 900 && Math.round(r.right) === (await page.evaluate(() => document.documentElement.clientWidth)) && Math.round(r.right - r.left) <= 440, JSON.stringify(r)); }
+    { const r = await box(page, "[data-menu]"); check("drawer: a round card at the right edge with 10 px of air, up to 440 px", Math.round(r.top) === 10 && Math.round(r.bottom) === 890 && Math.round(r.right) === (await page.evaluate(() => document.documentElement.clientWidth)) - 10 && Math.round(r.right - r.left) <= 440, JSON.stringify(r)); }
     await page.evaluate(() => (location.hash = "#case-ryoku-noir")); await sleep(1100); const s1 = await state(); await shot(page, "11b-case");
     check("overlays: opening a case closes the drawer", s0.menu && !s0.sheet && !s1.menu && s1.sheet === "case-ryoku-noir", JSON.stringify([s0, s1]));
     check("overlays: the page and header behind a case are inert", await page.evaluate(() => ["main", "[data-bar]"].every((q) => document.querySelector(q).inert)));
@@ -386,7 +398,7 @@ const jobs = {
   /** The living figure: four poses, one per chapter, and what he does when somebody says hi. */
   async figure(b) {
     const { page, done } = await open(b, { keep: true });
-    const mix = (place) => page.evaluate((p) => { const s = window.__studio.stances[p]; return { live: s.live, mix: [...s.mix].map((v) => +v.toFixed(2)) }; }, place), greets = () => page.evaluate(() => window.__studio.greets);
+    const mix = (place) => page.evaluate((p) => { const s = window.__studio.companion; return { live: s.draws === 1 && s.most === 1 && s.place === (p === "prelude" ? p : "journey"), mix: [...s.mix].map((v) => +v.toFixed(2)) }; }, place), greets = () => page.evaluate(() => window.__studio.greets);
     /** Solid 3D pixels inside a slot, as a share of it. */
     const inked = async (sel) => { await grabAlpha(page); return page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); let n = 0, all = 0; for (let y = Math.max(0, r.top | 0); y < Math.min(innerHeight, r.bottom); y += 2) for (let x = Math.max(0, r.left | 0); x < Math.min(innerWidth, r.right); x += 2) { all++; if (window.__alpha[y * innerWidth + x] > 200) n++; } return +(n / Math.max(1, all)).toFixed(3); }, sel); };
     const names = ["SeatTyping", "StandWave", "ZeroGFloat", "ConductRing"], places = [["hero", "#top", 0], ["about", "#about", 0], ["depth", ".depth", 170], ["prelude", ".prelude", 60]];
@@ -394,7 +406,7 @@ const jobs = {
     for (const [k, [place, sel, by]] of places.entries()) {
       const seen = await greets();
       await go(page, sel, 0, 60); if (by) await page.evaluate((by) => scrollBy({ top: by, behavior: "instant" }), by);
-      if (place === "about") { const n = await greets(); await sleep(3500); const m = await greets(); check("about: waves hello by himself, once", n === seen && m === seen + 1, `${seen} before, ${m} after`); } else await sleep(2000);
+      if (place === "about") { await sleep(1200); const n = await greets(); await go(page, "#top", 0, 500); await go(page, sel, 0, 2600); const m = await greets(); check("about: waves hello by himself on arrival, and only the first time", n === seen + 1 && m === n, `${seen} before, ${n} on arrival, ${m} after coming back`); } else await sleep(2000);
       const v = await mix(place), full = await inked(`[data-slot=${place}]`);
       check(`figure: ${names[k]} in ${place}`, v.live && v.mix[k] > 0.97 && full > 0.08, `${JSON.stringify(v)}, covers ${full}`);
       // A click has to be seen, not only counted: compare the figure's outline just before and in the middle of the wave.
@@ -412,6 +424,43 @@ const jobs = {
     await page.focus('[data-slot="about"]'); const n = await greets(); await page.keyboard.press("Enter"); await sleep(150); check("about: Enter on the stage says hi as well", (await greets()) === n + 1);
     await done("figure");
   },
+  /** One companion walks from the hero through About to Depth. He is drawn at most once a frame, no border cuts him and nothing jumps. */
+  async companion(b) {
+    const { page, done } = await open(b, { keep: true }), at = () => page.evaluate(() => { const c = window.__studio.companion; return { place: c.place, draws: c.draws, most: c.most, x: c.pose.x, y: c.pose.y, k: c.pose.scale, a: c.toAbout, d: c.toDepth }; });
+    /** Rows and columns he fills, and how much of him lies on the two rows either side of a chapter's border. */
+    const outline = async (sel) => { await grabAlpha(page); return page.evaluate((sel) => { const a = window.__alpha, W = innerWidth, H = innerHeight, row = (y) => { let n = 0; for (let x = 0; x < W; x++) n += +(a[y * W + x] > 200); return n; }; const line = Math.round(document.querySelector(sel).getBoundingClientRect().top); let y0 = H, y1 = -1; for (let y = 0; y < H; y++) if (row(y)) { if (y < y0) y0 = y; y1 = y; } return { line, above: row(Math.max(0, line - 5)), below: row(Math.min(H - 1, line + 5)), y0, y1 }; }, sel); };
+    await sleep(900);
+    await meet(page, "#about", 0.5, 1600); await shot(page, "01b-hero-to-about");
+    { const s = await at(), o = await outline("#about"); check("companion: halfway from the hero to About he is one figure, drawn once", s.place === "journey" && s.draws === 1 && s.most === 1 && s.a > 0.2 && s.a < 0.95, JSON.stringify(s)); check("companion: the border of the hero does not cut him", o.above > 60 && o.below > 60 && o.y1 - o.y0 > 480, JSON.stringify(o)); }
+    await meet(page, ".depth", 0.5, 1600); await shot(page, "04c-about-to-depth");
+    { const s = await at(), o = await outline(".depth"); check("companion: halfway from About to Depth he is one figure, drawn once", s.place === "journey" && s.draws === 1 && s.most === 1 && s.d > 0.2 && s.d < 0.95, JSON.stringify(s)); check("companion: the border of About does not cut him", o.above > 40 && o.below > 40 && o.y1 - o.y0 > 480, JSON.stringify(o)); }
+    // The whole way in steps of 12 px, both ways, once every frame: how often he is drawn, and the largest step he takes.
+    const way = await page.evaluate(async () => { const end = document.querySelector("#work").getBoundingClientRect().top + scrollY - innerHeight * 0.62, c = window.__studio.companion, out = { frames: 0, once: 0, step: 0, grow: 0 }; let was = null; const run = async (from, to) => { for (let y = from; to > from ? y <= to : y >= to; y += to > from ? 12 : -12) { scrollTo({ top: y, behavior: "instant" }); await new Promise(requestAnimationFrame); const now = { x: c.pose.x, y: c.pose.y, k: c.pose.scale }; out.frames++; out.once += +(c.draws === 1); if (was) { out.step = Math.max(out.step, Math.hypot(now.x - was.x, now.y - was.y)); out.grow = Math.max(out.grow, Math.abs(now.k - was.k)); } was = now; } }; scrollTo({ top: 0, behavior: "instant" }); await new Promise((r) => setTimeout(r, 300)); await run(0, end); await run(end, 0); return { ...out, most: c.most }; });
+    check("companion: exactly one draw in every frame from the hero to Depth and back", way.frames > 300 && way.once === way.frames && way.most === 1, JSON.stringify(way));
+    // World units: the window is about 5 high. A step of 12 px must stay a step.
+    check("companion: no jump anywhere on his way", way.step < 0.12 && way.grow < 0.04, `largest step ${way.step.toFixed(3)}, largest change of size ${way.grow.toFixed(3)}`);
+    await go(page, "#work", 0.3, 700); check("companion: he has left the stage to the rail", (await at()).draws === 0); await go(page, "#honors", 0, 700); check("companion: nor is he drawn over the honors", (await at()).draws === 0);
+    await go(page, ".prelude", 0, 900); { const s = await at(); check("companion: in the Prelude he is one figure, drawn once", s.place === "prelude" && s.draws === 1 && s.most === 1, JSON.stringify(s)); }
+    await done("companion");
+  },
+  /** The page has two grounds, one stone and one night, and nobody can see where a chapter ends. Measured in the empty margins of real screenshots. */
+  async melt(b) {
+    const { page, done } = await open(b), H = 900, left = 0, right = 1436;
+    for (const sky of ["day", "sunset", "night"]) {
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await sleep(300); await page.click(`[data-sky-set=${sky}]`); await sleep(1500); await meet(page, "#about", 0.5, 700); if (sky !== "day") await shot(page, `01b-hero-to-about-${sky}`);
+      // From the hero's lower edge on there is only mist and stone.
+      const e = [edge(await column(page, left), H * 0.5, H), edge(await column(page, right), H * 0.5, H)]; check(`melt: ${sky} sky turns into stone without an edge`, e.every((v) => v.step <= 4), JSON.stringify(e));
+    }
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await sleep(300); await page.click("[data-sky-set=day]"); await sleep(900);
+    const stone = []; for (const s of [".depth", "#work", ".portal"]) for (const k of [0.75, 0.4]) { await meet(page, s, k, 700); const c = await column(page, left); stone.push({ s, k, ...edge(c, 110, H), off: Math.round(Math.max(...c.slice(110).flatMap((p) => [234, 232, 226].map((v, i) => Math.abs(p[i] - v))))) }); }
+    check("melt: one stone from About to the portal, no edge and no other colour", stone.every((v) => v.step <= 3 && v.off <= 12), JSON.stringify(stone));
+    const dark = [], blue = []; for (const s of ["#services", ".prelude", "#lab", "#contact"]) for (const k of [0.75, 0.4]) { await meet(page, s, k, 900); if (s !== "#services" && k === 0.4) await shot(page, `09m-into-${s.replace(/\W/g, "")}`); const c = [await column(page, left), await column(page, right)]; dark.push({ s, k, step: Math.max(...c.map((x) => edge(x, 110, H).step)), top: Math.round(Math.max(...c.flatMap((x) => x.flat()))) }); blue.push(Math.max(...c.flatMap((x) => x.map((p) => p[2] - Math.max(p[0], p[1]))))); }
+    // The aurora and its stars still shine at the Services and while the Prelude begins. From then on the ground is night, and the footer's hairline is the only line.
+    const night = dark.slice(3); check("melt: one night from the Prelude to the footer, no edge but one hairline", night.length === 5 && night.every((v) => v.step <= (v.s === "#contact" ? 20 : 4) && v.top < 64), JSON.stringify(dark));
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" })); await sleep(900); for (const x of [left, 700, right]) blue.push(Math.max(...(await column(page, x)).map((p) => p[2] - Math.max(p[0], p[1]))));
+    check("melt: no blue sky anywhere below the archive", blue.every((v) => v < 10), blue.map((v) => v.toFixed(1)).join(" "));
+    await done("melt");
+  },
   /** Everything that moves with the page or the pointer. */
   async kinetic(b) {
     const { page, done } = await open(b), css = (sel, prop) => page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s))[p], [sel, prop]);
@@ -422,20 +471,22 @@ const jobs = {
     check("about: the statement inks in word by word", half.length > 15 && half[0] > 0.9 && half.at(-1) < 0.5 && full.every((v) => v === 1), `${half.map((v) => v.toFixed(1)).join(" ")}`);
     const shift = () => page.evaluate(() => [...document.querySelectorAll(".depth-words > span")].map((e) => new DOMMatrix(getComputedStyle(e).transform).e / innerWidth * 100));
     await go(page, ".depth", 0, 300); const d0 = await shift(); await go(page, ".depth", 1, 300); const d1 = await shift();
-    check("depth: the three lines cross each other", Math.abs(d0[0] + 2.5) < 0.1 && Math.abs(d1[0] - 3.5) < 0.1 && Math.abs(d0[1] - 3.5) < 0.1 && Math.abs(d1[1] + 4) < 0.1 && Math.abs(d0[2] + 2) < 0.1 && Math.abs(d1[2] - 2.5) < 0.1, JSON.stringify([d0, d1].map((l) => l.map((v) => +v.toFixed(2)))));
+    check("depth: the three lines cross each other", Math.abs(d0[0]) < 0.1 && Math.abs(d1[0] - 4) < 0.1 && Math.abs(d0[1] - 3) < 0.1 && Math.abs(d1[1] + 4) < 0.1 && Math.abs(d0[2]) < 0.1 && Math.abs(d1[2] - 3) < 0.1, JSON.stringify([d0, d1].map((l) => l.map((v) => +v.toFixed(2)))));
     await go(page, "#work", 0.02, 1500); const line = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("[data-rail-progress]")).transform).a), first = await line();
     await page.click("[data-rail-prev]"); await sleep(1400); const last = await line(); check("work: the progress line runs from 1/9 to 9/9", Math.abs(first - 1 / 9) < 0.03 && last > 0.97, `${first.toFixed(3)}, ${last.toFixed(3)}`);
     for (const [name, sel, lead] of [["the PIMNAS photo", ".moment figure", -160], ["a certificate", ".cert-card", -200], ["a service card", ".services-grid a", -160]]) {
       await go(page, sel, 0, 200); await page.evaluate((y) => scrollBy({ top: y, behavior: "instant" }), lead); await sleep(1300);
       const r = await box(page, sel); await page.mouse.move(r.left + 30, r.top + 30, { steps: 4 }); await page.mouse.move(r.left + 24, r.top + 24, { steps: 2 }); await sleep(700);
       const v = await page.evaluate((s) => ({ m: new DOMMatrix(getComputedStyle(document.querySelector(s)).transform), sheen: +getComputedStyle(document.querySelector(`${s} > .sheen`)).opacity }), sel); await shot(page, `19-tilt-${sel.replace(/\W+/g, "")}`);
+      // At a round corner the card tips away from the pointer. It has to stay tipped and not flutter.
+      const low = await page.evaluate((s) => new Promise((ok) => { const g = document.querySelector(`${s} > .sheen`); let n = 0, min = 1; const f = () => { min = Math.min(min, +g.style.opacity); ++n < 60 ? requestAnimationFrame(f) : ok(min); }; f(); }), sel);
       await page.mouse.move(4, 500); await sleep(1000); const rest = await css(sel, "transform");
-      check(`tilt: ${name} tips towards the pointer and comes back`, v.m.is2D === false && v.sheen > 0.9 && rest === "none", `sheen ${v.sheen}, then ${rest}`);
+      check(`tilt: ${name} tips towards the pointer and comes back`, v.m.is2D === false && v.sheen > 0.9 && low > 0.9 && rest === "none", `sheen ${v.sheen}, never below ${low}, then ${rest}`);
     }
-    await go(page, ".mono-act", 0, 900); { const sel = ".mono-act .cta", r = await box(page, sel); await page.mouse.move(r.right - 6, r.bottom - 6, { steps: 4 }); await sleep(600); const v = (await css(sel, "translate")).match(/-?[\d.]+/g)?.map(Number) ?? [0]; await page.mouse.move(4, 400); await sleep(900); const rest = await css(sel, "translate");
+    await go(page, ".mono-act", 0, 900); { const sel = ".mono-act .cta", r = await box(page, sel); await page.mouse.move(r.right - 6, (r.top + r.bottom) / 2 + 4, { steps: 4 }); await sleep(600); const v = (await css(sel, "translate")).match(/-?[\d.]+/g)?.map(Number) ?? [0]; await page.mouse.move(4, 400); await sleep(900); const rest = await css(sel, "translate");
       check("magnet: the button leans at most 6 px and snaps back", v[0] > 3 && v.every((x) => Math.abs(x) <= 6) && rest === "none", `${v.join(" ")}, then ${rest}`); }
-    await go(page, "#lab", 0, 600); const under = () => page.evaluate(() => { const l = document.querySelector("[data-lab-line]").getBoundingClientRect(), t = document.querySelector("[data-lab-tab][aria-selected=true]").getBoundingClientRect(); return Math.abs(l.left - t.left) < 2 && Math.abs(l.width - t.width) < 2 && Math.abs(l.top - t.top) < 3; }), u0 = await under(); await page.click("[data-lab-tab=security]"); await sleep(900);
-    check("lab: one gold line slides under the chosen tab", u0 && (await under()));
+    await go(page, "#lab", 0, 600); const under = () => page.evaluate(() => { const l = document.querySelector("[data-lab-tabs] > i").getBoundingClientRect(), t = document.querySelector("[data-lab-tab][aria-selected=true]").getBoundingClientRect(); return Math.abs(l.left - t.left) < 2 && Math.abs(l.width - t.width) < 2 && Math.abs(l.top - t.top) < 5; }), u0 = await under(); await page.click("[data-lab-tab=security]"); await sleep(900);
+    check("lab: one pill slides under the chosen tab", u0 && (await under()));
     await done("kinetic");
   },
   fit1440: fit(1440, 900), fit1280: fit(1280, 800), fit1920: fit(1920, 1080),
@@ -457,6 +508,7 @@ const jobs = {
     { const r = await box(page, ".hero-status"); check("mobile hero: fits one screen, status line included", r.bottom <= 844, Math.round(r.bottom)); }
     let i = 0;
     for (const s of ["#about", ".about-bio", ".depth", "#work", "[data-index-toggle]", ".portal", "#honors", ".moment", ".flagship", "#services", ".prelude", "#lab", "#contact"]) { if (!(await page.$(s))) { check(`mobile: ${s} exists`, false); continue; } await go(page, s, 0, 650); await shot(page, `12-m${String(++i).padStart(2, "0")}`); await overflow(page, `390 ${s}`); }
+    await meet(page, "#honors", 0.6, 900); await shot(page, "12-m19-portal-to-honors"); { const c = await column(page, 0, 12), e = edge(c, 110, 844); check("mobile: the stone melts into the night, no edge", c[120][0] > 200 && c[800][0] < 90 && e.step <= 9, JSON.stringify(e)); }
     for (const [s, words] of [[".depth", ".depth h2 span, .depth-bridge"], [".prelude", ".prelude-words h2, .prelude-words p"]]) { await go(page, s, 0, 900); const c = await covered(page, words); check(`mobile ${s}: figure covers no text`, c.n === 0, `${c.n} px of ${c.at}`); }
     check("mobile: the 3D stage in About is gone and leaves no gap", await page.evaluate(() => { const top = (s) => document.querySelector(s).getBoundingClientRect(); return top(".about-stage").height === 0 && top(".about-statement").top - top("#about").top < 160; }));
     check("mobile: skips the laptop model", await page.evaluate(() => !performance.getEntriesByType("resource").some((e) => e.name.includes("laptop-portal"))));

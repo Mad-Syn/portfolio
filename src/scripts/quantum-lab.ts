@@ -56,11 +56,11 @@ export function initQuantumLab(engine: Engine) {
     // Device: 1T lead | 2H channel | 1T lead
     const [a, b] = barrier(), sx = (u: number) => L + u * (R - L);
     ctx.fillStyle = ink["gold-soft"];
-    ctx.beginPath(); ctx.roundRect(L, stripY, R - L, stripH, 0); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(L, stripY, R - L, stripH, 10); ctx.fill();
     ctx.fillStyle = ink.well;
-    ctx.fillRect(sx(a), stripY - 1, sx(b) - sx(a), stripH + 2);
+    ctx.beginPath(); ctx.roundRect(sx(a), stripY - 1, sx(b) - sx(a), stripH + 2, 6); ctx.fill();
     ctx.strokeStyle = ink["line-strong"]; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(sx(a) + 0.5, stripY - 0.5, sx(b) - sx(a) - 1, stripH + 1, 0); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(sx(a) + 0.5, stripY - 0.5, sx(b) - sx(a) - 1, stripH + 1, 6); ctx.stroke();
     const { t: open } = solve(state.n, state.cells, state.e), pass = clamp(open / Math.max(2, Math.ceil(open)), 0.03, 1);
     for (let i = 0; i < CARRIERS; i++) {
       const c = carrier(i, pass, a), y = stripY + stripH * (0.16 + c.lane * 0.68);

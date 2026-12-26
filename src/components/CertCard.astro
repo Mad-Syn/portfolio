@@ -13,15 +13,12 @@ const { cert: c, brief } = Astro.props;
 {!brief && <p class="muted cert-note">{c.issuer}. {c.detail}</p>}
 
 <style is:global>
-  .cert-card { position: relative; display: block; width: 100%; padding: 0; background: none; border: 0; cursor: zoom-in; }
-  /* The mat: obsidian rail, gold fillet, warm board. Borders and one gradient on purpose: each blurred shadow here made the
-     GPU compile new shaders in the middle of a scroll, a 35 ms frame. */
-  .mat { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 7.5%; background: linear-gradient(rgba(43, 34, 14, 0.2), transparent 16%) var(--bg-paper); border: 1px solid #38331f; }
-  .mat::before, .mat::after { content: ""; position: absolute; pointer-events: none; }
-  .mat::before { inset: 0; border: 5px solid #17150f; background: rgba(150, 112, 48, 0.05); z-index: 1; }
-  .mat::after { inset: 5px; border: 1px solid rgba(184, 147, 79, 0.75); transition: border-color 0.3s, inset 0.3s var(--ease); }
-  .mat img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; background: #fff; outline: 1px solid rgba(60, 48, 20, 0.28); }
-  @media (hover: hover) { .cert-card:hover .mat::after { inset: 10px; border-color: var(--accent-gold-deep); } }
+  .cert-card { position: relative; display: block; width: 100%; padding: 0; background: none; border: 0; border-radius: var(--r-md); cursor: zoom-in; }
+  /* A soft mat: warm board, a thin gold fillet, the sheet itself with the slightest corner. The fillet is one element that only fades. */
+  .mat { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 9%; overflow: hidden; border-radius: var(--r-md); background: linear-gradient(rgba(43, 34, 14, 0.10), transparent 20%), var(--bg-paper); box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(22, 22, 20, 0.10); }
+  .mat::after { content: ""; position: absolute; inset: 9px; border-radius: 10px; border: 1px solid rgba(184, 147, 79, 0.85); opacity: 0.55; transition: opacity 0.3s; pointer-events: none; }
+  .mat img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px rgba(60, 48, 20, 0.16), 0 6px 14px -8px rgba(43, 34, 14, 0.5); }
+  @media (hover: hover) { .cert-card:hover .mat::after { opacity: 1; } }
   .cert-row { display: flex; justify-content: space-between; margin-top: 0.95rem; } .cert-badge { color: var(--gold-ink); }
   .cert-title { margin: 0.3rem 0 0; font-size: 1.12rem; } .cert-note { margin: 0.35rem 0 0; font-size: 0.92rem; line-height: 1.45; }
 </style>

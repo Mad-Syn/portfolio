@@ -5,7 +5,8 @@ import monoUrl from "@fontsource/space-mono/files/space-mono-latin-400-normal.wo
 import { pause } from "./kit";
 import { canvasTexture, loadImage } from "./screens";
 
-export const COVER = { w: 1280, h: 800 };
+/** Every poster has the corners of the cards on the page. The plate it hangs on is cut to the same radius. */
+export const COVER = { w: 1280, h: 800, r: 30 };
 /** Photographs, with how far to zoom in and the point (0..1) that should sit in the middle of the poster. */
 const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> = { "mos2-thesis": ["media/mos2/cover-quantum.webp", 1.8, 0.79, 0.60], "ryoku-noir": ["media/ryoku/workspace-2.webp", 1, 0.5, 0.46] };
 
@@ -56,23 +57,26 @@ function line(c: CanvasRenderingContext2D, text: string, x: number, y: number, s
 
 /** One poster per project: the art carries it, with the domain on top and the title below. The figures live in the HUD. */
 export async function cover(card: Card) {
-  const { w: W, h: H } = COVER, { ctx: c, texture } = canvasTexture(W, H), M = 44;
+  const { w: W, h: H, r: Q } = COVER, { ctx: c, texture } = canvasTexture(W, H), M = 44;
   const paper = !!card.paper, ink = paper ? "#161614" : "#eef3f0", soft = paper ? "#52504a" : "#b4c0ba", gold = paper ? "#765718" : "#d4b475", bg = paper ? "#eae8e2" : "#0a100e";
   const photo = PHOTO[card.id], screen = SCREEN[card.id], head = 92, foot = 142;
+  c.beginPath(); c.roundRect(0, 0, W, H, Q); c.clip();
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
   const art = photo || screen ? await loadImage(asset(photo?.[0] ?? screen)) : await diagram(card.id);
   if (art && screen) {
     const bar = 40, rim = 10, x = M + rim, y = head + 20 + bar, w = W - 2 * x, h = H - foot - 20 - rim - y, k = art.naturalWidth / w;
+    c.save(); c.beginPath(); c.roundRect(M, head + 20, W - 2 * M, bar + h + rim, 18); c.clip();
     c.fillStyle = "#151b1e"; c.fillRect(M, head + 20, W - 2 * M, bar + h + rim);
     for (let i = 0; i < 3; i++) { c.fillStyle = i ? "#3a4449" : "#b8934f"; c.beginPath(); c.arc(M + 26 + i * 22, head + 20 + bar / 2, 5.5, 0, 7); c.fill(); }
-    c.fillStyle = "#222a2e"; c.fillRect(W / 2 - 190, head + 20 + 11, 380, bar - 22);
+    c.fillStyle = "#222a2e"; c.beginPath(); c.roundRect(W / 2 - 190, head + 20 + 10, 380, bar - 20, 10); c.fill();
     c.filter = "brightness(0.84) contrast(1.06)"; // where a browser has no canvas filters, the shade below does most of it
     c.drawImage(art, 0, 0, art.naturalWidth, h * k, x, y, w, h);
     c.filter = "none";
     const v = c.createRadialGradient(W / 2, y + h * 0.46, h * 0.36, W / 2, y + h * 0.5, w * 0.60);
     v.addColorStop(0, "rgba(9,14,13,.05)"); v.addColorStop(0.6, "rgba(9,14,13,.18)"); v.addColorStop(1, "rgba(9,14,13,.58)");
     c.fillStyle = v; c.fillRect(x, y, w, h);
-    c.strokeStyle = "rgba(212,180,117,.34)"; c.lineWidth = 2; c.strokeRect(M, head + 20, W - 2 * M, bar + h + rim);
+    c.restore();
+    c.strokeStyle = "rgba(212,180,117,.34)"; c.lineWidth = 2; c.beginPath(); c.roundRect(M, head + 20, W - 2 * M, bar + h + rim, 18); c.stroke();
   } else if (art) {
     // Photographs run to every edge; diagrams get the whole field between the two bars.
     const iw = art.naturalWidth || W, ih = art.naturalHeight || H, box = photo ? { y: 0, w: W, h: H } : { y: head + 6, w: W - 56, h: H - head - foot - 12 };
@@ -93,7 +97,7 @@ export async function cover(card: Card) {
   for (c.font = SANS.replace("%", String(size)); c.measureText(card.title).width > W - 2 * M && size > 30;) c.font = SANS.replace("%", String(--size));
   if (!photo) { c.fillStyle = paper ? "rgba(22,22,20,.18)" : "rgba(238,243,240,.18)"; c.fillRect(M, head, W - 2 * M, 2); c.fillRect(M, H - foot, W - 2 * M, 2); }
   c.fillStyle = ink; line(c, card.title, M, H - 71 + size * 0.34, size, SANS);
-  c.strokeStyle = paper ? "rgba(22,22,20,.24)" : "rgba(212,180,117,.42)"; c.lineWidth = 3; c.strokeRect(1.5, 1.5, W - 3, H - 3);
+  c.strokeStyle = paper ? "rgba(22,22,20,.24)" : "rgba(212,180,117,.42)"; c.lineWidth = 3; c.beginPath(); c.roundRect(1.5, 1.5, W - 3, H - 3, Q - 1.5); c.stroke();
   texture.needsUpdate = true;
   return texture;
 }

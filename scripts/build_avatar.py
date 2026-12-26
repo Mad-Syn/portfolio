@@ -91,7 +91,7 @@ def hand(q):
         d = smin(d, capsule(q, W + D * 0.05 + LAT * off * 0.5, W + D * 0.20 + LAT * off, 0.060, 0.056, UP, 1.35), 0.04)
     d = smin(d, chain(q, *THUMB), 0.045)
     fingers = [chain(q, *f) for f in FINGERS.values()]
-    return smin(d, union(fingers, 0.016), 0.030)
+    return smin(d, union(fingers, 0.011), 0.026)
 
 
 hands = lambda p: hand(mirror(p))
@@ -99,7 +99,8 @@ hands = lambda p: hand(mirror(p))
 
 # ── hoodie ───────────────────────────────────────────────────────────────────
 def torso(p):
-    d = smin(ellipsoid(p, (0, 0.04, 0.66), (0.600, 0.480, 0.560)), ellipsoid(p, (0, 0.01, 1.18), (0.560, 0.430, 0.560)), 0.22)
+    # Cut straight: the cloth hangs from the chest and keeps its width down to the band instead of tapering into it.
+    d = smin(ellipsoid(p, (0, 0.04, 0.66), (0.580, 0.462, 0.640)), ellipsoid(p, (0, 0.01, 1.18), (0.560, 0.430, 0.560)), 0.22)
     return smin(d, capsule(p, (-0.40, 0.03, 1.43), (0.40, 0.03, 1.43), 0.255, 0.255), 0.18)
 
 
@@ -136,6 +137,12 @@ def hood(q):
     return smin(roll, pouch, 0.10)
 
 
+def raised(st, side):
+    """How far a thigh is up: 0 standing, 1 seated."""
+    h, knee = rig.joints(st, side, "Leg", "Shin")
+    return bend(h, knee, h + rig.turn(st, "Torso")[:, 2])[1]
+
+
 def bodice(st, p):
     """Everything of the hoodie but its sleeves."""
     t, q = local(st, "Torso", p), mirror(local(st, "Torso", p))
@@ -148,10 +155,14 @@ def bodice(st, p):
     panel = smax(np.abs(t[:, 0]) - 0.36 + (t[:, 2] - 0.62) * 0.45, np.abs(t[:, 2] - 0.62) - 0.20, 0.03)
     d = d - 0.020 * (1 - smoothstep(-0.018, 0.018, panel)) * (t[:, 1] < 0)
     d = smin(d, hood(q), 0.030)
-    # Ribbed hem: tighter than the cloth above it, so the fabric bunches over the edge. It sits on the hips.
+    # Ribbed hem: a flat band a touch tighter than the cloth above it, so the fabric rests on its edge and nothing rolls outwards. A raised
+    # thigh pushes it out on that side, as far as the hips need.
     h = local(st, "Pelvis", p)
-    hem = smax(np.abs(h[:, 2] - 0.225) - 0.080, (np.sqrt((h[:, 0] / 0.560) ** 2 + ((h[:, 1] - 0.03) / 0.452) ** 2) - 1) * 0.47 + 0.16 * np.maximum(0.27 - h[:, 2], 0), 0.075)
-    return smin(smax(d, 0.285 - h[:, 2], 0.05), hem - 0.026, 0.030)
+    lap = np.interp(h[:, 0], [-0.25, 0.25], [raised(st, "R"), raised(st, "L")])
+    wide, deep = 0.502 + 0.060 * lap, 0.402 + 0.050 * lap
+    round_ = np.sqrt((h[:, 0] / wide) ** 2 + ((h[:, 1] - 0.036) / deep) ** 2)
+    hem = smax(np.abs(h[:, 2] - 0.215) - 0.078, (round_ - 1) * deep * 1.04 + 0.10 * np.maximum(0.25 - h[:, 2], 0) - 0.004 * np.cos(np.arctan2(h[:, 0], h[:, 1]) * 46), 0.030)
+    return smin(smax(d, 0.272 - h[:, 2], 0.035), hem - 0.026, 0.022)
 
 
 def sleeve(st, p, side="L", own=None):
@@ -316,6 +327,8 @@ def lock(az, z_end, *, sweep=0.0, lift=0.10, flick=0.05, width=0.13, crown=CROWN
     return np.array(pts), np.array(rad), nrm, np.interp(np.linspace(0, 1, 17), [0, 0.6, 1], [flat, flat, 1.25])
 
 
+TOP = norm(CROWN + norm((0.070, -0.02, 1.0)))  # between the whorl and the parting
+
 LOCKS = []
 # Underlayer: long, to the ears and the nape.
 for az, z, w in [(1.22, 2.250, 0.125), (1.52, 2.205, 0.135), (1.86, 2.120, 0.140), (2.22, 2.030, 0.140), (2.58, 1.965, 0.140), (2.95, 1.930, 0.140)]:
@@ -333,7 +346,7 @@ for az, z, sw, w, li, fl in [
     LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=PART))
 # Loose thin strands that break the outline.
 for az, z, sw, w, li, fl, c in [(-0.10, 2.500, 0.34, 0.046, 0.215, 0.02, PART), (-0.62, 2.350, 0.60, 0.050, 0.215, 0.05, PART), (0.66, 2.360, -0.55, 0.050, 0.215, 0.05, PART), (1.25, 2.320, -0.5, 0.055, 0.21, 0.16, PART),
-                                (-1.22, 2.300, 0.5, 0.055, 0.21, 0.17, PART), (2.4, 2.32, -0.9, 0.060, 0.24, 0.20, CROWN), (-2.3, 2.34, 0.9, 0.060, 0.24, 0.20, CROWN), (0.9, 2.66, 0.6, 0.060, 0.26, 0.15, CROWN)]:
+                                (-1.22, 2.300, 0.5, 0.055, 0.21, 0.17, PART), (2.4, 2.32, -0.9, 0.060, 0.24, 0.20, CROWN), (-2.3, 2.34, 0.9, 0.060, 0.24, 0.20, CROWN)]:
     LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=c, flat=1.7))
 
 
@@ -341,12 +354,16 @@ def hair(p):
     a = np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05))
     line = np.interp(a, [0, 0.5, 0.9, 1.25, 1.75, 2.3, math.pi], [2.700, 2.640, 2.480, 2.350, 2.215, 2.030, 1.975])
     d = smax(ellipsoid(p, HC, HR * 1.050), line - p[:, 2], 0.05)
+    # Every lock starts on the crown. A smooth cap fills the whorl between their roots, so the top of the head is one clean curve.
+    out = (p - HC.astype(np.float32)) / HR.astype(np.float32)
+    away = np.arccos(np.clip(out @ TOP.astype(np.float32) / np.maximum(length(out), 1e-4), -1, 1))
+    cap = ellipsoid(p, HC, HR * 1.165) + 0.34 * smoothstep(0.16, 0.95, away)
     for pts, rad, nrm, flat in LOCKS:
         lo, hi = pts.min(0) - 0.24, pts.max(0) + 0.24
         near = np.all((p > lo) & (p < hi), 1)
         if near.any():
             d[near] = smin(d[near], ribbon(p[near], pts, rad, nrm, flat, 0.0042, 2.6), 0.014)
-    return d
+    return smin(d, cap, 0.070)
 
 
 hair_proxy = lambda p: smax(ellipsoid(p, HC, HR * 1.13), np.interp(np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05)), [0, 0.6, 1.1, 1.6, math.pi], [2.56, 2.47, 2.33, 2.20, 1.95]) - p[:, 2], 0.05)

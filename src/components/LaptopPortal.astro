@@ -4,7 +4,7 @@ import Formula from "./Formula.astro";
 ---
 <section class="portal" data-chapter="portal" data-stage data-ink="portal" data-menu-as="work" aria-label="Step inside the machine">
   <div class="sticky-stage portal-stage">
-    <div class="studio col-lines portal-paper" data-portal-paper></div>
+    <div class="studio portal-paper" data-portal-paper></div>
     <h2 class="portal-title display" data-portal-title>Step inside the machine</h2>
     <p class="portal-hint mono muted" data-portal-title>Ryoku Noir, my daily Linux desktop</p>
     <figure class="portal-flat"><img src={asset("media/ryoku/workspace-2.webp")} width="1400" height="788" alt="The Ryoku Noir desktop: dark glass widgets over an illustrated samurai dog at sunset" loading="lazy" decoding="async" /><figcaption class="mono"><Formula text="Ryoku Noir · Hyprland · 144 Hz" /></figcaption></figure>
@@ -19,8 +19,11 @@ import Formula from "./Formula.astro";
   .portal-hint { position: relative; margin-top: 1rem; }
   .portal-flat { display: none; }
   .is-flat .portal { height: auto; }
-  .is-flat .portal-stage { position: relative; height: auto; padding-bottom: 4rem; }
-  .is-flat .portal-flat { position: relative; display: block; width: min(100% - 2 * var(--cell), 60rem); margin: 2rem 0 0; padding: 0.7rem 0.7rem 0; background: #17191b; }
-  .portal-flat img { width: 100%; }
+  /* Without the dive there is no glass to fall through, so the stone melts into the night the same way the sky melted into the stone. */
+  .is-flat .portal-stage { --melt: clamp(150px, 26svh, 260px); position: relative; height: auto; padding-bottom: calc(var(--melt) + 1.5rem); }
+  .is-flat .portal-paper { background: linear-gradient(var(--bg-studio) calc(100% - var(--melt)), rgba(234, 232, 226, 0.93) calc(100% - var(--melt) * 0.86), rgba(214, 214, 207, 0.72) calc(100% - var(--melt) * 0.66), rgba(160, 166, 159, 0.42) calc(100% - var(--melt) * 0.42), rgba(90, 102, 96, 0.16) calc(100% - var(--melt) * 0.18), rgba(7, 10, 9, 0)); }
+  :is(.no-webgl, .no-js) .portal { background: var(--bg-obsidian); }
+  .is-flat .portal-flat { position: relative; display: block; width: min(100% - 2 * var(--cell), 60rem); margin: 2rem 0 0; padding: 0.6rem 0.6rem 0; border-radius: var(--r-lg); background: #17191b; }
+  .portal-flat img { width: 100%; border-radius: 16px; }
   .portal-flat figcaption { padding: 0.8rem 0.2rem; color: var(--accent-gold); }
 </style>

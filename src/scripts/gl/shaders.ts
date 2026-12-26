@@ -4,7 +4,8 @@ export const FULLSCREEN = /* glsl */ `void main() { gl_Position = vec4(position.
 export const SKY = /* glsl */ `
 precision highp float;
 uniform sampler2D uSkyLut;
-uniform vec2 uRes; uniform float uRatio, uTime, uDeep, uVeil, uLift, uCalm;
+uniform vec2 uRes; uniform float uRatio, uTime, uDeep, uLift, uCalm, uStill;
+uniform vec3 uGlow; /* where, in units of half the window's height, and how strong */
 uniform vec3 uMix; /* day, sunset, night */
 vec3 by(vec3 d, vec3 s, vec3 n) { return d * uMix.x + s * uMix.y + n * uMix.z; }
 float by(float d, float s, float n) { return d * uMix.x + s * uMix.y + n * uMix.z; }
@@ -44,6 +45,8 @@ vec3 auroraLight(vec2 uv, float t) {
   }
   return sum;
 }
+const vec3 NIGHT = vec3(0.0275, 0.0392, 0.0353); /* #070a09, the same as the page's own obsidian */
+
 /* The Honors sky. uv is centred, y up, one unit = half the viewport height. px is in CSS pixels. */
 vec3 deepSky(vec2 uv, vec2 px, float t, float calm) {
   vec3 base = mix(vec3(0.030, 0.062, 0.052), vec3(0.016, 0.028, 0.025), smoothstep(-1.0, 0.6, uv.y));
@@ -57,24 +60,15 @@ void main() {
   float grain = fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))));
   vec3 col = vec3(0.0);
 
-  /* Veil: cloud that swallows the aurora from below and leaves the studio's matte stone. It is worked out first, in two reads, because
-     nothing behind it has to be drawn where it is dense, and nothing at all once it has closed. */
-  const vec3 STONE = vec3(0.918, 0.910, 0.886);
-  if (uVeil > 0.94) { gl_FragColor = vec4(STONE, 1.0); return; }
-  float cover = 0.0; vec3 cloud = STONE;
-  if (uVeil > 0.0) {
-    vec2 q = vec2(uv.x * 0.16, uv.y * 0.20 - uTime * 0.004 - uVeil * 0.22);
-    vec4 broad = texture2D(uSkyLut, q);
-    /* The cloud loses its billows as it closes, so the last step to plain stone cannot be seen. */
-    float n = (broad.a * 0.62 + broad.r * 0.26 + texture2D(uSkyLut, q * 2.3 + 0.3).r * 0.12 - 0.5) * (1.0 - smoothstep(0.62, 0.93, uVeil));
-    float m = uVeil * 3.0 - (uv.y * 0.5 + 0.5) * 1.05 + n * 1.7 - 0.55;
-    cover = smoothstep(0.0, 0.70, m);
-    cloud = mix(vec3(0.560, 0.650, 0.655), STONE, smoothstep(0.05, 1.15, m + n * 0.9));
-    if (cover > 0.997) { gl_FragColor = vec4(cloud + (grain - 0.5) / 255.0, 1.0); return; }
-  }
-
-  if (uDeep > 0.0) col = deepSky(uv, px, uTime, uCalm);
-  else {
+  if (uDeep > 0.0) {
+    /* The aurora sinks into plain obsidian. Once it has, nothing of it is worked out any more. */
+    col = NIGHT;
+    if (uStill < 1.0) col = mix(deepSky(uv, px, uTime, uCalm * (1.0 - uStill)), NIGHT, uStill);
+    if (uGlow.z > 0.0) {
+      vec2 g = uv - uGlow.xy;
+      col += uGlow.z * (vec3(0.040, 0.150, 0.112) * exp(-dot(g, g) * 1.15) + vec3(0.120, 0.088, 0.040) * exp(-dot(g, g) * 4.2));
+    }
+  } else {
     float y = uv.y * 0.5 + 0.5;
     vec3 day = mix(vec3(0.905, 0.945, 0.978), vec3(0.478, 0.663, 0.839), smoothstep(0.42, 1.05, y));
     vec3 set = mix(vec3(0.925, 0.735, 0.480), vec3(0.660, 0.355, 0.310), smoothstep(0.46, 0.68, y));
@@ -144,6 +138,5 @@ void main() {
     col = acc + sky * through;
   }
 
-  col = mix(col, cloud, cover);
   gl_FragColor = vec4(col + (grain - 0.5) / 255.0, 1.0);
 }`;

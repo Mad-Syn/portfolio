@@ -106,24 +106,21 @@ export function setSky(next: Sky, instant = false) {
 }
 
 /** Header ink, the fade behind it and the marked entry follow whichever chapter sits under the header and across the upper third. */
-let ink = "", current = "", bare: boolean | null = null, inset = false;
-const bar = $("[data-bar]"), root = document.documentElement;
+let ink = "", current = "", bare: boolean | null = null;
+const bar = $("[data-bar]"), root = document.documentElement, track = $("[data-bar-links]"), entries = track ? $$("[data-menu-link]", track).map((a) => a.dataset.menuLink) : [];
 const at = (y: number) => { for (const s of sections) if (s.box.top <= y && s.box.bottom > y) return s; };
 function probe() {
   const under = at(36), kind = under?.el.dataset.ink ?? "dark", dive = kind === "portal" && !page.flat;
-  // The veil has turned the top of the window to stone shortly before the Prelude itself arrives there.
-  const veiled = kind === "veil" || (under?.id === "services" && page.rects.prelude.top < page.h * (page.flat ? 0.5 : 0.27));
-  const light = (kind === "light" && !veiled) || kind === "poster" || (kind === "sky" && root.dataset.sky !== "day") || (dive && (page.p.portal > 0.8 || page.behindGlass));
+  // Light ink from the laptop's screen to the end of the page, and over the two darker skies.
+  const light = kind === "light" || (kind === "sky" && root.dataset.sky !== "day") || (dive && (page.p.portal > 0.8 || page.behindGlass));
   const next = light ? "light" : "dark";
   // Set on the bar, not on the root: a root variable would restyle the whole document mid-scroll.
   if (next !== ink) { bar?.style.setProperty("--nav-ink", `var(--ink-${(ink = next)})`); bar?.classList.toggle("is-light", light); }
-  // Over the hero, the poster (until a tall one scrolls inside its frame), around the laptop and behind its glass nothing passes under
-  // the header, so it stands free. The fade comes back while the laptop's lid goes by, paper first and obsidian once the glass is there.
+  // Over the hero, around the laptop and behind its glass nothing passes under the header, so it stands free. The fade comes back while
+  // the laptop's lid goes by, stone first and obsidian once the glass is there.
   const lid = page.p.portal > 0.62 && page.p.portal < 0.77;
-  const open = kind === "sky" || (kind === "poster" && page.rects.contact.top > -30) || (dive && page.p.portal > 0.02 && !lid);
+  const open = kind === "sky" || (dive && page.p.portal > 0.02 && !lid);
   if (open !== bare) bar?.classList.toggle("is-bare", (bare = open));
-  const low = kind === "poster";
-  if (low !== inset) bar?.classList.toggle("is-inset", (inset = low));
 
   // A chapter is current once it has crossed the upper third, not while the one before still fills the window.
   const mid = at(page.h * 0.38);
@@ -133,6 +130,10 @@ function probe() {
   if (entry === current) return;
   current = entry;
   $$("[data-menu-link]").forEach((a) => (a.dataset.menuLink === entry ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+  // The highlight in the header slides to the entry, and leaves with the first and the last chapter, which have none.
+  const i = entries.indexOf(entry);
+  if (i >= 0) track?.style.setProperty("--at", String(i));
+  track?.toggleAttribute("data-on", i >= 0);
 }
 
 export function startDirector() {
