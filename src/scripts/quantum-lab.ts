@@ -1,6 +1,6 @@
 import { CELL, G0, kwant, ribbon, type Width } from "./quantum-model";
 import { tick } from "./SoundEngine";
-import { $, $$, clamp, motion, onView, reducedMotion } from "./util";
+import { $, $$, clamp, onView, reducedMotion } from "./util";
 import type { Engine } from "./wasm";
 
 /** One point every 5 meV over the full range: the grid the thesis bands are tabulated on. */
@@ -37,17 +37,12 @@ export function initQuantumLab(engine: Engine) {
     Object.assign(ink, { "gold-soft": "rgba(212,180,117,.15)", cyan: "#6fd3b0", well: "#0b0e0d" });
   };
 
-  /* ── Carriers: each one meets the 2H channel and passes with probability T / channels ── */
-  const carriers = Array.from({ length: 14 }, (_, i) => ({ x: i / 14, dir: 1, lane: (i * 0.618) % 1, done: false }));
-  const step = (dt: number) => {
-    const { t } = solve(state.n, state.cells, state.e), pass = clamp(t / Math.max(2, Math.ceil(t)), 0.03, 1);
-    const [a] = barrier();
-    for (const c of carriers) {
-      const before = c.x;
-      c.x += c.dir * dt * 0.2;
-      if (!c.done && before < a && c.x >= a) { c.done = true; if (Math.random() > pass) { c.dir = -1; c.x = a; } }
-      if (c.x > 1.02 || c.x < -0.02) Object.assign(c, { x: -0.02, dir: 1, done: false, lane: Math.random() });
-    }
+  /* ── Carriers, a snapshot: of those that reach the 2H channel, the share T / channels is in it or past it, the rest is on its way back.
+     They stand still between two settings, so an untouched lab costs nothing. ── */
+  const CARRIERS = 18;
+  const carrier = (i: number, pass: number, a: number) => {
+    const u = (i + 0.5) / CARRIERS, back = ((i * 7) % CARRIERS) / CARRIERS >= pass;
+    return { x: back ? a * (0.04 + 0.90 * ((i * 0.618) % 1)) : u, back, lane: (i * 0.618 + 0.21) % 1 };
   };
   const barrier = () => { const half = 0.06 + (state.cells / 50) * 0.24; return [0.5 - half, 0.5 + half]; };
 
@@ -66,11 +61,12 @@ export function initQuantumLab(engine: Engine) {
     ctx.fillRect(sx(a), stripY - 1, sx(b) - sx(a), stripH + 2);
     ctx.strokeStyle = ink["line-strong"]; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(sx(a) + 0.5, stripY - 0.5, sx(b) - sx(a) - 1, stripH + 1, 0); ctx.stroke();
-    for (const c of carriers) {
-      const y = stripY + stripH * (0.16 + c.lane * 0.68), inside = c.x > a && c.x < b;
-      ctx.globalAlpha = inside ? 0.5 : 0.95;
-      ctx.fillStyle = c.dir > 0 ? ink.gold : ink.cyan;
-      ctx.beginPath(); ctx.arc(sx(clamp(c.x, 0, 1)), y, small ? 1.9 : 2.5, 0, 7); ctx.fill();
+    const { t: open } = solve(state.n, state.cells, state.e), pass = clamp(open / Math.max(2, Math.ceil(open)), 0.03, 1);
+    for (let i = 0; i < CARRIERS; i++) {
+      const c = carrier(i, pass, a), y = stripY + stripH * (0.16 + c.lane * 0.68);
+      ctx.globalAlpha = c.x > a && c.x < b ? 0.55 : 0.95;
+      ctx.fillStyle = c.back ? ink.cyan : ink.gold;
+      ctx.beginPath(); ctx.arc(sx(c.x), y, small ? 1.9 : 2.5, 0, 7); ctx.fill();
     }
     ctx.globalAlpha = 1;
     ctx.fillStyle = ink.muted; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
@@ -142,9 +138,9 @@ export function initQuantumLab(engine: Engine) {
     length.setAttribute("aria-valuetext", `${state.cells} cells, ${nm.toFixed(1)} nanometers`);
   };
 
-  /* ── One loop for the morph and the carriers; it stops when neither needs it ── */
+  /* ── The loop runs for the 0.28 s in which one curve turns into the next, and only then ── */
   let id = 0, last = 0, onScreen = false;
-  const alive = () => onScreen && !document.hidden && (morph < 1 || (!motion.paused && !reducedMotion()));
+  const alive = () => onScreen && !document.hidden && morph < 1;
   const frame = (now: number) => {
     const dt = Math.min(now - last, 50) / 1000;
     last = now;
@@ -153,7 +149,6 @@ export function initQuantumLab(engine: Engine) {
       const k = 1 - (1 - morph) ** 3;
       for (let i = 0; i < POINTS; i++) curve[i] = from[i] + (goal[i] - from[i]) * k;
     }
-    if (!motion.paused && !reducedMotion()) step(dt);
     draw();
     id = alive() ? requestAnimationFrame(frame) : 0;
   };
@@ -203,7 +198,6 @@ export function initQuantumLab(engine: Engine) {
   }).observe(canvas);
   onView((en) => { onScreen = en.isIntersecting; wake(); }).observe(canvas);
   document.addEventListener("visibilitychange", wake);
-  motion.listeners.add(wake);
   void document.fonts.ready.then(draw);
   theme();
   sweep(); curve.set(goal); from.set(goal);

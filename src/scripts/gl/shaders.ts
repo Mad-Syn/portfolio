@@ -57,6 +57,22 @@ void main() {
   float grain = fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))));
   vec3 col = vec3(0.0);
 
+  /* Veil: cloud that swallows the aurora from below and leaves the studio's matte stone. It is worked out first, in two reads, because
+     nothing behind it has to be drawn where it is dense, and nothing at all once it has closed. */
+  const vec3 STONE = vec3(0.918, 0.910, 0.886);
+  if (uVeil > 0.94) { gl_FragColor = vec4(STONE, 1.0); return; }
+  float cover = 0.0; vec3 cloud = STONE;
+  if (uVeil > 0.0) {
+    vec2 q = vec2(uv.x * 0.16, uv.y * 0.20 - uTime * 0.004 - uVeil * 0.22);
+    vec4 broad = texture2D(uSkyLut, q);
+    /* The cloud loses its billows as it closes, so the last step to plain stone cannot be seen. */
+    float n = (broad.a * 0.62 + broad.r * 0.26 + texture2D(uSkyLut, q * 2.3 + 0.3).r * 0.12 - 0.5) * (1.0 - smoothstep(0.62, 0.93, uVeil));
+    float m = uVeil * 3.0 - (uv.y * 0.5 + 0.5) * 1.05 + n * 1.7 - 0.55;
+    cover = smoothstep(0.0, 0.70, m);
+    cloud = mix(vec3(0.560, 0.650, 0.655), STONE, smoothstep(0.05, 1.15, m + n * 0.9));
+    if (cover > 0.997) { gl_FragColor = vec4(cloud + (grain - 0.5) / 255.0, 1.0); return; }
+  }
+
   if (uDeep > 0.0) col = deepSky(uv, px, uTime, uCalm);
   else {
     float y = uv.y * 0.5 + 0.5;
@@ -128,13 +144,6 @@ void main() {
     col = acc + sky * through;
   }
 
-  /* Veil: cloud that swallows the aurora from below and leaves plain studio white. */
-  if (uVeil > 0.0) {
-    vec2 q = vec2(uv.x * 0.16, uv.y * 0.20 - uTime * 0.004 - uVeil * 0.22);
-    vec4 broad = texture2D(uSkyLut, q);
-    float n = broad.a * 0.62 + broad.r * 0.26 + texture2D(uSkyLut, q * 2.3 + 0.3).r * 0.12;
-    float m = uVeil * 2.9 - (uv.y * 0.5 + 0.5) * 1.05 + (n - 0.5) * 1.7 - 0.55;
-    col = mix(col, mix(vec3(0.590, 0.690, 0.700), vec3(1.0), smoothstep(0.05, 1.15, m + (n - 0.5) * 0.9)), smoothstep(0.0, 0.70, m));
-  }
+  col = mix(col, cloud, cover);
   gl_FragColor = vec4(col + (grain - 0.5) / 255.0, 1.0);
 }`;

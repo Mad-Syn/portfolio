@@ -70,7 +70,8 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
 
 <style is:global>
   .work { height: 150svh; }
-  .work-stage { display: flex; flex-direction: column; padding-top: var(--nav-h); outline-offset: -6px; }
+  /* Nothing in here sticks out, and a clip on a sticky box makes Chrome paint it again on every scrolled frame. */
+  .work-stage { display: flex; flex-direction: column; padding-top: var(--nav-h); outline-offset: -6px; overflow: visible; }
   html:not(.is-flat) .work-stage { touch-action: pan-y; user-select: none; }
   .work-stage.is-over { cursor: grab; } .work-stage.is-held { cursor: grabbing; }
   .work-head { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1rem 2rem; padding-top: clamp(0.8rem, 2.4svh, 1.8rem); }
@@ -87,7 +88,7 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
   .hud-text .mono span:first-child { color: var(--gold-ink); }
   .hud-title { margin: 0; font-size: clamp(1.15rem, 0.9rem + 0.7vw, 1.55rem); align-self: center; text-wrap: balance; }
   .hud-metric { text-align: right; line-height: 1.2; } .hud-metric b { display: block; font-size: clamp(1.35rem, 1rem + 0.9vw, 1.9rem); font-weight: 500; letter-spacing: -0.03em; color: var(--gold-ink); } .hud-metric span { font-size: 0.85rem; }
-  .hud-ctl { flex: none; display: flex; gap: 0.4rem; } .hud-ctl > * { background: #fff; }
+  .hud-ctl { flex: none; display: flex; gap: 0.4rem; } .hud-ctl > * { background: var(--bg-studio); }
   .snap { display: none; }
   .is-flat :is(.hud, .rail-slot, .rail-line) { display: none; }
   .is-flat .work { height: auto; }
@@ -112,7 +113,7 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
   .index-fold > div { overflow: hidden; min-height: 0; }
   .index-fold.is-open { grid-template-rows: 1fr; }
   .no-js .index-fold { grid-template-rows: 1fr; }
-  .index table { width: 100%; border-collapse: collapse; background: #fff; }
+  .index table { width: 100%; border-collapse: collapse; background: var(--bg-studio); }
   .index :is(td, th) { padding: 1rem var(--cell); text-align: left; font-weight: 400; vertical-align: top; }
   .index tbody tr { position: relative; border-top: 1px solid var(--line); transition: background-color 0.25s; }
   .index tbody tr:hover { background: var(--bg-paper); }

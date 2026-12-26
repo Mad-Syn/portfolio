@@ -19,12 +19,13 @@ const pillars = [
   /* The words take the height that is left, so the last descender never reaches the paragraph on a low window. */
   .depth-stage { --f: min(14.8vw, 25svh, calc((100svh - 20.4rem) / 2.72)); display: flex; flex-direction: column; padding-top: clamp(4.6rem, 10svh, 6rem); }
   .depth-words { display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding-inline: calc(var(--cell) * 0.7); font-size: var(--f); font-weight: 500; letter-spacing: -0.06em; line-height: 0.83; }
-  .depth-words span:nth-child(2) { margin-left: 11.5vw; }
+  /* Without the hint Chrome rasters each word again at every new sub-pixel position while it drifts. */
+  .depth-words span { will-change: transform; } .depth-words span:nth-child(2) { margin-left: 11.5vw; }
   /* The figure's room: from the end of the middle word to the margin, its floor 3.4rem above the pillars. */
   .depth-slot { position: absolute; top: calc(var(--nav-h) + 1.5svh); bottom: calc(var(--bar-h) + 3.4rem); left: calc(var(--cell) * 0.7 + 11.5vw + 3.86em); right: var(--cell); font-size: var(--f); }
   .depth-slot, .depth-bar { --bar-h: 6.1rem; }
   .depth-bridge { position: relative; margin-top: auto; width: 41%; font-size: clamp(1rem, 0.85rem + 0.5vw, 1.25rem); line-height: 1.42; }
-  .depth-bar { position: relative; min-height: var(--bar-h); align-items: center; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 1.6rem; background: #fff; }
+  .depth-bar { position: relative; min-height: var(--bar-h); align-items: center; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 1.6rem; background: var(--bg-paper); }
   /* The rule is drawn first, then the three columns come up after it, 01 to 03. */
   .depth-bar li > span { transition: opacity 0.6s ease, transform 0.8s var(--ease); transition-delay: calc(0.35s + var(--d) * 0.12s); }
   .js .depth-bar:not(.in)::before { transform: scaleX(0); } .js .depth-bar:not(.in) li > span { opacity: 0; transform: translate3d(0, 14px, 0); }

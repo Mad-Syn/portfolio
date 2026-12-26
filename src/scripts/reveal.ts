@@ -35,7 +35,8 @@ function count(el: HTMLElement) {
   const text = el.textContent!, m = text.match(/^\d+/);
   if (!m || reducedMotion()) return;
   const v = { n: 0 };
-  gsap.to(v, { n: Number(m[0]), duration: 1.3, ease: "power3.out", onUpdate: () => (el.textContent = Math.round(v.n) + text.slice(m[0].length)), onComplete: () => (el.textContent = text) });
+  let shown = -1;
+  gsap.to(v, { n: Number(m[0]), duration: 1.3, ease: "power3.out", onUpdate: () => { const n = Math.round(v.n); if (n !== shown) el.textContent = (shown = n) + text.slice(m[0].length); }, onComplete: () => (el.textContent = text) });
 }
 
 /** Surabaya and Tokyo, on the second. */

@@ -191,6 +191,7 @@ shin = lambda q: capsule(q, KNEE, ANKLE, 0.222, 0.150)
 
 
 hips = lambda p: ellipsoid(p, (0, 0.05, 0.27), (0.560, 0.440, 0.300))
+HEM = -0.066  # where the joggers end, below the ankle joint: above it, just clear of the shoe's collar
 
 
 def trousers_at(st, p, side, own=None):
@@ -206,10 +207,10 @@ def trousers_at(st, p, side, own=None):
     crook, much = bend(k_, h, a_)
     d = d + (0.003 + 0.014 * much) * near(p, k_.astype(np.float32) + crook * 0.256, 0.24) * np.sin((p - k_.astype(np.float32)) @ crook * 38 + wob * 1.3)
     # The folds die out at the collar and the hem tucks in, otherwise their crests show through the sneaker.
-    tuck = np.clip((ANKLE[2] - 0.010 - s[:, 2]) / 0.045, 0, 1)
-    d = d + 0.018 * (1 - tuck) * near(s, v3(ANKLE[0], ANKLE[1] - 0.02, ANKLE[2] + 0.09), 0.24) * np.sin(s[:, 2] * 40 + np.sin(s[:, 0] * 10 + s[:, 1] * 6) * 1.5) + 0.022 * tuck
+    tuck = np.clip((ANKLE[2] + 0.092 - s[:, 2]) / 0.045, 0, 1)
+    d = d + 0.018 * (1 - tuck) * near(s, v3(ANKLE[0], ANKLE[1] - 0.02, ANKLE[2] + 0.15), 0.24) * np.sin(s[:, 2] * 40 + np.sin(s[:, 0] * 10 + s[:, 1] * 6) * 1.5) + 0.022 * tuck
     d = d + 0.012 * sat * near(p, (h + (k_ - h) * 0.34 + lap * 0.14).astype(np.float32), 0.25) * np.sin((t - v3(*HIP)) @ norm(np.subtract(KNEE, HIP)).astype(np.float32) * 24 + wob)
-    return smax(d, ANKLE[2] - 0.075 - s[:, 2], 0.045)
+    return smax(d, ANKLE[2] - HEM - s[:, 2], 0.045)
 
 
 trousers = lambda p: trousers_at(None, mirror(p), "L")
@@ -238,30 +239,56 @@ def last(q, r0, r1):
 FOOT = np.subtract(ANKLE, rig.SEAT["ankle"]).astype(np.float32)  # shoes are modelled at the seated foot
 
 
+# The throat: a line down the middle of the instep, from the tongue's root towards the toes. INSTEP points out of the shoe there.
+THROAT = (np.array([0.312, -1.150, -1.020]), np.array([0.330, -1.400, -1.165]))
+INSTEP = norm((0, -0.50, 0.87))
+along = lambda t: THROAT[0] * (1 - t) + THROAT[1] * t
+
+
+def collar(q):
+    """The padded rim of the opening: low at the ankle bones, higher at the heel and towards the tongue."""
+    a = np.linspace(0, 2 * math.pi, 21)
+    ring = np.stack([0.308 + 0.118 * np.sin(a), -1.085 - 0.128 * np.cos(a), -0.985 + 0.040 * np.cos(2 * a) + 0.012 * np.cos(a)], 1)
+    return chain(q, ring, [0.033] * 21)
+
+
+def upper(q):
+    d = smin(capsule(q, (0.305, HEEL - 0.005, -1.155), (0.338, TOE + 0.010, -1.215), 0.156, 0.122), capsule(q, (0.31, -1.10, -1.045), (0.325, -1.33, -1.145), 0.135, 0.126), 0.10)
+    return smin(d, capsule(q, (0.308, -1.085, -1.08), (0.308, -1.085, -1.005), 0.142, 0.132), 0.05)
+
+
 def sneaker(p):
     q = mirror(p)
-    d = smin(capsule(q, (0.305, HEEL - 0.005, -1.155), (0.338, TOE + 0.010, -1.215), 0.158, 0.122), capsule(q, (0.31, -1.10, -1.00), (0.325, -1.33, -1.135), 0.135, 0.128), 0.10)
-    d = smin(d, capsule(q, (0.308, -1.085, -1.06), (0.308, -1.085, -0.965), 0.146, 0.142), 0.05)
-    d = smax(d, ellipsoid(q, (0.308, -1.085, -0.86), (0.120, 0.125, 0.110)) * -1, 0.02)
-    # Toe cap and heel tab seams, tongue and laces.
-    d = d + 0.010 * np.exp(-(((q[:, 1] + 1.475 + 0.5 * (q[:, 0] - 0.335) ** 2 * 6) / 0.012) ** 2)) * (q[:, 2] > -1.25)
-    d = smin(d, capsule(q, (0.320, -1.245, -1.005), (0.312, -1.190, -0.905), 0.058, 0.050, (0, -0.75, 0.66), 2.2), 0.018)
-    for i in range(4):
-        y, z = -1.235 - i * 0.062, -0.992 - i * 0.0345
-        d = smin(d, chain(q, [(0.246 + i * 0.004, y + 0.012, z - 0.034), (0.323, y, z + 0.004), (0.400 - i * 0.002, y + 0.012, z - 0.034)], [0.013] * 3), 0.008)
-    return smax(d, SOLE + 0.012 - p[:, 2], 0.012)
+    d = smax(upper(q), -capsule(q, (0.308, -1.085, -1.050), (0.308, -1.085, -0.80), 0.104, 0.112), 0.012)
+    d = smin(d, collar(q), 0.012)
+    # An open throat for the tongue, then the seam of the toe cap.
+    d = smax(d, -capsule(q, along(-0.30) + INSTEP * 0.150, along(1.0) + INSTEP * 0.142, 0.050, 0.040), 0.010)
+    d = d + 0.009 * np.exp(-(((q[:, 1] + 1.500 + 3 * (q[:, 0] - 0.335) ** 2) / 0.010) ** 2))
+    return smax(d, SOLE + 0.020 - p[:, 2], 0.012)
+
+
+def tongue(p):
+    """A soft slab in the throat. Its top stands clear of the collar and leans away from the shin."""
+    q = mirror(p)
+    line = [along(1.02) + INSTEP * 0.094, along(0.5) + INSTEP * 0.108, along(0.0) + INSTEP * 0.118, (0.310, -1.236, -0.862)]
+    return chain(q, line, [0.040, 0.052, 0.062, 0.060], [INSTEP, INSTEP, INSTEP, norm((0, -0.90, 0.42))], 2.3)
+
+
+def midsole(p):
+    """A cup that carries the shoe: widest near the ground, its upper edge bevelled in towards the upper."""
+    q, z = mirror(p), p[:, 2]
+    bevel = 0.60 * np.maximum(z - (SOLE - 0.016), 0) + 0.25 * np.maximum(SOLE - 0.048 - z, 0)
+    return smax(last(q, 0.171, 0.157) + bevel, np.abs(z - SOLE + 0.018) - 0.043, 0.012)
 
 
 def sole(p):
     q = mirror(p)
-    d = np.maximum(last(q, 0.163, 0.150), np.abs(p[:, 2] - SOLE + 0.030) - 0.030)
-    lip = 0.006 * np.cos((p[:, 2] - SOLE) * 100)
-    return smax(last(q, 0.166, 0.152) + lip, np.abs(p[:, 2] - SOLE + 0.034) - 0.052, 0.028)
+    return smax(last(q, 0.166, 0.152), np.abs(p[:, 2] - SOLE + 0.068) - 0.018, 0.008)
 
 
 sock = lambda p: capsule(mirror(p), (0.308, -1.09, -1.05), (0.308, -1.10, -0.88), 0.108, 0.108)
 under = lambda f: (lambda p: f(mirror(p) - FOOT))  # the same shape below the standing ankle
-sneaker_, sole_, sock_ = under(sneaker), under(sole), under(sock)
+sneaker_, sole_, sock_, midsole_, tongue_ = under(sneaker), under(sole), under(sock), under(midsole), under(tongue)
 foot_weights = lambda p: {"FootL": (p[:, 0] >= 0).astype(float), "FootR": (p[:, 0] < 0).astype(float)}
 
 
@@ -335,7 +362,7 @@ seat = lambda p: round_box(p, (0, SEAT_Y, FLOOR / 2), (SEAT_A - 0.03, SEAT_B - 0
 GROUND = float(FOOT[2]) + FLOOR
 # He is shaded standing, without the laptop or the seat, so no pose inherits the shadow of another one.
 figure = lambda p: union([hoodie(p), trousers(p), head(p), hair_proxy(p), hands(p)])
-feet = lambda p: union([sneaker_(p), sole_(p), trousers(p), p[:, 2] - GROUND])
+feet = lambda p: union([sneaker_(p), midsole_(p), tongue_(p), trousers(p), p[:, 2] - GROUND])
 
 
 def tinted(shadow, floor=0.0, extra=None):
@@ -388,7 +415,8 @@ def hand_weights(p):
 # ── materials ────────────────────────────────────────────────────────────────
 M = {
     "skin": k.material("Skin", "#c89674", 0.58), "hoodie": k.material("Hoodie", "#16191d", 0.82), "trousers": k.material("Trousers", "#1f2328", 0.88),
-    "sneaker": k.material("Sneaker", "#ece9e0", 0.62), "sole": k.material("Sole", "#191a1b", 0.74), "hair": k.material("Hair", "#18181b", 0.55),
+    "sneaker": k.material("Sneaker", "#efece4", 0.60), "sole": k.material("Sole", "#191a1b", 0.74), "midsole": k.material("Midsole", "#c3bcab", 0.70),
+    "tongue": k.material("Tongue", "#8f8a7e", 0.85), "lace": k.material("Lace", "#f7f5ef", 0.70), "tab": k.material("HeelTab", "#2a2e31", 0.70), "hair": k.material("Hair", "#18181b", 0.55),
     "gold": k.material("Gold", "#d4b475", 0.28, 1.0), "detail": k.material("FaceDetail", "#ffffff", 0.55),
     "eye": k.material("Eye", "#0d0b0a", 0.12), "glint": k.material("Glint", "#ffffff", 0.3, 0, "#ffffff", 0.7, vertex_color=False),
 }
@@ -399,8 +427,10 @@ parts = [
     Part("Hands", hands, (-1.78, -0.62, -0.30), (1.78, 0.14, 0.42), 0.0125, 4600, M["skin"], scene=figure, color=tinted("#8a4a38", 0.30, blush), weights=hand_weights, reach=0.12),
     Part("Hoodie", hoodie, (-1.62, -0.66, 0.08), (1.62, 0.72, 2.04), 0.0220, 9600, M["hoodie"], scene=figure, color=tinted("#3a3d44", 0.10), weights=hoodie_weights),
     Part("Trousers", trousers, (-0.70, -0.52, -2.28), (0.70, 0.60, 0.64), 0.0230, 5400, M["trousers"], scene=figure, color=tinted("#2c2f36", 0.10), weights=trousers_weights),
-    Part("Sneakers", sneaker_, (-0.62, -0.92, -2.52), (0.62, 0.34, -1.90), 0.0130, 5000, M["sneaker"], scene=feet, color=tinted("#6d675c", 0.10), weights=foot_weights, reach=0.22),
-    Part("Soles", sole_, (-0.62, -0.92, -2.54), (0.62, 0.34, -2.34), 0.0120, 1400, M["sole"], scene=feet, weights=foot_weights, reach=0.2),
+    Part("Sneakers", sneaker_, (-0.62, -0.92, -2.52), (0.62, 0.34, -1.90), 0.0105, 5600, M["sneaker"], scene=feet, color=tinted("#6d675c", 0.10), weights=foot_weights, reach=0.22),
+    Part("Midsoles", midsole_, (-0.62, -0.92, -2.54), (0.62, 0.34, -2.30), 0.0095, 3000, M["midsole"], scene=feet, color=tinted("#5a5346", 0.25), weights=foot_weights, reach=0.2),
+    Part("Soles", sole_, (-0.62, -0.92, -2.54), (0.62, 0.34, -2.40), 0.0120, 500, M["sole"], weights=foot_weights),
+    Part("Tongues", tongue_, (-0.52, -0.66, -2.34), (0.52, 0.00, -1.74), 0.0110, 900, M["tongue"], scene=feet, color=tinted("#3b382f", 0.10), weights=foot_weights, reach=0.12),
     Part("Socks", sock_, (-0.52, -0.40, -2.36), (0.52, 0.22, -1.86), 0.0240, 400, M["trousers"], weights=foot_weights),
     Part("Hair", hair, (-0.74, -0.74, 1.78), (0.74, 0.84, 3.16), 0.0150, 11600, M["hair"], scene=lambda p: np.minimum(hair(p), head(p)), color=tinted("#050506", 0.0, sheen), weights=only("Head"), reach=0.16),
 ]
@@ -509,6 +539,43 @@ for r in (0.062, 0.028):
     path = np.array([np.array(corners[i]) * (1 - t) + np.array(corners[i + 1]) * t for i in range(6) for t in (0, 0.08, 0.5, 0.92)] + [corners[6]])
     ring = [q[0] for q in on_front(path[:, 0], path[:, 1], 0.005, shell)]
     gold.append((tube(ring, [0.0068] * len(ring), 5), (1, 1, 1)))
+
+
+def onto(starts, way, f, off):
+    """Slides points along `way` until they meet the field; returns them `off` above it, with the normals there."""
+    p, way = np.asarray(starts, dtype=np.float32), np.asarray(way, dtype=np.float32)
+    for _ in range(40):
+        p = p + way * f(p)[:, None] * 0.8
+    n = k.gradient(f, p)
+    n = n / length(n)[:, None]
+    return [(a.astype(np.float64) + b * o, b.astype(np.float64)) for a, b, o in zip(p, n, np.broadcast_to(off, len(p)))]
+
+
+# Three lace bars across the throat, their ends let into the upper, and a tab down the back of the heel. Both are measured on the
+# finished shoe, the way the brows are measured on the face.
+shoe = lambda p: np.minimum(sneaker(p), tongue(p))
+bars, tabs = [], []
+for t in (0.16, 0.46, 0.76):
+    across = np.linspace(-1, 1, 11)
+    row = onto([along(t) + INSTEP * 0.30 + np.array([u * (0.092 - t * 0.012), 0.016 * u * u, 0]) for u in across], -INSTEP, shoe, 0.012 - 0.018 * np.abs(across) ** 6)
+    bars.append(([r[0] for r in row], [0.0125] + [0.0165] * 9 + [0.0125], [(r[1], 0.72) for r in row]))
+drop = np.linspace(-0.955, -1.150, 9)
+row = onto([(0.306, -0.70, z) for z in drop], (0, -1, 0), lambda p: np.minimum(upper(p), collar(p)), 0.004)
+tabs.append(([r[0] for r in row], [0.020, 0.030, 0.033, 0.034, 0.034, 0.034, 0.033, 0.030, 0.020], [(r[1], 0.36) for r in row]))
+
+
+def pair(name, strips, mat, sides):
+    for s, side in ((1, "L"), (-1, "R")):
+        put = np.array([s, 1, 1])
+        made = []
+        for pts, radii, flat in strips:
+            v, n, faces = tube([(q + FOOT) * put for q in pts], radii, sides, [(m * put, f) for m, f in flat])
+            made.append(((v, n, faces), (1, 1, 1)))
+        obs[f"{name}{side}"] = merge(f"{name}{side}", made, mat, f"Foot{side}")
+
+
+pair("Laces", bars, M["lace"], 8)
+pair("HeelTab", tabs, M["tab"], 10)
 cord_mat = k.material("Cord", "#3a3f46", 0.8)
 obs["Cords"] = merge("Cords", [(c, (1, 1, 1)) for c, _ in cords], cord_mat, "Torso")
 obs["GoldTrim"] = merge("GoldTrim", gold, M["gold"], "Torso")
@@ -556,7 +623,7 @@ if "--only" not in ARGS:
     sit = rig.Stance(rig.POSES["SeatTyping"])
     seated = lambda p: np.minimum(trousers_at(sit, p, "L"), trousers_at(sit, p, "R"))
     under = lambda p: union([bodice(sit, p), seated(p)])
-    around = lambda p: union([sneaker(p), sole(p), seated(p), seat(p)])
+    around = lambda p: union([sneaker(p), midsole(p), seated(p), seat(p)])
     # The compact plinth: a seat block on one step, a gold line let into each. This much stands in every chapter.
     plinth.append(laptop_kit.join("Plinth", [
         tier("s1", a, b, c, 0.0, 0.066, 0.013, stone, at=seat_at, cap=False),

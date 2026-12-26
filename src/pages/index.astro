@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import About from "../components/About.astro";
+import ArchiveModal from "../components/ArchiveModal.astro";
 import CaseSheet from "../components/CaseSheet.astro";
 import CommandPalette from "../components/CommandPalette.astro";
 import CVModal from "../components/CVModal.astro";
@@ -44,6 +45,7 @@ import { projects } from "../data/profile";
   <CommandPalette />
   <Lightbox />
   <CVModal />
+  <ArchiveModal />
   <div class="toast" role="status" data-toast></div>
   <div class="hint" aria-hidden="true" data-hint-chip></div>
 </Base>

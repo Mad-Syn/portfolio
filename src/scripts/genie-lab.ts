@@ -4,10 +4,12 @@ import { $, $$, clamp, reducedMotion } from "./util";
 
 /** The desktop pours in 840 ms and comes back in 760; every preset keeps that ratio. */
 const MINIMIZE_MS = 840, RESTORE = 760 / 840;
-let play = () => {}, redraw = () => {};
+let play = () => {}, redraw = () => {}, settle = () => {};
 export const playGenie = () => play();
 /** The lab panel was hidden until now, so its size may have changed. */
 export const refreshGenie = () => redraw();
+/** Another tab covers the exhibit: a running animation jumps to its end instead of drawing where nobody sees it. */
+export const pauseGenie = () => settle();
 
 export function genieWithoutGl() {
   const root = $("[data-genie]");
@@ -43,11 +45,13 @@ export function initGenieLab(gl: ForegroundCanvas) {
     cancelAnimationFrame(raf);
     tick("genie");
     const from = p, start = { ...win };
-    const place = (k: number) => { if (target) { win.x = start.x + (target.x - start.x) * k; win.y = start.y + (target.y - start.y) * k; } draw(from + (to - from) * k); };
+    let done = false;
+    const place = (k: number) => { done = k >= 1; if (target) { win.x = start.x + (target.x - start.x) * k; win.y = start.y + (target.y - start.y) * k; } draw(from + (to - from) * k); };
     if (reducedMotion()) return place(1);
     const t0 = performance.now();
     const step = (t: number) => { const k = clamp((t - t0) / length, 0, 1); place(0.5 - 0.5 * Math.cos(Math.PI * k)); if (k < 1) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
+    settle = () => { if (done) return; cancelAnimationFrame(raf); place(1); };
   };
   const minimize = () => animate(1, null, ms * (1 - p)), restore = () => animate(0, HOME, ms * RESTORE * Math.max(p, 0.35));
   play = () => (p > 0.5 ? restore() : minimize());
@@ -58,7 +62,7 @@ export function initGenieLab(gl: ForegroundCanvas) {
   // A preset sets the speed and shows it straight away.
   const presets = $$<HTMLButtonElement>("[data-genie-ms]", root);
   presets.forEach((b) => b.addEventListener("click", () => { ms = Number(b.dataset.genieMs); presets.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); play(); }));
-  range.addEventListener("input", () => { cancelAnimationFrame(raf); draw(Number(range.value) / 1000); tick("detent"); });
+  range.addEventListener("input", () => { cancelAnimationFrame(raf); settle = () => {}; draw(Number(range.value) / 1000); tick("detent"); });
 
   type Point = { x: number; y: number };
   const uv = (e: MouseEvent): Point => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
@@ -77,7 +81,7 @@ export function initGenieLab(gl: ForegroundCanvas) {
     const q = uv(e);
     if (onLight(q)) return minimize();
     if (!inside(q)) return;
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf); settle = () => {};
     held = { dx: q.x - win.x, dy: q.y - win.y };
     canvas.setPointerCapture(e.pointerId);
     canvas.style.cursor = "grabbing";

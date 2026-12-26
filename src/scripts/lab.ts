@@ -1,4 +1,4 @@
-import { refreshGenie } from "./genie-lab";
+import { pauseGenie, refreshGenie } from "./genie-lab";
 import { tick } from "./SoundEngine";
 import { $, $$ } from "./util";
 
@@ -30,7 +30,7 @@ export function initLab() {
   const go = tabs(buttons, (i) => {
     panels.forEach((p) => p.toggleAttribute("data-on", p.dataset.labPanel === buttons[i].dataset.labTab));
     dispatchEvent(new Event("lab:tab"));
-    if (buttons[i].dataset.labTab === "genie") refreshGenie();
+    if (buttons[i].dataset.labTab === "genie") refreshGenie(); else pauseGenie();
   });
   show = (id) => go(Math.max(0, buttons.findIndex((b) => b.dataset.labTab === id)), false);
 

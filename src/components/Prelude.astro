@@ -1,39 +1,36 @@
 ---
+import Formula from "./Formula.astro";
 ---
 <section class="prelude" data-chapter="prelude" data-stage data-ink="veil" data-menu-as="lab" aria-label="Theory, running live">
   <div class="sticky-stage prelude-stage">
     <div class="studio col-lines prelude-paper" data-prelude-paper></div>
-    <div class="prelude-in" data-prelude-words>
-      <h2><span>Theory,</span> <em class="serif">running</em> <em class="serif">live.</em></h2>
-      <p>The quantum transport below is solved in your browser, by a 40&nbsp;KB Rust core.</p>
+    <div class="prelude-in">
+      <!-- One block of type on the left, him and the lattice on the right, and an empty gutter between them. -->
+      <div class="prelude-words" data-prelude-words>
+        <h2>Theory, <em class="serif">running live.</em></h2>
+        <p><Formula text="Solved in your browser by a 40 KB Rust/WASM core." /></p>
+      </div>
       <div class="prelude-slot" data-slot="prelude" data-hint="Say hi"></div>
-      <div class="prelude-ring" data-slot="ring"></div>
     </div>
   </div>
 </section>
 
 <style is:global>
   .prelude { position: relative; height: 125svh; color: var(--ink-dark); }
-  .prelude-paper { position: absolute; inset: 0; opacity: 0; }
+  .prelude-paper { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
   .no-js .prelude-paper { opacity: 1; }
-  /* The sentence runs round the figure: one word above him, the other two to his left and right. */
-  .prelude-in { --f: min(13.6vw, 28svh); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 1fr calc(var(--f) * 0.86) auto; height: 100%; padding: var(--nav-h) calc(var(--cell) * 0.7) clamp(1.5rem, 5svh, 3rem); }
-  .prelude h2 { display: contents; font-size: var(--f); font-weight: 500; letter-spacing: -0.065em; line-height: 0.86; }
-  .prelude h2 > * { font-size: var(--f); }
-  /* Each line fades on its own. Fading the whole group would send all of its layers through an extra pass. */
-  .prelude-in :is(h2 > *, p) { will-change: opacity; }
-  .prelude h2 span { grid-area: 1 / 1 / 2 / 3; justify-self: start; align-self: end; padding-bottom: 0.14em; }
-  .prelude h2 em { align-self: end; font-size: calc(var(--f) * 1.16); letter-spacing: -0.045em; line-height: 0.9; padding-bottom: 0.1em; }
-  .prelude h2 em:nth-of-type(1) { grid-area: 3 / 1; } .prelude h2 em:nth-of-type(2) { grid-area: 3 / 3; }
-  .prelude p { grid-area: 1 / 3; align-self: end; justify-self: end; width: min(20rem, 23vw); margin: 0 calc(var(--cell) * 0.3) 3.4em 0; font-size: clamp(1rem, 0.85rem + 0.5vw, 1.25rem); line-height: 1.42; color: var(--ink-muted-dark); }
-  .prelude-slot { grid-area: 1 / 2 / 4 / 3; min-width: 0; margin: 3svh 0.4rem 0; }
-  .prelude-ring { grid-area: 2 / 1 / 3 / 4; margin-bottom: calc(var(--f) * 0.16); }
+  .prelude-in { position: relative; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); column-gap: max(64px, 4.5vw); height: 100%; padding: calc(var(--nav-h) + 1svh) calc(var(--cell) * 1.4) 4svh; }
+  /* One layer for all of it: it fades and closes in as a whole. */
+  .prelude-words { --f: min(10.2vw, 21svh); align-self: center; justify-self: start; will-change: transform, opacity; }
+  .prelude h2 { margin: 0; font-size: var(--f); font-weight: 500; letter-spacing: -0.06em; line-height: 0.92; }
+  .prelude h2 em { display: block; margin-left: -0.03em; font-size: 1.14em; letter-spacing: -0.04em; line-height: 0.9; white-space: nowrap; }
+  .prelude-words p { margin: clamp(1.4rem, 4svh, 2.4rem) 0 0 0.3em; font-size: clamp(1.05rem, 0.85rem + 0.6vw, 1.4rem); line-height: 1.42; color: var(--ink-muted-dark); }
+  .prelude-slot { min-width: 0; min-height: 0; }
   .is-flat .prelude { height: auto; }
   .is-flat .prelude-stage { position: relative; height: auto; }
   .is-flat .prelude-in { height: 100svh; }
   @media (max-width: 47.99rem) {
-    .is-flat .prelude-in { --f: 23vw; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; height: auto; min-height: 100svh; padding: 6.2rem var(--cell) 2.5rem; }
-    .prelude h2 span { grid-area: 1 / 1 / 2 / 3; padding: 0; } .prelude h2 em { margin-top: 0.12em; font-size: 21vw; } .prelude h2 em:nth-of-type(1) { grid-area: 2 / 1; padding: 0; } .prelude h2 em:nth-of-type(2) { grid-area: 2 / 2; justify-self: start; margin-left: 0.3em; padding: 0; }
-    .prelude-slot { grid-area: 3 / 1 / 4 / 3; min-height: 24rem; margin: 2.2rem 0 1.6rem; } .prelude-ring { grid-area: 3 / 1 / 4 / 3; align-self: center; height: 9rem; margin-top: 3rem; } .prelude p { grid-area: 4 / 1 / 5 / 3; justify-self: start; width: auto; margin: 0; }
+    .is-flat .prelude-in { display: block; height: auto; padding: 6.2rem var(--cell) 2.5rem; } .prelude-words { --f: 19.5vw; } .prelude-words p { margin-left: 0; }
+    .prelude-slot { height: 27rem; margin-top: 4.2rem; }
   }
 </style>

@@ -9,7 +9,8 @@ export const COVER = { w: 1280, h: 800 };
 /** Photographs, with how far to zoom in and the point (0..1) that should sit in the middle of the poster. */
 const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> = { "mos2-thesis": ["media/mos2/cover-quantum.webp", 1.8, 0.79, 0.60], "ryoku-noir": ["media/ryoku/workspace-2.webp", 1, 0.5, 0.46] };
 
-/** Product screens. They are bright, so they sit in a dark frame between the two bars and keep their top edge, where the figures are. */
+/** Product screens. They are bright, so they sit in an obsidian browser frame between the two bars, a stop darker than the app itself,
+ *  and keep their top edge, where the figures are. */
 const SCREEN: Record<string, string> = { urbanpulse: "media/urbanpulse/overview.webp" };
 
 /** An SVG drawn through <img> sees neither the page's styles nor its fonts, so both travel inside it. */
@@ -56,16 +57,22 @@ function line(c: CanvasRenderingContext2D, text: string, x: number, y: number, s
 /** One poster per project: the art carries it, with the domain on top and the title below. The figures live in the HUD. */
 export async function cover(card: Card) {
   const { w: W, h: H } = COVER, { ctx: c, texture } = canvasTexture(W, H), M = 44;
-  const paper = !!card.paper, ink = paper ? "#171717" : "#eef3f0", soft = paper ? "#5a5853" : "#b4c0ba", gold = paper ? "#80611f" : "#d4b475", bg = paper ? "#f5f2eb" : "#0a100e";
+  const paper = !!card.paper, ink = paper ? "#161614" : "#eef3f0", soft = paper ? "#52504a" : "#b4c0ba", gold = paper ? "#765718" : "#d4b475", bg = paper ? "#eae8e2" : "#0a100e";
   const photo = PHOTO[card.id], screen = SCREEN[card.id], head = 92, foot = 142;
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
   const art = photo || screen ? await loadImage(asset(photo?.[0] ?? screen)) : await diagram(card.id);
   if (art && screen) {
-    const x = M, y = head + 18, w = W - 2 * M, h = H - head - foot - 36, k = art.naturalWidth / w;
+    const bar = 40, rim = 10, x = M + rim, y = head + 20 + bar, w = W - 2 * x, h = H - foot - 20 - rim - y, k = art.naturalWidth / w;
+    c.fillStyle = "#151b1e"; c.fillRect(M, head + 20, W - 2 * M, bar + h + rim);
+    for (let i = 0; i < 3; i++) { c.fillStyle = i ? "#3a4449" : "#b8934f"; c.beginPath(); c.arc(M + 26 + i * 22, head + 20 + bar / 2, 5.5, 0, 7); c.fill(); }
+    c.fillStyle = "#222a2e"; c.fillRect(W / 2 - 190, head + 20 + 11, 380, bar - 22);
+    c.filter = "brightness(0.84) contrast(1.06)"; // where a browser has no canvas filters, the shade below does most of it
     c.drawImage(art, 0, 0, art.naturalWidth, h * k, x, y, w, h);
-    // Paper white next to the night posters would glare on the rail. A breath of green-black takes it down.
-    c.fillStyle = "rgba(10,16,14,.10)"; c.fillRect(x, y, w, h);
-    c.strokeStyle = "rgba(212,180,117,.55)"; c.lineWidth = 2; c.strokeRect(x, y, w, h);
+    c.filter = "none";
+    const v = c.createRadialGradient(W / 2, y + h * 0.46, h * 0.36, W / 2, y + h * 0.5, w * 0.60);
+    v.addColorStop(0, "rgba(9,14,13,.05)"); v.addColorStop(0.6, "rgba(9,14,13,.18)"); v.addColorStop(1, "rgba(9,14,13,.58)");
+    c.fillStyle = v; c.fillRect(x, y, w, h);
+    c.strokeStyle = "rgba(212,180,117,.34)"; c.lineWidth = 2; c.strokeRect(M, head + 20, W - 2 * M, bar + h + rim);
   } else if (art) {
     // Photographs run to every edge; diagrams get the whole field between the two bars.
     const iw = art.naturalWidth || W, ih = art.naturalHeight || H, box = photo ? { y: 0, w: W, h: H } : { y: head + 6, w: W - 56, h: H - head - foot - 12 };
@@ -84,9 +91,9 @@ export async function cover(card: Card) {
   const SANS = '500 %px "Space Grotesk Variable"';
   let size = 62;
   for (c.font = SANS.replace("%", String(size)); c.measureText(card.title).width > W - 2 * M && size > 30;) c.font = SANS.replace("%", String(--size));
-  if (!photo) { c.fillStyle = paper ? "rgba(23,23,23,.16)" : "rgba(238,243,240,.18)"; c.fillRect(M, head, W - 2 * M, 2); c.fillRect(M, H - foot, W - 2 * M, 2); }
+  if (!photo) { c.fillStyle = paper ? "rgba(22,22,20,.18)" : "rgba(238,243,240,.18)"; c.fillRect(M, head, W - 2 * M, 2); c.fillRect(M, H - foot, W - 2 * M, 2); }
   c.fillStyle = ink; line(c, card.title, M, H - 71 + size * 0.34, size, SANS);
-  c.strokeStyle = paper ? "rgba(23,23,23,.22)" : "rgba(212,180,117,.42)"; c.lineWidth = 3; c.strokeRect(1.5, 1.5, W - 3, H - 3);
+  c.strokeStyle = paper ? "rgba(22,22,20,.24)" : "rgba(212,180,117,.42)"; c.lineWidth = 3; c.strokeRect(1.5, 1.5, W - 3, H - 3);
   texture.needsUpdate = true;
   return texture;
 }

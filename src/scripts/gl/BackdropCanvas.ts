@@ -16,6 +16,7 @@ export class BackdropCanvas {
     uDeep: { value: 0 }, uCalm: { value: 1 }, uVeil: { value: 0 }, uLift: { value: 0 }, uMix: { value: new Vector3(1, 0, 0) },
   };
   private readonly sky = new ScreenPass({ fragmentShader: SKY, uniforms: this.uniforms });
+  /** The studio wall that takes over from the veil. */
   private readonly paper = document.querySelector<HTMLElement>("[data-prelude-paper]");
   private stale = true;
   private shown = -1;
@@ -51,7 +52,7 @@ export class BackdropCanvas {
     // Prelude: the veil starts to rise with the section, closes just before its stage pins, then the paper takes over so the grid lines appear out of the cloud.
     const { top } = rects.prelude, t = 1 - top / h;
     const veil = !veiled ? 0 : flat ? smooth(h, h * 0.35, top) : 0.36 * smooth(0.10, 0.62, t) + 0.64 * smooth(0.52, 0.92, t);
-    const paper = !veiled ? 0 : flat ? smooth(h * 0.4, 0, top) : smooth(0.84, 0.98, t);
+    const paper = !veiled ? 0 : Math.min(1, (flat ? smooth(h * 0.4, 0, top) : smooth(0.84, 0.98, t)) / 0.99);
     if (this.paper && paper !== this.shown) this.paper.style.opacity = String((this.shown = paper));
     const needed = inView("hero") || inView("contact") || inView("honors") || inView("services") || (veiled && paper < 1) || (inView("portal") && !flat && p.portal > 0.72);
     if (!needed) return;

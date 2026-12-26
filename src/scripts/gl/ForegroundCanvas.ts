@@ -5,13 +5,19 @@ import { type Box, inView, page, type Slot } from "../ScrollDirector";
 import { chime } from "../SoundEngine";
 import { $$, clamp, motion, reducedMotion } from "../util";
 import { type Engine, SKY_SIZE } from "../wasm";
-import { Avatar, CONDUCT, FLOAT, type Frame, idlePose, PLINTH, type Pose, SEAT, STAND, Stance } from "./Avatar";
+import { Avatar, CONDUCT, FLOAT, type Frame, HALO, idlePose, PLINTH, type Pose, SEAT, STAND, Stance } from "./Avatar";
 import { type GenieFrame, GeniePass } from "./GeniePass";
 import { compile, grainTexture, lerp, pause, smooth } from "./kit";
 import { PortalRig, THROUGH } from "./PortalRig";
 import { WorkRail } from "./WorkRail";
 
 const FOV = 26, VIEW = 4, EYE = VIEW / 2 / Math.tan((FOV * Math.PI) / 360);
+
+/** The build script measures each pose from the front. These two are turned on the page: the laptop reaches out to one side, and the
+ *  halo is wider and higher than he is. */
+const TURNED: Record<number, Partial<Frame>> = { [FLOAT]: { left: 0.84, right: 0.56 }, [CONDUCT]: { top: HALO.y + HALO.reach * 0.88, left: HALO.reach, right: HALO.reach } };
+/** The header, with a little air below it. In About nothing of him ever goes under it. */
+const CLEAR = 72 + 10;
 
 type Place = "hero" | "about" | "depth" | "prelude";
 /** Layer 2: the figure, the exhibition rail and the laptop portal, all in one transparent canvas above the type. */
@@ -33,7 +39,7 @@ export class ForegroundCanvas {
   private last = this.stances.hero;
   private welcomed = false;
   private readonly titles = [...document.querySelectorAll<HTMLElement>("[data-portal-title]")];
-  private readonly words = $$("[data-prelude-words] :is(h2 > *, p)");
+  private readonly words = document.querySelector<HTMLElement>("[data-prelude-words]")!;
   private readonly paper = document.querySelector<HTMLElement>("[data-portal-paper]")!;
   private readonly dom = { titles: -1, words: -1, paper: -1 };
 
@@ -143,19 +149,20 @@ export class ForegroundCanvas {
   private room(stance: Stance, foot: boolean): Frame {
     const f = this.avatar.frames, m = stance.mix, out = this.box;
     out.top = 1.26 * m[SEAT]; out.base = (foot ? PLINTH.foot : PLINTH.base) * m[SEAT]; out.left = out.right = (PLINTH.wide / 2) * m[SEAT];
-    for (let k = 1; k < 4; k++) if (f[k]) { out.top += f[k].top * m[k]; out.base += f[k].base * m[k]; out.left += f[k].left * m[k]; out.right += f[k].right * m[k]; }
+    for (let k = 1; k < 4; k++) if (f[k]) { const r = TURNED[k], w = m[k]; out.top += (r?.top ?? f[k].top) * w; out.base += f[k].base * w; out.left += (r?.left ?? f[k].left) * w; out.right += (r?.right ?? f[k].right) * w; }
     return out;
   }
   private readonly box: Frame = { top: 0, base: 0, left: 0, right: 0 };
+  private readonly spot: Slot = { x: 0, y: 0, w: 0, h: 0 };
 
   /** Stands the figure in a slot the layout has reserved: soles or the last step on its lower edge, hair or fingertips at the upper one. */
   private stand(s: Slot, top: number, stance: Stance) {
     const o = this.pose, h = (s.h / this.h) * VIEW, w = (s.w / this.h) * VIEW, room = this.room(stance, o.foot), seat = stance.mix[SEAT], out = PLINTH.reach * seat;
-    const low = room.base + out * Math.sin(o.pitch) + 0.03 * (1 - seat), across = (room.left + room.right) * (1 + 0.13 * stance.mix[FLOAT] + 0.27 * stance.mix[CONDUCT]);
+    const low = room.base + out * Math.sin(o.pitch) + 0.03 * (1 - seat), across = (room.left + room.right) * 1.03;
     let k = h / 2.1, base = low;
     // The front corner of the plinth is nearer than the rest and tips towards the camera, so it reaches lower. Three rounds settle it.
     for (let i = 0; i < 3; i++) { base = (low * EYE) / (EYE - out * k); k = Math.min((h * (0.965 + 0.035 * seat)) / (room.top + base), w / across); }
-    o.scale = k; o.x = this.wx(s.x + s.w / 2) + ((room.left - room.right) / 2) * k; 
+    o.scale = k; o.x = this.wx(s.x + s.w / 2) + ((room.left - room.right) / 2) * k;
     // Standing, his soles are a little in front of the plane the page is measured on. Without this they would slide over the floor line.
     o.y = this.wy(top + s.y + s.h) * (1 - (0.24 * k * (1 - seat)) / EYE) + base * k;
   }
@@ -182,17 +189,21 @@ export class ForegroundCanvas {
     this.show(still, b.top, b.bottom, stance);
   }
 
-  /** The studio stage in About: he gets up from the plinth as the stage comes in, waves hello once, then stays to chat. */
+  /** The studio stage in About: he gets up from the plinth as the stage comes in, waves hello once, then stays to chat. When the chapter
+   *  scrolls away he takes off and drifts out to the left. His hair stays below the header the whole time: the box he stands in gives way
+   *  from the bottom, never at the top. */
   private drawAbout(still: boolean) {
     const b = page.rects.about, s = page.slots.about, o = this.pose;
     if (!s || s.h < 40) return void (this.stances.about.live = false);
-    const top = b.top + s.y, seen = page.h - top;
-    if (seen < 0 || top + s.h < 0) return void (this.stances.about.live = false);
-    const stance = this.enter("about", still || seen > s.h * 0.22 ? STAND : SEAT, still);
+    const top = this.top(b), seen = page.h - top - s.y, high = Math.max(top + s.y, CLEAR), out = smooth(0, 0.40, (high - top - s.y) / page.h), left = top + s.y + s.h - high;
+    if (seen < 0 || out >= 1 || left < 40) return void (this.stances.about.live = false);
+    const stance = this.enter("about", out > 0.06 && !still ? FLOAT : still || seen > s.h * 0.22 ? STAND : SEAT, still);
     if (!this.welcomed && !still && seen > s.h * 0.7 && stance.mix[STAND] > 0.8) { this.welcomed = true; this.avatar.greet(1.8); }
     o.foot = false;
-    this.stand(s, b.top, stance);
-    o.turn = lerp(0.42, 0.10, stance.mix[STAND]) + 0.10 * clamp((page.h / 2 - top - s.h / 2) / page.h, -1, 1); o.pitch = 0.05; o.lean = this.lean * 0.4; o.float = 0; o.halo = 0; o.studio = 1; o.shadow = 1;
+    const spot = this.spot; spot.x = s.x; spot.y = high - top; spot.w = s.w; spot.h = left;
+    this.stand(spot, top, stance);
+    o.x -= out * ((s.x + s.w) / this.h) * VIEW * 1.15;
+    o.turn = lerp(lerp(0.42, 0.08, 1 - stance.mix[SEAT]), -0.85, out); o.pitch = 0.05; o.lean = this.lean * 0.4; o.float = out; o.halo = 0; o.studio = 1; o.shadow = 1 - smooth(0, 0.3, out);
     this.show(still, Math.max(0, b.top), b.bottom, stance);
     this.renderer.clearDepth();
   }
@@ -206,8 +217,8 @@ export class ForegroundCanvas {
     // He glides in from the right as the words arrive and leaves the same way, so the rail below has the room to itself.
     const away = flat ? 0 : 1 - smooth(-0.80, 0.24, b.top > 0 ? -b.top / page.h : page.p.depth), leave = flat ? 0 : smooth(0.02, 0.85, 1 - page.rects.work.top / page.h);
     o.x += away * 1.9 + leave * 2.6;
-    o.turn = flat ? -0.12 : lerp(-0.24, 0.02, smooth(0, 1, page.p.depth)) - away * 0.5 + leave * 0.6;
-    o.pitch = 0.05; o.lean = this.lean; o.float = 1; o.halo = 0; o.studio = 1; o.shadow = 1;
+    o.turn = (flat ? -0.55 : lerp(-0.72, -0.56, smooth(0, 1, page.p.depth))) - away * 0.4 + leave * 0.8;
+    o.pitch = 0.05; o.lean = this.lean; o.float = 1; o.halo = 0; o.studio = 1; o.shadow = 0; // nothing under him: he is in the air
     this.show(still, Math.max(0, b.top), b.bottom, stance);
     this.renderer.clearDepth();
   }
@@ -228,18 +239,14 @@ export class ForegroundCanvas {
     const stance = this.enter("prelude", CONDUCT, still);
     o.foot = false;
     this.stand(s, flat ? b.top : this.top(b), stance);
-    // He rises out of the cloud while the room turns from aurora to paper; the light on him turns with it, the ring opens last.
+    // He rises out of the cloud while the room turns from aurora to stone; the light on him turns with it, the lattice behind his
+    // shoulders opens last. He stands turned towards the words, both feet on the ground.
     const enter = flat ? 1 : smooth(0.62, 0.98, t);
+    if (!enter) return; // still a whole figure's height below the window
     o.y -= (1 - enter) * 2.6;
-    o.turn = lerp(0.95, -0.06, flat ? 0.9 : smooth(0.62, 1.12, t)); o.pitch = 0.05; o.lean = this.lean * 0.5; o.float = 0.7;
-    // The ring lies in the gap between the two lines of type: as wide as he is tall, tilted no further than the gap allows.
-    const g = page.slots.ring, u = this.h / VIEW;
-    if (g?.h) {
-      const half = 1.34 * o.scale;
-      o.ringR = Math.min(1, ((g.w / this.h) * VIEW) / 2 / (half * 1.08));
-      o.ringY = (this.wy((flat ? b.top : this.top(b)) + g.y + g.h / 2) - (o.y + (1 - enter) * 2.6)) / o.scale;
-      o.ringTilt = Math.asin(Math.min(0.24, (g.h / u) * 0.52 / (half * o.ringR))) - 0.09;
-    }
+    o.turn = lerp(0.5, -0.30, flat ? 1 : smooth(0.62, 1.12, t)); o.pitch = 0.05; o.lean = this.lean * 0.4; o.float = 0;
+    // It stands well behind him, so away from the middle of the window perspective would pull it off his shoulders.
+    o.haloX = 0.04 - (o.x * HALO.z) / EYE;
     o.halo = flat ? 1 : smooth(0.84, 1.0, t); o.studio = flat ? 1 : smooth(0.70, 0.92, t); o.shadow = o.studio * enter;
     this.show(still, Math.max(0, b.top), b.bottom, stance);
   }
@@ -261,7 +268,7 @@ export class ForegroundCanvas {
     const titles = lost ? 1 : 1 - smooth(0.40, 0.52, p), paper = lost || p < THROUGH ? 1 : 0, words = page.flat ? 1 : smooth(0.78, 0.96, 1 - page.rects.prelude.top / page.h);
     if (titles !== dom.titles) { dom.titles = titles; for (let i = 0; i < this.titles.length; i++) this.titles[i].style.opacity = String(titles); }
     if (paper !== dom.paper) this.paper.style.opacity = String((dom.paper = paper));
-    if (words !== dom.words) { dom.words = words; for (let i = 0; i < this.words.length; i++) this.words[i].style.opacity = String(words); }
+    if (words !== dom.words) this.words.style.opacity = String((dom.words = words));
   }
 
   /** Called by the Genie lab. The first call builds the pass. */

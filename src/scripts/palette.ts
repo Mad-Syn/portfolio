@@ -1,5 +1,6 @@
+import { openArchive } from "./archive";
 import { openCv } from "./cv";
-import { closeSheets, openProject } from "./sheets";
+import { closeSheets, onlyOverlay, openProject } from "./sheets";
 import { playGenie } from "./genie-lab";
 import { openLab } from "./lab";
 import { setLens } from "./lens";
@@ -64,7 +65,7 @@ export function initPalette() {
     if (dialog.open) return dialog.close();
     input.value = "";
     search();
-    closeSheets();
+    onlyOverlay();
     dialog.showModal();
     // On touch the palette doubles as the menu, so the keyboard waits for a tap on the field.
     (finePointer() ? input : list).focus();
@@ -75,6 +76,7 @@ export function initPalette() {
     dialog.close();
     if (action === "project") openProject(value);
     else if (action === "cv") openCv();
+    else if (action === "archive") openArchive(value);
     else if (action === "copy") void copyText(value);
     else if (action === "link") value.startsWith("http") ? window.open(value, "_blank", "noopener") : (location.href = value);
     else if (action === "motion") toggleMotion();

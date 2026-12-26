@@ -89,17 +89,22 @@ for side in "LR":
         REST[f"{bone}{side}"] = at(pos)
         PARENT[f"{bone}{side}"] = up if up in ("Torso", "Pelvis") else f"{up}{side}"
 REST = {k: np.array(v, dtype=np.float64) for k, v in REST.items()}
+FAN = {"Index": -1, "Middle": 0, "Ring": 1}
 ARM_CHAIN = ["ShoulderR", "ArmR", "ForearmR", "HandR", "ThumbR", *(f"{f}{t}R" for f in KNUCKLE for t in ("", "Tip"))]
 FLOOR, SOLE_DROP = -1.350, 0.390  # the ground, and how far the ankle stands above it
 
 # ── poses ──
-# arm: upper arm, forearm, fingers, back of the hand, curl of the fingers in degrees (or "typing"), thumb.
+# arm: upper arm, forearm, fingers, back of the hand, curl of the fingers in degrees (or "typing"), thumb, how high the shoulder is
+# drawn, how far the fingers spread and how much more each one curls than the last, from the index to the little finger.
 # leg: thigh and shin directions with a foot pitch and yaw, or ("plant", x, y, yaw) to put the sole on the ground there.
-ARM = lambda upper, fore, hand, back, curl=12, thumb=0, shrug=0: dict(upper=upper, fore=fore, hand=hand, back=back, curl=curl, thumb=thumb, shrug=shrug)
+ARM = lambda upper, fore, hand, back, curl=12, thumb=0, shrug=0, splay=0, fan=0: dict(upper=upper, fore=fore, hand=hand, back=back, curl=curl, thumb=thumb, shrug=shrug, splay=splay, fan=fan)
 seat = lambda a, b: np.subtract(SEAT[b], SEAT[a])
 x_ = lambda v: (-v[0], v[1], v[2])
 type_arm = lambda m: ARM(m(seat("shoulder", "elbow")), m(seat("elbow", "wrist")), m((-0.13, -0.99, 0)), (0, 0, 1), "typing", 26)
-WAVE = lambda tilt, reach: ARM((-0.80, -0.24, -0.26), unit((-0.20 + tilt, -0.24, 0.95)), unit((-0.06 + tilt * 1.35, -0.10, 1.0)), (0.10, 1.0, 0.10), reach, -10, 9)
+# A wave from the elbow: the upper arm hangs low, the forearm leans out, the wrist trails a little and the open fingers are at ease.
+WAVE = lambda tilt, reach: ARM((-0.70, -0.30, -0.52), unit((-0.36 + tilt, -0.34, 0.90)), unit((-0.17 + tilt * 1.4, -0.16, 1.0)), (0.22, 1.0, 0.16), reach, -16, 3, 9, 6)
+# The conductor's right hand: `up` lifts the forearm for the top of the stroke.
+BEAT = lambda up: ARM((-0.52, -0.44, -0.62), unit((-0.34, -0.62 + up * 0.36, 0.62 + up * 0.50)), unit((-0.30, -0.74 + up * 0.40, 0.42 + up * 0.62)), (-0.30, 0.48, 0.82), 13 - up * 6, 6, 2, 5, 9)
 
 POSES = {
     "SeatTyping": dict(
@@ -108,27 +113,28 @@ POSES = {
         laptop=dict(at=(0, -1.085, 0.700), turn=np.eye(3), lid=112), plinth=True),
     # Weight on the left leg, the right knee soft, the closed laptop under the left hand.
     "StandWave": dict(
-        pelvis=("stand", 0.050, -0.41), hips=euler(y=-3.0, z=4), torso=euler(x=1.5, y=2.5, z=2), head=euler(y=3.5, z=-3),
-        arms=dict(R=WAVE(0.0, 7), L=ARM((0.40, 0.06, -0.92), (0.10, -0.16, -0.98), (0.02, -0.06, -1), (1, 0.05, 0.0), 58, 20)),
+        pelvis=("stand", 0.050, -0.41), hips=euler(y=-3.0, z=4), torso=euler(x=1.5, y=2.5, z=2), head=euler(y=-7.5, z=-5),
+        arms=dict(R=WAVE(0.0, 9), L=ARM((0.40, 0.06, -0.92), (0.10, -0.16, -0.98), (0.02, -0.06, -1), (1, 0.05, 0.0), 58, 20)),
         legs=dict(L=("plant", 0.330, -0.36, 10), R=("plant", -0.420, -0.50, -20)),
         laptop=dict(hold="L", lid=0)),
-    # Adrift: leaning back, the left knee up, the toes hanging, the open laptop hovering above his left palm.
+    # Adrift: ten degrees off the upright, one knee up and one leg trailing. The open laptop hovers by itself about a hand's length in
+    # front of him; the left hand floats over the keys, the right one has just let go.
     "ZeroGFloat": dict(
-        pelvis=(0, -0.30, 1.05), hips=euler(x=10, y=-11, z=5), torso=euler(x=5, y=-8, z=2), head=euler(x=-3, y=9, z=7),
-        arms=dict(R=ARM((-0.62, -0.28, -0.70), (-0.60, -0.70, 0.12), (-0.62, -0.72, 0.02), (-0.10, 0.10, 1), 15, -4, 4), L=ARM((0.62, -0.30, -0.70), (0.62, -0.62, 0.42), (0.66, -0.66, 0.16), (0.12, 0.06, -1), 11, -8, 4)),
-        legs=dict(L=((0.20, -0.86, -0.36), (0.10, 0.30, -0.95), 30, 10), R=((-0.16, -0.36, -0.92), (-0.08, 0.62, -0.78), 34, -8)),
-        laptop=dict(at=(1.36, -1.02, 2.62), turn=euler(x=-10, y=9, z=154), lid=106)),
-    # Poised a little above the ground, the right hand over the ring, the left one keeping the balance.
+        pelvis=(0, 0.05, 1.05), hips=euler(x=14, y=-7, z=3), torso=euler(x=10, y=-5, z=2), head=euler(x=-10, y=4, z=-3),
+        arms=dict(R=ARM((-0.60, -0.34, -0.72), (-0.42, -0.88, 0.10), (-0.36, -0.92, 0.14), (-0.34, 0.10, 0.93), 14, -8, 0, 6, 5), L=ARM((0.52, -0.40, -0.76), (0.00, -0.99, 0.02), (-0.06, -0.98, -0.16), (0.16, -0.14, 0.97), 16, 4, 0, 5, 4)),
+        legs=dict(L=((0.18, -0.90, -0.24), (0.06, 0.02, -1), 26, 8), R=((-0.16, -0.62, -0.76), (-0.08, 0.52, -0.85), 34, -8)),
+        laptop=dict(at=(0.02, -1.80, 1.60), turn=euler(x=7, y=-6, z=4), lid=118)),
+    # At ease on both feet, the weight on the left one. The right hand is raised to the shoulder and gives the beat, the left arm hangs.
     "ConductRing": dict(
-        pelvis=("hover", 0.0, -0.41, 0.20), hips=euler(x=-1, y=3, z=-3), torso=euler(x=3, y=-4, z=-5), head=euler(y=-3, z=-6),
-        arms=dict(R=ARM((-0.84, -0.34, 0.02), (-0.62, -0.36, 0.72), (-0.90, -0.32, 0.30), (-0.22, 0.30, 0.93), 9, -8, 10), L=ARM((0.66, -0.16, -0.74), (0.52, -0.66, -0.04), (0.72, -0.66, -0.10), (0.05, -0.10, 1), 10, -6, 2)),
-        legs=dict(L=((0.10, -0.06, -1), (0.02, 0.12, -1), 30, 8), R=((-0.10, -0.34, -0.94), (-0.02, 0.50, -0.86), 36, -8)),
+        pelvis=("stand", 0.045, -0.41), hips=euler(y=-2.5, z=-4), torso=euler(x=2, y=2, z=-6), head=euler(y=-3, z=-5),
+        arms=dict(R=BEAT(0.0), L=ARM((0.34, 0.05, -0.94), (0.15, -0.24, -0.96), (0.06, -0.14, -0.99), (0.96, 0.20, 0.05), 26, 6, 0, 3, 5)),
+        legs=dict(L=("plant", 0.330, -0.36, 14), R=("plant", -0.400, -0.52, -22)),
         laptop=dict(at=(0.95, 0.55, 0.45), turn=np.eye(3), lid=0, hide=True)),
 }
 # The right arm alone, for gestures laid over any pose: both ends of a wave and the top of the conductor's stroke.
 GESTURES = {
-    "WaveIn": ("StandWave", WAVE(0.34, 4)), "WaveOut": ("StandWave", WAVE(-0.36, 10)),
-    "ConductLift": ("ConductRing", ARM((-0.80, -0.36, 0.20), (-0.50, -0.34, 0.86), (-0.80, -0.28, 0.62), (-0.44, 0.26, 0.80), 5, -10, 13)),
+    "WaveIn": ("StandWave", WAVE(0.36, 6)), "WaveOut": ("StandWave", WAVE(-0.34, 12)),
+    "ConductLift": ("ConductRing", BEAT(0.42)),
 }
 RENDERS = {"SeatTyping": "pose-hero-seat", "StandWave": "pose-about-wave", "ZeroGFloat": "pose-depth-float", "ConductRing": "pose-prelude-conduct"}
 
@@ -189,7 +195,8 @@ class Stance:
                     turn = turn if s == "L" else np.diag([-1, 1, 1]) @ turn @ np.diag([-1, 1, 1])
                     R[bone] = hand @ turn
                 else:
-                    R[bone] = hand @ spin(axis, math.radians(curl * (0.75 if i == 0 else 1.7)))
+                    step = FAN[f]
+                    R[bone] = hand @ spin(u0, m * math.radians(a["splay"] * step)) @ spin(axis, math.radians((curl + a["fan"] * step) * (0.75 if i == 0 else 1.7)))
                 self.follow(bone)
         R[f"Thumb{s}"] = hand @ spin(u0, m * math.radians(a["thumb"])) @ spin(axis, math.radians(max(0, a["thumb"]) * 0.5))
         self.follow(f"Thumb{s}")
@@ -282,7 +289,7 @@ def store(path, stances, extra):
 
 SHOTS = {  # camera, target, lens
     "SeatTyping": ((-2.75, -4.6, 1.50), (0.0, -0.18, 0.13), 74), "StandWave": ((-1.25, -5.2, 1.15), (-0.02, -0.12, 0.55), 72),
-    "ZeroGFloat": ((-0.9, -5.4, 0.95), (0.13, -0.15, 0.66), 70), "ConductRing": ((0.45, -5.4, 1.30), (0.0, -0.12, 0.62), 66),
+    "ZeroGFloat": ((3.05, -4.45, 1.00), (0.0, -0.32, 0.62), 72), "ConductRing": ((1.55, -5.1, 1.10), (0.0, -0.10, 0.70), 66),
 }
 
 
@@ -314,12 +321,17 @@ def render(name, out, scale, draft=False):
         if ob.name.startswith("Plinth"):
             ob.hide_render = not pose["plinth"]
     k.studio(480 if draft else 800, 16 if draft else 40)
-    if name != "SeatTyping":  # the studio floor, for the contact shadow
+    if name in ("StandWave", "ConductRing"):  # the studio floor, for the contact shadow. The other two do not stand on it.
         bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, FLOOR * scale))
         bpy.context.object.data.materials.append(k.material("Floor", "#d9d6cf", 0.95, vertex_color=False))
     if name == "ConductRing":
-        bpy.ops.mesh.primitive_torus_add(major_radius=1.17, minor_radius=0.012, major_segments=96, location=(0, -0.17, 0.42), rotation=(math.radians(8), 0, 0))
-        bpy.context.object.data.materials.append(k.material("Ring", "#1e7a5c", 0.5, vertex_color=False))
+        # Stands in for the lattice halo of the page: HALO in Avatar.ts, turned to face this camera.
+        cam = Vector(SHOTS[name][0]).to_2d().normalized()
+        for r in (1.0, 1.34):
+            bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.60, minor_radius=0.007, major_segments=96, location=(-cam.x * 0.80, -cam.y * 0.80, 1.30))
+            ring = bpy.context.object
+            ring.rotation_euler = (Matrix.Rotation(math.atan2(cam.x, -cam.y), 3, "Z") @ Matrix.Rotation(math.radians(-13), 3, "Y") @ Matrix.Rotation(math.radians(60), 3, "X")).to_euler()
+            ring.data.materials.append(k.material("Ring", "#1e7a5c", 0.5, vertex_color=False))
     views = {"": SHOTS[name]}
     if "--around" in sys.argv:  # extra angles while working on a pose
         loc, target, lens = SHOTS[name]

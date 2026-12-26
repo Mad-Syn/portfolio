@@ -1,8 +1,8 @@
 # Portfolio 3D
 
-Muhammad's portfolio as one continuous scroll: a small 3D figure of him who types above a sea of clouds, gets up to wave in the studio, drifts weightless beside his laptop and later conducts a ring of MoS₂; an exhibition rail with nine projects, a laptop you fall into, honors under an aurora, a lab that runs live, and a black poster framed by the sky.
+Muhammad's portfolio as one continuous scroll: a small 3D figure of him who types above a sea of clouds, gets up to wave in the studio, drifts weightless behind his laptop and later conducts a halo of MoS₂; an exhibition rail with nine projects, a laptop you fall into, honors under an aurora, a lab that runs live, and a black poster framed by the sky.
 
-The sky has three settings: DAY (the default), SUNSET and NIGHT. The page moves between a white studio and obsidian. Type is Space Grotesk, Space Mono and Cormorant Garamond italic. In the hero the figure sits on the same stepped plinth as the laptop you fall into: dark basalt with a gold inlay. The M with a vermilion corner square is the logo and the favicon.
+The sky has three settings: DAY (the default), SUNSET and NIGHT. The page moves between a matte stone studio (`#eae8e2`) and obsidian. Type is Space Grotesk, Space Mono and Cormorant Garamond italic. In the hero the figure sits on the same stepped plinth as the laptop you fall into: dark basalt with a gold inlay. The M with a vermilion corner square is the logo and the favicon.
 
 Astro, TypeScript, Tailwind CSS 4, three.js, GSAP, Lenis and a 40 KB Rust/WebAssembly core. The output is a static folder with no backend and no trackers.
 
@@ -36,7 +36,7 @@ SITE_URL=https://example.com npm run build
 
 | What | Where |
 | --- | --- |
-| Projects, honors, services, links, CV tracks | `src/data/profile.ts` |
+| Projects, honors, services, links, CV tracks, and everything in the archive | `src/data/profile.ts` |
 | Colors, type and spacing | `src/styles/global.css` |
 | The figure's four poses and his wave | `scripts/avatar_poses.py`, then `npm run avatar` |
 | Light on the figure in each sky | the `LOOKS` table in `src/scripts/gl/Avatar.ts` |
@@ -50,9 +50,11 @@ A link that starts with `PLACEHOLDER:` is shown as plain text and never becomes 
 ## How it is put together
 
 - `src/components/` holds one Astro component per chapter. All text is in the HTML, so the page reads without JavaScript.
-- `src/scripts/ScrollDirector.ts` owns the only animation loop. Lenis and both canvases run from it. It measures the page when the layout changes and works from that cache while scrolling, so a frame never reads the DOM. The figure, the lattice ring and the rail stand in empty boxes marked `data-slot`, so CSS decides where they go.
-- `src/scripts/kinetic.ts` holds everything that moves with the scroll or the pointer outside the canvases: the headline, the statement that inks in, the marquee, tilting cards, magnetic buttons, the line under the lab tabs. It writes only `transform`, `translate` and `opacity`, and measures the page in `onMeasure` or in a pointer event, never inside a frame.
+- The page itself stays short. The full story, education, all thirteen certificates with their filters, the award record and the leadership roles are in one dialog, `src/components/ArchiveModal.astro`. About, Honors, the menu, the command palette and the address `#archive` open it, each at the part it names; `src/scripts/archive.ts` runs it. The page shows the first four certificates of the list in `profile.ts`.
+- `src/scripts/ScrollDirector.ts` owns the only animation loop. Lenis and both canvases run from it. It measures the page when the layout changes and works from that cache while scrolling, so a frame never reads the DOM. The figure and the rail stand in empty boxes marked `data-slot`, so CSS decides where they go.
+- `src/scripts/kinetic.ts` holds everything that moves with the scroll or the pointer outside the canvases: the headline, the statement that inks in, tilting cards, magnetic buttons, the line under the lab tabs. It writes only `transform`, `translate` and `opacity`, and measures the page in `onMeasure` or in a pointer event, never inside a frame.
 - The figure has four poses, one per chapter: `SeatTyping`, `StandWave`, `ZeroGFloat` and `ConductRing`. The model carries them as one-frame animations, and `Avatar.ts` blends them bone by bone. Cloth gets a small correction per pose, so a bent knee or a raised arm keeps its volume. Each chapter remembers its own blend (a `Stance`), because two of them can be on screen at once.
+- In the Prelude the lattice hangs behind his shoulders like a halo. The `HALO` table in `Avatar.ts` sets its height, distance and size; the audit keeps it at least 56 px away from every letter.
 - A click on the figure, or Enter on the stage in About, makes him wave. The pointer listeners sit on the `data-slot` boxes; no frame asks what lies under the pointer.
 - While the page races past a resting pointer, an invisible shield keeps hover effects from starting underneath. Moving the mouse lifts it.
 - `rust-engine/` is the compute core, without dependencies: the MoS₂ transport solver, the physics of the exhibition rail, the portal camera and the noise texture behind the clouds and the aurora. `src/scripts/wasm.ts` loads it. If it cannot load, `engine-fallback.ts` does the same work in TypeScript.
@@ -80,7 +82,7 @@ python3 scripts/sync_real_media.py                    # reads ~/Pictures, never 
 python3 scripts/sync_real_media.py --shots <folder>   # also overview.png, ops.png and cctv.png of UrbanPulse
 ```
 
-The script crops and shrinks the award photos, the leadership photos and the portrait in the About badge, drops all metadata, and writes the sizes to `src/data/*.generated.json`. Needs Pillow. The order of the awards on the stage, their stories and the point each photo is centred on are in `moments` in `src/data/profile.ts`. An award without a photo goes in the strip below the stage. The UrbanPulse screens are 1600 × 1000 screenshots of the app on its built-in demo data; their captions say so and credit OpenStreetMap for the map.
+The script crops and shrinks the award photos, the leadership photos and the portrait in the About badge, drops all metadata, and writes the sizes to `src/data/*.generated.json`. Needs Pillow. The order of the awards on the stage, their one-line captions and the point each photo is centred on are in `moments` in `src/data/profile.ts`, next to the longer stories that the archive shows. An award without a photo appears only in the archive. The UrbanPulse screens are 1600 × 1000 screenshots of the app on its built-in demo data; their captions say so and credit OpenStreetMap for the map.
 
 ## Audit
 
@@ -88,10 +90,10 @@ The script crops and shrinks the award photos, the leadership photos and the por
 npm run build && npm run audit
 ```
 
-The audit opens the built site in Chromium, walks every chapter, and checks the console, the number of WebGL contexts, lost contexts, keyboard use, layout at several sizes, reduced motion and the fallbacks. It also measures real pixels: no letter may sit under the figure or the ring, the plinth keeps 44 px from the bottom bar, the exhibits clear the heading and the label row, and the header stays readable in every chapter and every sky. A copy check looks for borrowed phrases in the page and in the built files. It clicks the figure in all four chapters and compares his outline before and during the wave. The frame-time benchmark runs last: three passes, of which the median counts, because other open programs share the GPU. Before it starts, the machine gets twelve seconds to cool down from the other checks. It asks for 120 fps over the whole page and in every chapter, and it fails when the machine is slow, not only when the page is: the same build has measured anything between 75 and 160 fps on one laptop. One cause is the graphics card itself: the benchmark keeps it less than half busy, so an NVIDIA laptop GPU may stay in its P5 power state at a third of its clock. `nvidia-smi --query-gpu=pstate,clocks.gr --format=csv -lms 500` shows whether it does. To judge a change, keep the old `dist/` and run `npm run bench -- --root <folder>` on both in turn. The whole audit takes about two minutes. Screenshots and `report.json` go to `.tmp/audit-3d/`.
+The audit opens the built site in Chromium, walks every chapter, and checks the console, the number of WebGL contexts, lost contexts, keyboard use, layout at several sizes, reduced motion and the fallbacks. It also measures real pixels: no letter may sit under the figure or its halo, the plinth keeps 44 px from the bottom bar, the exhibits clear the heading and the label row, and the header stays readable in every chapter and every sky. A copy check looks for borrowed phrases in the page and in the built files. The text has a budget: at most 75 words in About and 180 in Honors. The archive is opened, filtered and closed by mouse, by touch and by keyboard alone. It clicks the figure in all four chapters and compares his outline before and during the wave. The frame-time benchmark runs last: three passes, of which the median counts, because other open programs share the GPU. Before it starts, the machine gets twelve seconds to cool down from the other checks. It asks for 120 fps over the whole page and in every chapter, and it fails when the machine is slow, not only when the page is: the same build has measured anything between 75 and 160 fps on one laptop. One cause is the graphics card itself: the benchmark keeps it less than half busy, so an NVIDIA laptop GPU may drop to its P5 power state, a third of its clock and a sixth of its memory clock. It does so most often in the Prelude, right after two light chapters: the same place takes 5.5 to 6 ms in P3 and 7.5 to 8 ms in P5. `nvidia-smi --query-gpu=pstate,clocks.gr --format=csv -lms 500` shows whether it does. To judge a change, keep the old `dist/` and run `npm run bench -- --root <folder>` on both in turn. The whole audit takes about two minutes. Screenshots and `report.json` go to `.tmp/audit-3d/`.
 
 ```sh
-node scripts/audit_3d.mjs --only hero,portal   # some of: hero studio portal honors lab chrome identity figure kinetic fit1440 fit1280 fit1920 intro mobile calm bench
+node scripts/audit_3d.mjs --only hero,portal   # some of: hero studio portal honors archive lab chrome identity figure kinetic fit1440 fit1280 fit1920 intro mobile calm bench
 node scripts/audit_3d.mjs --gl swiftshader     # software rendering, slow
 CHROMIUM_PATH=/path/to/chrome npm run audit    # another browser
 npm run bench                                  # frame times only, uncapped, waits for the GPU

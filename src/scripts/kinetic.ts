@@ -62,14 +62,19 @@ function hero() {
 function statement() {
   const el = $(".about-statement");
   if (!el) return;
-  const list = words(el), last = new Float32Array(list.length).fill(1), box = { at: 0, h: 0 };
+  const list = words(el), n = list.length, soft = 5, box = { at: 0, h: 0 }, last = new Float32Array(n).fill(1);
   onMeasure(() => { const r = el.getBoundingClientRect(); box.at = r.top + scrollY; box.h = r.height; });
+  // Words before the window are lit, words after it are dim, and only the few between are fading. Each frame touches the stretch the
+  // window has moved across and nothing else.
+  let head = n + soft;
   onFrame(() => {
-    if (!inView("about", 200) && last[0] === 1) return;
     // From the lower edge of the window to just above its middle, a few words at a time.
-    const top = box.at - page.y, p = reducedMotion() ? 1 : clamp((page.h * 0.94 - top) / (page.h * 0.44 + box.h * 0.6), 0, 1), n = list.length, soft = 7;
-    for (let i = 0; i < n; i++) {
-      const v = 0.22 + 0.78 * clamp((p * (n + soft) - i) / soft, 0, 1);
+    const top = box.at - page.y, p = reducedMotion() ? 1 : clamp((page.h * 0.94 - top) / (page.h * 0.44 + box.h * 0.6), 0, 1), next = p * (n + soft);
+    if (next === head) return;
+    const lo = Math.max(0, Math.floor(Math.min(head, next) - soft)), hi = Math.min(n - 1, Math.ceil(Math.max(head, next)));
+    head = next;
+    for (let i = lo; i <= hi; i++) {
+      const v = 0.22 + 0.78 * clamp((next - i) / soft, 0, 1);
       if (Math.abs(v - last[i]) < 0.03 && !((v === 1 || v === 0.22) && last[i] !== v)) continue;
       last[i] = v;
       list[i].style.opacity = v === 1 ? "" : v.toFixed(3);
@@ -80,42 +85,21 @@ function statement() {
 /* ── Depth, Prelude, Footer: lines of type that drift against the scroll ── */
 function drift() {
   const [quantum, security, systems] = $$(".depth-words > span").map((el) => new Mover(el));
-  const theory = $(".prelude h2 > span"), [running, live] = $$(".prelude h2 > em").map((el) => new Mover(el)), first = theory && new Mover(theory);
+  const lockup = $("[data-prelude-words]"), theory = lockup && new Mover(lockup);
   const mark = $(".mono-mark"), brand = mark && new Mover(mark);
   onFrame(() => {
-    const vw = page.flat ? 0 : page.w / 100, { depth, prelude } = page.p;
+    const vw = page.flat ? 0 : page.w / 100, { depth } = page.p;
     if (inView("depth")) {
       quantum?.to((-2.5 + 6 * depth) * vw);
       security?.to((3.5 - 7.5 * depth) * vw);
       systems?.to((-2 + 4.5 * depth) * vw);
     } else { quantum?.rest(); security?.rest(); systems?.rest(); }
     if (inView("prelude")) {
-      // The sentence closes in from both sides and keeps opening a little while the stage is held.
-      const far = 1 - smooth(0.66, 1.12, 1 - page.rects.prelude.top / page.h);
-      first?.to((-4 * far - 0.6 * prelude) * vw);
-      running?.to((-6 * far - 0.6 * prelude) * vw);
-      live?.to((6 * far + 0.6 * prelude) * vw);
-    } else { first?.rest(); running?.rest(); live?.rest(); }
+      // The words slide in from the left and stop where the layout has them, so the gutter beside him stays as wide as it was drawn.
+      theory?.to(-5 * (1 - smooth(0.66, 1.0, 1 - page.rects.prelude.top / page.h)) * vw);
+    } else theory?.rest();
     const c = page.rects.contact;
     if (brand && inView("contact")) brand.to(0, reducedMotion() ? 0 : -24 + 48 * clamp(c.top / page.h, 0, 1));
-  });
-}
-
-/* ── Honors: two rows of tools that run with the scroll and turn round with it ── */
-function marquee() {
-  const rows = $$(".tools-row").map((el, i) => ({ el, home: i ? 1 : -1, at: 0, half: 1, pace: i ? 21 : 25 }));
-  if (!rows.length || reducedMotion()) return;
-  let end = 0, way = 1;
-  onMeasure(() => { for (const r of rows) r.half = (r.el.firstElementChild as HTMLElement).offsetWidth || 1; end = rows[0].el.parentElement!.getBoundingClientRect().bottom + scrollY; });
-  onFrame(() => {
-    if (motion.paused || !inView("honors") || end < page.y) return;
-    const v = page.velocity;
-    if (Math.abs(v) > 1.5) way = damp(way, Math.sign(v), 4); else way = damp(way, way < 0 ? -1 : 1, 2);
-    for (const r of rows) {
-      r.at += r.home * way * r.pace * (1 + clamp(Math.abs(v) * 0.12, 0, 4.5)) * page.dt;
-      const x = ((r.at % r.half) - r.half) % r.half;
-      r.el.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
-    }
   });
 }
 
@@ -189,5 +173,5 @@ function labLine() {
 }
 
 export function initKinetic() {
-  hero(); statement(); drift(); marquee(); tilt(); magnets(); labLine();
+  hero(); statement(); drift(); tilt(); magnets(); labLine();
 }

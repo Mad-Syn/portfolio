@@ -1,0 +1,27 @@
+---
+// One framed certificate. The four on the page show a short title, the thirteen in the archive all of it.
+import type { Certificate } from "../data/profile";
+import { asset, certZoom } from "../lib/links";
+interface Props { cert: Certificate; brief?: boolean }
+const { cert: c, brief } = Astro.props;
+---
+<button type="button" class="cert-card" data-tilt={brief || undefined} data-zoom data-hint="Zoom" {...certZoom(c)} aria-label={`Inspect certificate: ${c.title}, ${c.year}`}>
+  <span class="mat"><img src={asset(`media/certificates/${c.id}-640.webp`)} width={c.tw} height={c.th} alt="" loading="lazy" decoding="async" data-predecode={brief || undefined} /></span>
+</button>
+<p class="mono cert-row"><span class="num">{c.year}</span><span class="cert-badge">{c.badge}</span></p>
+<h4 class="title cert-title">{brief ? (c.short ?? c.title) : c.title}</h4>
+{!brief && <p class="muted cert-note">{c.issuer}. {c.detail}</p>}
+
+<style is:global>
+  .cert-card { position: relative; display: block; width: 100%; padding: 0; background: none; border: 0; cursor: zoom-in; }
+  /* The mat: obsidian rail, gold fillet, warm board. Borders and one gradient on purpose: each blurred shadow here made the
+     GPU compile new shaders in the middle of a scroll, a 35 ms frame. */
+  .mat { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 7.5%; background: linear-gradient(rgba(43, 34, 14, 0.2), transparent 16%) var(--bg-paper); border: 1px solid #38331f; }
+  .mat::before, .mat::after { content: ""; position: absolute; pointer-events: none; }
+  .mat::before { inset: 0; border: 5px solid #17150f; background: rgba(150, 112, 48, 0.05); z-index: 1; }
+  .mat::after { inset: 5px; border: 1px solid rgba(184, 147, 79, 0.75); transition: border-color 0.3s, inset 0.3s var(--ease); }
+  .mat img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; background: #fff; outline: 1px solid rgba(60, 48, 20, 0.28); }
+  @media (hover: hover) { .cert-card:hover .mat::after { inset: 10px; border-color: var(--accent-gold-deep); } }
+  .cert-row { display: flex; justify-content: space-between; margin-top: 0.95rem; } .cert-badge { color: var(--gold-ink); }
+  .cert-title { margin: 0.3rem 0 0; font-size: 1.12rem; } .cert-note { margin: 0.35rem 0 0; font-size: 0.92rem; line-height: 1.45; }
+</style>

@@ -1,3 +1,4 @@
+import { initArchive, openArchive } from "./archive";
 import { hideHint, initHint } from "./Cursor";
 import { initCv } from "./cv";
 import { genieWithoutGl, initGenieLab } from "./genie-lab";
@@ -13,7 +14,6 @@ import { holdScroll, refreshScroll, scrollToId, setSky, type Sky, startDirector 
 import { initSheets, openProject } from "./sheets";
 import { initSound, tick } from "./SoundEngine";
 import { initMoments } from "./moments";
-import { initVault } from "./vault";
 import { $, $$, copyText } from "./util";
 import { engine } from "./wasm";
 
@@ -21,7 +21,7 @@ window.__engine = true;
 const root = document.documentElement;
 
 startDirector();
-initKinetic(); initReveals(); initClock(); initMenu(); initSound(); initLab(); initLens(); initVault(); initMoments(); initCv(); initLightbox(); initPalette(); initSheets(); initHint();
+initKinetic(); initReveals(); initClock(); initMenu(); initSound(); initLab(); initLens(); initMoments(); initCv(); initArchive(); initLightbox(); initPalette(); initSheets(); initHint();
 void engine.then((core) => { initQuantumLab(core); if (!core.wasm) $("[data-q-tag]")!.textContent = "Solver · TypeScript"; });
 
 $$("[data-sky-set]").forEach((b) => b.addEventListener("click", () => setSky(b.dataset.skySet as Sky)));
@@ -58,9 +58,9 @@ Promise.all([import("./gl/index"), engine]).then(([{ mountStage }, core]) => mou
   genieWithoutGl();
 });
 
-/** The photograph and the first certificates are decoded while nothing moves, so scrolling into the archive never waits for them. */
+/** The photographs and the four certificates are decoded while nothing moves, so scrolling into the archive never waits for them. */
 function preDecode() {
-  const queue = [...$$<HTMLImageElement>("[data-predecode]"), ...$$<HTMLImageElement>("[data-cert]:not([hidden]) img")];
+  const queue = $$<HTMLImageElement>("[data-predecode]");
   const idle = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 300));
   const next = () => {
     const img = queue.shift();
@@ -74,5 +74,6 @@ function preDecode() {
 addEventListener("load", () => {
   refreshScroll();
   const id = location.hash.slice(1);
-  if (id && !id.startsWith("case-") && document.getElementById(id)) setTimeout(() => scrollToId(id, true));
+  if (id === "archive") openArchive();
+  else if (id && !id.startsWith("case-") && document.getElementById(id)) setTimeout(() => scrollToId(id, true));
 });

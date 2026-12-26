@@ -88,7 +88,7 @@ export const inView = (id: string, margin = 0) => { const r = page.rects[id]; re
 export function scrollToId(id: string, instant = false) {
   const el = id === "top" ? document.body : document.getElementById(id);
   if (!el) return;
-  const y = id === "top" ? 0 : el.getBoundingClientRect().top + scrollY - (id === "vault" ? 40 : 0);
+  const y = id === "top" ? 0 : el.getBoundingClientRect().top + scrollY;
   if (lenis && !instant) lenis.scrollTo(y, { duration: clamp(Math.abs(y - scrollY) / 5200, 0.9, 2), easing: (t) => 1 - (1 - t) ** 4, force: true });
   else { lenis?.scrollTo(y, { immediate: true, force: true }); scrollTo({ top: y, behavior: "instant" }); }
 }
@@ -105,13 +105,13 @@ export function setSky(next: Sky, instant = false) {
   dispatchEvent(new CustomEvent("sky", { detail: next }));
 }
 
-/** Header ink, the fade behind it and the marked entry follow whichever chapter sits under the header and in the middle. */
+/** Header ink, the fade behind it and the marked entry follow whichever chapter sits under the header and across the upper third. */
 let ink = "", current = "", bare: boolean | null = null, inset = false;
 const bar = $("[data-bar]"), root = document.documentElement;
 const at = (y: number) => { for (const s of sections) if (s.box.top <= y && s.box.bottom > y) return s; };
 function probe() {
   const under = at(36), kind = under?.el.dataset.ink ?? "dark", dive = kind === "portal" && !page.flat;
-  // The veil has turned the top of the window white shortly before the Prelude itself arrives there.
+  // The veil has turned the top of the window to stone shortly before the Prelude itself arrives there.
   const veiled = kind === "veil" || (under?.id === "services" && page.rects.prelude.top < page.h * (page.flat ? 0.5 : 0.27));
   const light = (kind === "light" && !veiled) || kind === "poster" || (kind === "sky" && root.dataset.sky !== "day") || (dive && (page.p.portal > 0.8 || page.behindGlass));
   const next = light ? "light" : "dark";
@@ -125,7 +125,8 @@ function probe() {
   const low = kind === "poster";
   if (low !== inset) bar?.classList.toggle("is-inset", (inset = low));
 
-  const mid = at(page.h * 0.5);
+  // A chapter is current once it has crossed the upper third, not while the one before still fills the window.
+  const mid = at(page.h * 0.38);
   if (!mid) return;
   page.chapter = mid.id;
   const entry = mid.el.dataset.menuAs ?? (mid.id === "hero" ? "top" : mid.id);

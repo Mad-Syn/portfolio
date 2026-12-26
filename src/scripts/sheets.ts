@@ -6,6 +6,9 @@ let opener: HTMLElement | null = null;
 const page = () => $$("main, .monolith-wrap, [data-bar]");
 const current = () => $<HTMLDialogElement>("[data-sheet][open]");
 
+/** One overlay at a time: whoever opens closes the rest first. The lightbox does not call this, it lies on top of what holds the picture. */
+export const onlyOverlay = () => $$<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());
+
 /** Case sheets are non-modal dialogs over a scrim. The page behind goes inert, header included. */
 export function openProject(id: string) {
   const sheet = document.getElementById(`case-${id}`) as HTMLDialogElement | null;
@@ -18,6 +21,7 @@ export function openProject(id: string) {
     if (img) { img.sizes = "(min-width: 64rem) 60rem, 100vw"; img.loading = "eager"; }
   }
   const before = current();
+  $$<HTMLDialogElement>("dialog[open]:not([data-sheet])").forEach((d) => d.close());
   if (!before) opener = document.activeElement as HTMLElement | null;
   sheet.show();
   if (before) { before.dataset.chained = ""; before.close(); }

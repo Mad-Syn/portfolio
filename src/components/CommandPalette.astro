@@ -7,7 +7,7 @@ const items: Item[] = [
   ...menu.map((s) => ({ action: "section", value: s.id, label: s.label, hint: "Section", keys: "go to section jump" })),
   ...projects.map((p) => ({ action: "project", value: p.id, label: p.title, hint: "Case study", keys: `${p.kicker} ${p.stack.join(" ")}` })),
   ...lenses.map((l) => ({ action: "lens", value: l.id, label: l.id === "all" ? "Lens: show all work" : `Lens: ${l.label}`, hint: "Recruiter lens", keys: "recruiter role view filter sort hiring reorder" })),
-  { action: "section", value: "about", label: "Background and education", hint: "About", keys: stack.flatMap((g) => [g.group, ...g.items]).join(" ") },
+  { action: "archive", value: "story", label: "Background and education", hint: "Archive", keys: stack.flatMap((g) => [g.group, ...g.items]).join(" ") },
   ...(["day", "sunset", "night"] as const).map((s) => ({ action: "sky", value: s, label: `Sky: ${s}`, hint: "Hero", keys: "weather light theme mode dark aurora" })),
   { action: "copy", value: profile.email, label: "Copy email", hint: profile.email, keys: "contact mail address" },
   { action: "link", value: LINKS.contra, label: "Open Contra services", hint: "contra.com", keys: "freelance hire" },
@@ -16,7 +16,8 @@ const items: Item[] = [
   { action: "lab", value: "quantum", label: "Tune the MoS₂ simulator", hint: "Lab", keys: "quantum transport fermi landauer transistor simulation" },
   { action: "lab", value: "genie", label: "Play the Genie shader", hint: "Lab", keys: "window dock animation demo minimize" },
   { action: "lab", value: "security", label: "Walk the disclosure process", hint: "Lab", keys: "security csirt vulnerability" },
-  { action: "section", value: "vault", label: "Certificate vault", hint: "Honors", keys: "certificates hki copyright awards medals" },
+  { action: "archive", value: "vault", label: "All 13 certificates", hint: "Archive", keys: "certificate vault hki copyright awards medals credentials full archive" },
+  { action: "archive", value: "roles", label: "Leadership and teaching record", hint: "Archive", keys: "roles assistant coordinator organizations full archive credentials" },
   { action: "motion", label: "Pause or resume motion", hint: "Motion", keys: "animation stop reduce" },
   { action: "sound", label: "Toggle ambient sound", hint: "Off by default", keys: "audio mute click volume" },
 ];

@@ -6,22 +6,22 @@
 @import "@fontsource/cormorant-garamond/latin-500-italic.css";
 @import "@fontsource/cormorant-garamond/latin-600-italic.css";
 
-/* ── Tokens: bright studio, live sky, Ryoku Noir ────────────────────────── */
+/* ── Tokens: matte stone studio, live sky, Ryoku Noir ────────────────────────── */
 :root {
-  --bg-studio: #ffffff;
-  --bg-paper: #f5f2eb;
+  --bg-studio: #eae8e2;
+  --bg-paper: #dfdcd4;
   --bg-obsidian: #060a09;
   --bg-monolith: #000000;
-  --ink-dark: #171717;
-  --ink-muted-dark: #5a5853;
+  --ink-dark: #161614;
+  --ink-muted-dark: #52504a;
   --ink-light: #eef3f0;
   --ink-muted-light: #9aa7a1;
-  --grid-line-light: rgba(23, 23, 23, 0.065);
+  --grid-line-light: rgba(22, 22, 20, 0.08);
   --grid-line-dark: rgba(238, 243, 240, 0.06);
   --accent-gold: #d4b475;
   --accent-gold-deep: #b8934f;
-  /* Gold that still passes 4.5:1 as small text on white */
-  --accent-gold-text: #80611f;
+  /* Gold that still passes 4.5:1 as small text on stone */
+  --accent-gold-text: #765718;
   --accent-bone-hover: #f6f4d4;
   --accent-emerald: #1e7a5c;
   --accent-crimson: #d9534f;
@@ -46,8 +46,8 @@
   /* Surface roles. Sections flip them; components only ever read these. */
   --ink: var(--ink-dark);
   --muted: var(--ink-muted-dark);
-  --line: rgba(23, 23, 23, 0.14);
-  --line-strong: rgba(23, 23, 23, 0.32);
+  --line: rgba(22, 22, 20, 0.16);
+  --line-strong: rgba(22, 22, 20, 0.36);
   --hair: var(--grid-line-light);
   --bg: var(--bg-studio);
   --surface: var(--bg-paper);
@@ -95,7 +95,7 @@ a { color: inherit; text-decoration: none; }
 
 /* ── Layers ────────────────────────────────────────────────────────────── */
 .layer-backdrop, .layer-stage { position: fixed; inset: 0; width: 100vw; height: 100lvh; pointer-events: none; }
-.layer-backdrop { z-index: 0; background: linear-gradient(#8fb6dd, #d7e7f5 58%, #fdfbf6); }
+.layer-backdrop { z-index: 0; background: linear-gradient(#8fb6dd, #d7e7f5 58%, #eae8e2); }
 .layer-backdrop canvas, .layer-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .layer-stage { z-index: 20; }
 /* Lies over the page while it races past a resting pointer. See the director. */
@@ -170,7 +170,7 @@ main, .monolith-wrap { position: relative; z-index: 10; }
 /* A row with a hairline of its own stays put while its contents rise. A line that is drawn inside a fading row would cost the
    compositor an extra pass for every row, every frame. */
 .js [data-reveal].rule { opacity: 1; transform: none; transition: none; }
-.js :is([data-reveal].rule, .fact-card .rule) > * { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease, transform 0.9s var(--ease); transition-delay: calc(var(--d, 0) * 70ms); }
+.js [data-reveal].rule > * { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease, transform 0.9s var(--ease); transition-delay: calc(var(--d, 0) * 70ms); }
 .js :is([data-reveal].rule.in, [data-draw].in .rule) > * { opacity: 1; transform: none; }
 .js .line-mask:not(.is-split) { visibility: hidden; }
 /* A hairline that draws itself from the left once its row, or the list around it, comes into view. */

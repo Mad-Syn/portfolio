@@ -25,7 +25,7 @@ import Icon from "./Icon.astro";
 </dialog>
 
 <style is:global>
-  .cv { width: min(60rem, calc(100vw - 2rem)); background: #fff; color: var(--ink-dark); }
+  .cv { width: min(60rem, calc(100vw - 2rem)); background: var(--bg-studio); color: var(--ink-dark); }
   .cv-in { display: grid; grid-template-columns: 1fr minmax(0, 21rem); grid-template-rows: auto 1fr auto; gap: 1.4rem 2.5rem; max-height: calc(100dvh - 2rem); overflow-y: auto; padding: clamp(1.1rem, 3vw, 2.2rem); }
   .cv-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
   .cv-head h2 { font-size: clamp(2rem, 4vw, 3rem); }
@@ -34,7 +34,7 @@ import Icon from "./Icon.astro";
   .cv label { position: relative; display: flex; align-items: center; gap: 1rem; padding: 1.1rem 0; border-top: 1px solid var(--line); cursor: pointer; }
   .cv label:last-child { border-bottom: 1px solid var(--line); }
   .cv label input { appearance: none; flex: none; width: 1.15rem; height: 1.15rem; border: 1px solid var(--ink); }
-  .cv label input:checked { background: var(--accent-gold); box-shadow: inset 0 0 0 3px #fff; }
+  .cv label input:checked { background: var(--accent-gold); box-shadow: inset 0 0 0 3px var(--bg-studio); }
   .cv label span { flex: 1; } .cv label strong { display: block; font-size: 1.2rem; } .cv label small { display: block; margin-top: 0.3rem; font-size: 0.92rem; }
   .cv label em { font-style: normal; color: var(--gold-ink); }
   .cv-pages { position: relative; grid-row: 2 / 4; grid-column: 2; aspect-ratio: 800 / 1132; background: var(--bg-paper); border: 1px solid var(--line); overflow: hidden; }

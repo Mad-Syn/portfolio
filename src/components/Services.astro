@@ -1,42 +1,42 @@
 ---
 import { LINKS, services } from "../data/profile";
-import { asset } from "../lib/links";
 import Icon from "./Icon.astro";
 ---
 <section id="services" class="dark-surface services" data-chapter="services" data-ink="light">
   <div class="grid-pin" aria-hidden="true"><i></i></div>
   <div class="services-lines">
-    <div class="services-head pad"><h2 class="display" data-reveal>Freelance services</h2><p class="muted" data-reveal>{services.intro}</p></div>
+    <div class="services-head pad">
+      <h2 class="display" data-reveal>Freelance services</h2>
+      <a href={LINKS.contra} class="link" data-reveal target="_blank" rel="noopener noreferrer">Full Contra storefront <Icon name="arrow" size={16} /></a>
+    </div>
     <ul class="services-grid pad">
       {services.items.map((s, i) => (
         <li data-reveal style={`--d:${i}`}>
           <a href={s.href} data-tilt target="_blank" rel="noopener noreferrer">
-            <img src={asset(s.cover)} width="800" height="600" alt={s.coverAlt} loading="lazy" decoding="async" />
-            <span class="services-row"><b class="display num">{s.price.replace("From ", "")}</b><span class="mono">{s.turnaround}</span></span>
+            <span class="mono services-row"><span>0{i + 1}</span><span>{s.turnaround}</span></span>
+            <b class="display num">{s.price}</b>
             <strong class="title">{s.title}</strong>
-            <span class="muted">{s.deliverables.replaceAll(" — ", ": ")}</span>
-            <span class="services-go">View on Contra <Icon name="arrow" size={18} /></span>
+            <span class="muted services-line">{s.line}</span>
+            <span class="services-go">Book on Contra <Icon name="arrow" size={18} /></span>
           </a>
         </li>
       ))}
     </ul>
-    <div class="pad"><a href={LINKS.contra} class="cta services-all" data-magnetic target="_blank" rel="noopener noreferrer"><span>Open the full Contra storefront</span><span class="badge"><Icon name="arrow" size={22} /></span></a></div>
   </div>
 </section>
 
 <style is:global>
   .services { position: relative; color: var(--ink); }
-  .services-lines { position: relative; padding-block: clamp(5rem, 13vh, 9rem) clamp(6rem, 18vh, 12rem); }
-  .services-head { display: grid; grid-template-columns: 3fr 2fr; align-items: end; gap: 1.2rem calc(var(--cell) * 2); }
+  .services-lines { position: relative; padding-block: clamp(6rem, 16vh, 10rem) clamp(6rem, 18vh, 12rem); }
+  .services-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
   .services-head h2 { margin: 0; font-size: var(--fs-title); }
-  .services-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-top: clamp(2rem, 5vh, 3.4rem); }
-  .services-grid a { position: relative; contain: layout paint; display: flex; flex-direction: column; gap: 0.8rem; height: 100%; padding: 0.8rem 0.8rem 1.3rem; background: var(--surface); border: 1px solid rgba(69, 180, 141, 0.28); border-top-color: rgba(212, 180, 117, 0.6); transition: border-color 0.35s, background-color 0.35s; }
-  .services-grid a:hover { border-color: var(--accent-gold); background: rgba(18, 28, 24, 0.94); }
-  .services-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 0.4rem; }
-  .services-grid a > :not(img, .sheen) { padding-inline: 0.5rem; }
-  .services-row { display: flex; align-items: baseline; justify-content: space-between; } .services-row b { font-size: 2.6rem; color: var(--accent-gold); }
-  .services-grid strong { font-size: 1.35rem; } .services-grid .muted { font-size: 0.98rem; }
-  .services-go { display: flex; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 0.6rem; font-weight: 500; } .services-go svg { transition: transform 0.4s var(--ease); } .services-grid a:hover .services-go svg { transform: translate(3px, -3px); }
-  .services-all { display: flex; margin-top: 1.2rem; }
-  @media (max-width: 63.99rem) { .services-head, .services-grid { grid-template-columns: minmax(0, 1fr); } }
+  .services-head .link { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 500; }
+  .services-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-top: clamp(2rem, 6vh, 3.6rem); }
+  .services-grid a { position: relative; contain: layout paint; display: flex; flex-direction: column; height: 100%; padding: 1.4rem 1.5rem 1.5rem; background: rgba(11, 16, 14, 0.8); border: 1px solid var(--line); transition: border-color 0.35s; }
+  .services-grid a:hover { border-color: rgba(212, 180, 117, 0.75); }
+  .services-row { display: flex; justify-content: space-between; color: var(--muted); }
+  .services-grid b { margin: clamp(2rem, 6vh, 3.4rem) 0 clamp(1.4rem, 4vh, 2.2rem); font-size: clamp(3.4rem, 1.4rem + 4.6vw, 6.2rem); letter-spacing: -0.05em; line-height: 0.9; color: var(--accent-gold); }
+  .services-grid strong { font-size: 1.4rem; } .services-line { margin-top: 0.6rem; line-height: 1.5; }
+  .services-go { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 1.6rem; font-weight: 500; } .services-go svg { color: var(--accent-gold); transition: transform 0.4s var(--ease); } .services-grid a:hover .services-go svg { transform: translate(3px, -3px); }
+  @media (max-width: 63.99rem) { .services-grid { grid-template-columns: minmax(0, 1fr); } .services-grid b { margin-block: 1.6rem 1.2rem; } }
 </style>

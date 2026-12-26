@@ -86,9 +86,9 @@ export class PortalRig {
   });
 
   constructor(private readonly engine: Engine, private readonly grain: Texture) {
-    const key = new DirectionalLight("#fff4e4", 3.0), rim = new DirectionalLight("#ffffff", 3.4), gold = new DirectionalLight("#e9c98a", 2.6);
+    const key = new DirectionalLight("#fff4e4", 3.0), rim = new DirectionalLight("#f6f2ea", 3.4), gold = new DirectionalLight("#e9c98a", 2.6);
     key.position.set(2.2, 4, 3.2); rim.position.set(-3, 2.6, -3); gold.position.set(3.4, 1.6, -2);
-    this.scene.add(key, rim, gold, new HemisphereLight("#ffffff", "#d8d2c4", 0.95), this.rig);
+    this.scene.add(key, rim, gold, new HemisphereLight("#f1eee6", "#d0cabc", 0.95), this.rig);
     this.scene.environmentIntensity = 0.75;
   }
 

@@ -9,7 +9,7 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 /** Leaving and coming back within one frame arrives as one batch, oldest first. Only the last entry is true now. */
 export const onView = (fn: (entry: IntersectionObserverEntry) => void, options?: IntersectionObserverInit) => new IntersectionObserver((entries) => fn(entries[entries.length - 1]), options);
 
-/** Background motion (canvas, marquee, simulator) listens here, so one button can stop all of it. */
+/** Background motion (the two canvases, the tilting cards) listens here, so one button can stop all of it. */
 export const motion = { paused: false, listeners: new Set<() => void>() };
 export function toggleMotion() {
   motion.paused = !motion.paused;

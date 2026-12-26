@@ -41,15 +41,17 @@ export const profile = {
   credentials: ["ITS Physics", "GPA 3.48", "Ex-BRIN Intern", "4× CSIRT Accepted"],
   /** `**…**` is emphasis: brighter in the hero, serif italic in the manifesto. */
   statement:
-    "I’m **Muhammad** — an ITS Surabaya physics graduate candidate bridging **first-principles quantum simulation**, **responsible security research**, and **high-craft Linux & AI systems**.",
+    "I’m **Muhammad**, a physics graduate candidate working across **quantum simulation**, **responsible security** and **high-craft Linux & AI systems**.",
+  /** About, right under the badge: two sentences, and none of the numbers that stand below them. */
+  bio: "My thesis follows electrons through transistors a few atoms thick. The same patience goes into my security reports and the Linux desktop I use daily.",
+  /** Opens the archive. */
   manifesto:
-    "I study how electrons move through atomic junctions on Linux clusters — and bring that same **first-principles rigor** to hunting real-world vulnerabilities, leading **99 teaching assistants** across 158 classes, and crafting software that feels **effortlessly alive**.",
+    "I study how electrons move through atomic junctions on Linux clusters, and bring that same **first-principles rigor** to hunting real-world vulnerabilities, leading **99 teaching assistants** across 158 classes, and crafting software that feels **effortlessly alive**.",
   /** The digits count up when they scroll into view. */
   milestones: [
-    { value: "12", label: "MoS₂ devices simulated on HPC" },
-    { value: "4 / 11", label: "Coordinated disclosures accepted, all by CSIRTs" },
-    { value: "99 TAs", label: "Coordinated across 158 classes" },
-    { value: "PIMNAS · 2× HKI", label: "National honors and registered IP" },
+    { value: "12", label: "MoS₂ HPC devices" },
+    { value: "4 / 11", label: "CSIRT disclosures accepted" },
+    { value: "99 TAs", label: "across 158 classes" },
   ],
   seo: {
     ogAlt: "Portrait of Muhammad beside the words: Computational Physics, Cybersecurity, AI Engineering. ITS Surabaya.",
@@ -66,7 +68,7 @@ export const cvTracks = [
   { id: "engineering", file: "Muhammad_CV_Engineering_OilGas", label: "Engineering / Oil & Gas", note: "Energy materials, field projects, team leadership" },
 ] as const;
 
-/** The manifesto after the hero says what I do; this says how I got here. Dates and results come from the CVs and certificates. */
+/** How I got here, for the archive. Dates and results come from the CVs and certificates. */
 export const story = [
   "In January 2023 I took gold at the 1st GYIIF as a high-school student in Bengkulu. Later that year I started physics at ITS Surabaya.",
   "Since then I have modeled superconducting nanowires at BRIN, led a five-member team to silver at PIMNAS and taught seven undergraduate classes. Next to physics I keep a private security lab and the Linux desktop I work on every day.",
@@ -526,38 +528,27 @@ export const projects: Project[] = [
 
 /** Prices and delivery times repeat the live Contra listings and their covers. Change all three together. */
 export const services = {
-  intro:
-    "I help startups, researchers and small teams turn repetitive manual workflows into reliable Python automation, AI-powered pipelines and clean web dashboards.",
   items: [
     {
       title: "Python Automation & Data Processing",
-      cover: "media/services/python-automation.webp",
-      coverAlt: "Service cover: a Python pipeline from raw sources to clean outputs.",
       turnaround: "3 days",
-      price: "From $150",
+      price: "$150",
       href: "https://contra.com/s/qOZQkEk2-python-automation-and-data-processing-script",
-      deliverables:
-        "Clean Python script + requirements.txt + README + sample output — Excel/CSV/PDF processing, API sync, automated reports, publication or business charts.",
+      line: "A clean Python script for files, APIs and reports, with README and sample output.",
     },
     {
       title: "AI Workflow & Bot Automation",
-      cover: "media/services/ai-workflows.webp",
-      coverAlt: "Service cover: a webhook trigger, an LLM routing step and two automated actions.",
       turnaround: "4 days",
-      price: "From $250",
+      price: "$250",
       href: "https://contra.com/s/mmmrMvbc-ai-workflow-and-bot-automation-python-n8n-llm-api",
-      deliverables:
-        "End-to-end automated workflow (webhooks, Telegram / Email / Sheets / Notion + LLM API) with documentation and a deployment guide. Python, n8n or LLM APIs.",
+      line: "Webhooks, chat, sheets and an LLM in one workflow, documented and ready to deploy.",
     },
     {
       title: "Interactive Web Dashboard / MVP",
-      cover: "media/services/web-dashboard.webp",
-      coverAlt: "Service cover: an analytics dashboard interface.",
       turnaround: "5 days",
-      price: "From $300",
+      price: "$300",
       href: "https://contra.com/s/Qk2kmNUF-interactive-web-dashboard-mvp-react-type-script",
-      deliverables:
-        "Responsive React + TypeScript + Vite + Tailwind web app or dashboard connected to your API / CSV / JSON, with tidy source code.",
+      line: "A responsive React and TypeScript dashboard on your API, CSV or JSON data.",
     },
   ],
 };
@@ -576,20 +567,6 @@ export const exploring: { title: string; note: string; open?: string }[] = [
   { title: "MoS₂ thesis defense", note: "Preparing", open: "mos2-thesis" },
   { title: "TryHackMe security track", note: "In progress", open: "thm-lab" },
   { title: "2027 roles in Japan and global remote", note: "Open to offers" },
-];
-
-/** Marquee rows. Every name also appears in `stack`, a project, or this repository. */
-export const marquee: { name: string; domain: Category }[][] = [
-  [
-    { name: "Python", domain: "quantum" }, { name: "Quantum ESPRESSO", domain: "quantum" }, { name: "Rust", domain: "systems" }, { name: "Wannier90", domain: "quantum" },
-    { name: "Burp Suite", domain: "security" }, { name: "Kwant", domain: "quantum" }, { name: "SLURM HPC", domain: "systems" }, { name: "Nuclei", domain: "security" },
-    { name: "NumPy", domain: "quantum" }, { name: "GLSL", domain: "systems" }, { name: "Semgrep", domain: "security" }, { name: "MPI", domain: "systems" }, { name: "LaTeX", domain: "quantum" },
-  ],
-  [
-    { name: "Hyprland", domain: "systems" }, { name: "TypeScript", domain: "systems" }, { name: "OWASP Top 10", domain: "security" }, { name: "Linux", domain: "systems" },
-    { name: "SciPy", domain: "quantum" }, { name: "React", domain: "systems" }, { name: "Wireshark", domain: "security" }, { name: "Quickshell", domain: "systems" },
-    { name: "Astro", domain: "systems" }, { name: "Metasploit", domain: "security" }, { name: "Tailwind CSS", domain: "systems" }, { name: "Matplotlib", domain: "quantum" }, { name: "n8n", domain: "systems" },
-  ],
 ];
 
 export const stack: { group: string; domain: Category; items: string[] }[] = [
@@ -614,6 +591,8 @@ export const certGroups: { id: "all" | CertGroup; label: string }[] = [
 ];
 
 export interface Certificate {
+  /** The title under the four on the page. The archive shows the full one. */
+  short?: string;
   /** File name in public/media/certificates/ (see CERTIFICATES in scripts/build_media.py) */
   id: string;
   group: CertGroup;
@@ -630,12 +609,12 @@ export interface Certificate {
 }
 
 /** Titles follow the wording printed on each document. The first `topCertificates` show before "Show all". */
-export const topCertificates = 6;
+export const topCertificates = 4;
 export const certificates: Certificate[] = [
-  { id: "gyiif-2026", group: "award", badge: "Gold", title: "Gold Medal, 4th GYIIF, Physics", issuer: "IYSA / IPB University", year: "2026", detail: "Weak-lensing tomographic binning. 364 teams from 9 countries.", w: 1400, h: 991, tw: 640, th: 453 },
-  { id: "pimnas-2024", group: "award", badge: "Silver", title: "Silver Medal, 37th PIMNAS", issuer: "Puspresnas, Ministry of Education", year: "2024", detail: "PKM-RE, presentation category. 525+ teams from 118 universities.", w: 1400, h: 990, tw: 640, th: 453 },
-  { id: "hki-urbanpulse", group: "hki", badge: "Copyright", title: "UrbanPulse, No. 000998616", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Open CCTV and AI navigation for Surabaya. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
-  { id: "hki-nano-graphene", group: "hki", badge: "Copyright", title: "Nano-Graphene Fertilizer, No. 001065030", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Video work from the 72-day ITS–UMM field trial. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
+  { id: "gyiif-2026", short: "4th GYIIF, Physics", group: "award", badge: "Gold", title: "Gold Medal, 4th GYIIF, Physics", issuer: "IYSA / IPB University", year: "2026", detail: "Weak-lensing tomographic binning. 364 teams from 9 countries.", w: 1400, h: 991, tw: 640, th: 453 },
+  { id: "pimnas-2024", short: "37th PIMNAS", group: "award", badge: "Silver", title: "Silver Medal, 37th PIMNAS", issuer: "Puspresnas, Ministry of Education", year: "2024", detail: "PKM-RE, presentation category. 525+ teams from 118 universities.", w: 1400, h: 990, tw: 640, th: 453 },
+  { id: "hki-urbanpulse", short: "UrbanPulse", group: "hki", badge: "HKI", title: "UrbanPulse, No. 000998616", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Open CCTV and AI navigation for Surabaya. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
+  { id: "hki-nano-graphene", short: "Nano-Graphene Fertilizer", group: "hki", badge: "HKI", title: "Nano-Graphene Fertilizer, No. 001065030", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Video work from the 72-day ITS–UMM field trial. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
   { id: "gemastik-2025", group: "award", badge: "Finalist", title: "GEMASTIK 18, Smart City Finalist", issuer: "Ministry of Higher Education", year: "2025", detail: "Finalist announcement letter; UrbanPulse’s team is no. 2 on the list. Top 20 of 210.", w: 1400, h: 713, tw: 480, th: 679 },
   { id: "isopa-2024", group: "academic", badge: "Presenter", title: "Presenter, 1st ISoPA", issuer: "Universitas Negeri Surabaya", year: "2024", detail: "International Seminar on Physics and Its Application. Duck-feather keratin membranes for fuel cells.", w: 1400, h: 989, tw: 640, th: 452 },
   { id: "gyiif-2023", group: "award", badge: "Gold", title: "Gold Medal, 1st GYIIF, Environmental Science", issuer: "IYSA / IPB University", year: "2023", detail: "Flavonoids in native wild plants around SMAN 1 Bengkulu.", w: 1400, h: 991, tw: 640, th: 453 },
@@ -648,40 +627,44 @@ export const certificates: Certificate[] = [
 ];
 
 /**
- * Award moments. The ones with a photo (scripts/sync_real_media.py) take turns on the stage in Honors, in this order; the others
- * go in the strip below it. `focus` is the object-position that keeps every face in the frame, `certificate` a document in the vault.
+ * Award moments. The ones with a photo (scripts/sync_real_media.py) take turns on the stage in Honors, in this order, each
+ * with its `line`; the archive tells all of them in full. `focus` is the object-position that keeps every face in the frame, `certificate` a document in the vault.
  */
-export interface Moment { id: string; year: string; tab?: string; focus?: string; title: string; detail: string; alt: string; event?: string; badge?: string; story?: string; facts?: { k: string; v: string }[]; certificate?: string }
+export interface Moment { id: string; year: string; tab?: string; focus?: string; title: string; detail: string; alt: string; event?: string; badge?: string; line?: string; story?: string; facts?: { k: string; v: string }[]; certificate?: string }
 export const moments: Moment[] = [
   {
     id: "pimnas-37", tab: "PIMNAS 37", focus: "50% 16%", year: "October 2024", title: "Silver at PIMNAS 37", event: "PIMNAS", badge: "Silver medal", certificate: "pimnas-2024",
     detail: "Universitas Airlangga, Surabaya. PKM-RE presentation, five-member team.",
+    line: "Five of us turned keratin into a fuel-cell membrane and took silver.",
     alt: "The team on the PIMNAS 37 stage in navy ITS jackets, holding the ITS flag and the second-place prize board",
     story: "I led a five-member team that turned keratin into a proton-exchange membrane for fuel cells. At Indonesia’s national student science week, our presentation took silver.",
-    facts: [{ k: "Field", v: "525+ teams, 118 universities" }, { k: "Category", v: "PKM-RE, presentation" }, { k: "Host", v: "Universitas Airlangga, Surabaya" }],
+    facts: [{ k: "Field", v: "525+ teams, 118 universities" }, { k: "Host", v: "Universitas Airlangga" }],
   },
   {
     id: "gyiif-2026", tab: "4th GYIIF ’26", focus: "50% 42%", year: "January 2026", title: "Gold at the 4th GYIIF", event: "GYIIF", badge: "Gold medal", certificate: "gyiif-2026",
     detail: "Physics category, Bogor and online. 364 teams from 9 countries.",
+    line: "Six of us asked how to slice galaxy distances for weak-lensing maps.",
     alt: "Six team members outside the Fisika Madya laboratory at ITS with their certificates, one of them holding up the gold medal",
     story: "I led a team of six through one question in cosmology: how wide to slice galaxy distances so a weak-lensing map keeps the most signal. It took gold in Physics.",
-    facts: [{ k: "Field", v: "364 teams, 9 countries" }, { k: "Category", v: "Physics" }, { k: "Photo", v: "Fisika Madya laboratory, ITS" }],
+    facts: [{ k: "Field", v: "364 teams, 9 countries" }, { k: "Category", v: "Physics" }],
   },
   {
     id: "gemastik-18", tab: "GEMASTIK 18", focus: "50% 45%", year: "2025", title: "GEMASTIK 18 finalist", event: "GEMASTIK", badge: "Finalist", certificate: "gemastik-2025",
     detail: "Smart City division with UrbanPulse. Top 20 of 210 teams.",
+    line: "UrbanPulse joins open CCTV with AI navigation across Surabaya’s 235 intersections.",
     alt: "Three UrbanPulse team members in navy ITS jackets and headsets behind their laptops, in front of a green screen",
-    story: "UrbanPulse joins open CCTV with AI navigation across Surabaya’s 235 intersections. I led the system and AI architecture, and we finished in the national top 20.",
-    facts: [{ k: "Field", v: "Top 20 of 210 teams" }, { k: "Division", v: "Smart City" }, { k: "Project", v: "UrbanPulse, team of four" }],
+    story: "UrbanPulse joins open CCTV with AI navigation across Surabaya’s 235 intersections. I led the system and AI architecture in a team of four, and we finished in the national top 20.",
+    facts: [{ k: "Field", v: "Top 20 of 210 teams" }, { k: "Division", v: "Smart City" }],
   },
   { id: "csirt", tab: "4× CSIRT accepted", year: "2026", title: "Accepted CSIRT disclosures", detail: "Four reports accepted by government CSIRTs.", alt: "Accepted CSIRT disclosures" },
   { id: "isopa-2024", tab: "1st ISoPA, presenter", year: "2024", title: "Presenting at the 1st ISoPA", event: "ISoPA", badge: "Presenter", detail: "Universitas Negeri Surabaya. Keratin membranes for fuel cells.", alt: "Presenting at the 1st ISoPA", certificate: "isopa-2024" },
   {
     id: "gyiif-2023", tab: "1st GYIIF ’23", focus: "50% 25%", year: "January 2023", title: "Gold and FATETA special award", event: "GYIIF", badge: "Gold medal", certificate: "gyiif-2023",
     detail: "1st GYIIF, IPB University, Bogor. Environmental Science.",
+    line: "My high-school team studied flavonoids in the wild plants around our school.",
     alt: "Seven people in blue embroidered blazers holding up gold medals at the 1st GYIIF",
     story: "In high school in Bengkulu, our team of five studied flavonoids in the wild plants around the school. The project took gold and a special award in food science from FATETA.",
-    facts: [{ k: "Category", v: "Environmental Science" }, { k: "Special", v: "Food Science & Technology, FATETA" }, { k: "Host", v: "IPB University, Bogor" }],
+    facts: [{ k: "Special", v: "FATETA award" }, { k: "Host", v: "IPB University" }],
   },
 ];
 
@@ -702,10 +685,10 @@ export const leadership: { period: string; title: string; detail: string }[] = [
 
 /** Photos of the same work, cut to 4:3 by scripts/sync_real_media.py. */
 export const leadershipPhotos: { id: string; title: string; note: string; alt: string }[] = [
-  { id: "asdos-class", title: "Physics Teaching Assistant", note: "7 undergraduate classes (~450+ students)", alt: "Eleven students and teaching assistants in front of a whiteboard full of mechanics equations" },
-  { id: "aslab-modern", title: "Modern Physics Lab Assistant", note: "Dept. of Physics, ITS", alt: "Seven people with reports and laptops in front of the Department of Physics sign at ITS" },
-  { id: "kkn-tematik", title: "KKN Tematik Coordinator", note: "Rp 27M ITS / Perpusnas literacy grant", alt: "Students in navy ITS jackets and two officials on stage at the closing of the literacy programme" },
-  { id: "bem-fsad", title: "Vice GM, MetaSense (BEM FSAD)", note: "Campus research & organizations", alt: "Twelve members of the MetaSense team in matching mint jackets" },
+  { id: "asdos-class", title: "Physics TA", note: "7 classes", alt: "Eleven students and teaching assistants in front of a whiteboard full of mechanics equations" },
+  { id: "aslab-modern", title: "Modern Physics Lab", note: "ITS", alt: "Seven people with reports and laptops in front of the Department of Physics sign at ITS" },
+  { id: "kkn-tematik", title: "KKN Tematik", note: "Rp 27M grant", alt: "Students in navy ITS jackets and two officials on stage at the closing of the literacy programme" },
+  { id: "bem-fsad", title: "BEM FSAD", note: "Vice GM", alt: "Twelve members of the MetaSense team in matching mint jackets" },
 ];
 
 /* ───────────────────────────── Social ───────────────────────────── */

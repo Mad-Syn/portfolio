@@ -55,7 +55,7 @@ export class WorkRail {
     };
     const face = plane(0), frame = plane(0.022), rim = plane(0.046);
     for (let i = 0; i < N; i++) {
-      const plate = new Group(), a = sheet(face, "#0a100e", 0), b = sheet(frame, "#171717", -0.004), c = sheet(rim, "#d4b475", -0.008), shade = softDisc(CARD.w * 1.16, 0.30, 0.62);
+      const plate = new Group(), a = sheet(face, "#0a100e", 0), b = sheet(frame, "#161614", -0.004), c = sheet(rim, "#d4b475", -0.008), shade = softDisc(CARD.w * 1.16, 0.30, 0.62);
       a.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", CRISP); };
       a.userData.i = i;
       shade.position.set(0, -CARD.h / 2 - 0.10, -0.02);

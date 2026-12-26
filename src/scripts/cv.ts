@@ -1,10 +1,10 @@
-import { closeSheets } from "./sheets";
+import { onlyOverlay } from "./sheets";
 import { $, $$ } from "./util";
 
 export function openCv() {
   const box = $<HTMLDialogElement>("#cv-modal");
   if (!box || box.open) return;
-  closeSheets();
+  onlyOverlay();
   box.showModal();
   $<HTMLInputElement>("input:checked", box)?.focus();
 }

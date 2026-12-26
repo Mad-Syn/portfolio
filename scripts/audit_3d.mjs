@@ -101,6 +101,17 @@ async function covered(page, sels, moments = 2) {
 }
 /** First and last row, and column, that the 3D layer paints solidly. The soft ground shadow stays below 200 and does not count. */
 const extent = async (page) => { await grabAlpha(page); return page.evaluate(() => { const a = window.__alpha, W = innerWidth, H = innerHeight; let x0 = W, x1 = -1, y0 = H, y1 = -1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 200) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, x1, y0, y1 }; }); };
+/** Clear pixels between some letters and everything the 3D layer paints, soft edges and lattice bonds included. */
+const clearance = async (page, sel) => { await grabAlpha(page); return page.evaluate((sel) => {
+  const rects = [...document.querySelectorAll(sel)].flatMap((el) => { const out = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { if (!walk.currentNode.data.trim()) continue; const g = document.createRange(); g.selectNodeContents(walk.currentNode); out.push(...g.getClientRects()); } return out; });
+  let near = 1e9; const a = window.__alpha, W = innerWidth;
+  for (let y = 0; y < innerHeight; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 60) for (const r of rects) { const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (d < near) near = d; }
+  return rects.length ? Math.round(near) : -1;
+}, sel); };
+/** Words a visitor can read in a section without opening anything. */
+const words = (page, sel) => page.evaluate((sel) => document.querySelector(sel).innerText.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length, sel);
+/** Share of a screenshot that is as good as pure white. */
+const glare = async (page) => { const b = (await page.screenshot()).toString("base64"); return page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) n += +(d[k] > 249 && d[k + 1] > 249 && d[k + 2] > 249); return +((n * 400) / d.length).toFixed(2); }, b); };
 const box = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }, sel);
 /** WCAG contrast of the header's ink against the worst twentieth of the pixels behind one of its groups. */
 async function barContrast(page, sel = ".bar-end") {
@@ -140,9 +151,9 @@ const fit = (w, h) => async (b) => {
   }
   check(`${at} work: exhibits clear the heading and the label row`, head >= 8 && foot >= 8, `${head} px above, ${foot} px below`);
   check(`${at} work: only exhibits on the rail, no figure`, tris > 0 && tris < 1000, `${tris} triangles`);
-  await go(page, ".prelude", 0, 1100);
-  { const c = await covered(page, ".prelude h2 > *, .prelude p", 3); check(`${at} prelude: figure and lattice ring cover no text`, c.n === 0, `${c.n} px of ${c.at}`); }
-  if (extra) await shot(page, `13-${w}-prelude`);
+  let clear = 1e9;
+  for (const p of [0, 0.5, 1]) { await go(page, ".prelude", p, 900); for (let i = 0; i < 2; i++) { const c = await clearance(page, ".prelude-words"); clear = Math.min(clear, c); await sleep(450); } if (extra && !p) await shot(page, `13-${w}-prelude`); }
+  check(`${at} prelude: >= 56 px between every letter and the figure with its halo`, clear >= 56 && clear < 1e8, `${clear} px`);
   for (const s of [".depth", "#work", ".portal", "#honors", "#services", ".prelude", "#lab", "#contact"]) { await go(page, s, 0.2, 350); await overflow(page, `${at} ${s}`); if (extra && s === "#contact") { await go(page, s, 1, 700); await shot(page, `13-${w}-footer`); } }
   await go(page, "#lab", 0, 900); if (extra) await shot(page, `13-${w}-lab`);
   { const r = await box(page, "[data-lab]"); check(`${at} lab: console fits one screen`, r.bottom <= h + 1, `${Math.round(r.bottom)} / ${h}`); }
@@ -167,16 +178,18 @@ const jobs = {
     }
     check("both canvases have pixels", (await paint(page, "[data-backdrop] canvas")) !== 0 && (await paint(page, "[data-foreground] canvas")) !== 0);
     // The heavy photos below the fold are decoded while the visitor still reads the hero.
-    await page.waitForFunction(() => document.querySelector("[data-predecode]").complete && [...document.querySelectorAll("[data-cert]:not([hidden]) img")].slice(0, 6).every((i) => i.complete && i.naturalWidth), null, { timeout: 6000 }).then(() => check("pre-decode: PIMNAS photo and six certificates are ready on the hero", true), () => check("pre-decode: PIMNAS photo and six certificates are ready on the hero", false));
+    await page.waitForFunction(() => document.querySelector("[data-predecode]").complete && [...document.querySelectorAll("#honors .cert-card img")].filter((i) => i.complete && i.naturalWidth).length === 4, null, { timeout: 6000 }).then(() => check("pre-decode: PIMNAS photo and four certificates are ready on the hero", true), () => check("pre-decode: PIMNAS photo and four certificates are ready on the hero", false));
     const s = await page.evaluate(() => window.__studio); console.log(`  hero: ${s.fps} fps, ratio ${s.ratio}, ${s.triangles} triangles`);
     await done("hero");
   },
   async studio(b) {
     const { page, done } = await open(b);
     await go(page, "#about", 0, 1900); await shot(page, "04-about-studio");
-    check("about: pure white studio, dark ink", await page.evaluate(() => { const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); c.fillStyle = getComputedStyle(document.querySelector("#about")).backgroundColor; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join() === "255,255,255"; }) && lum(await page.evaluate(() => getComputedStyle(document.querySelector("[data-bar]")).color)) < 0.2);
-    await go(page, ".about-bio", 0, 1700); await shot(page, "04b-about-bio");
-    await go(page, ".depth", 0.55); await shot(page, "05-depth-headline");
+    check("studio: --bg-studio is #eae8e2 and nothing glares", (await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg-studio").trim())) === "#eae8e2" && (await glare(page)) < 1, `${await glare(page)} % white`);
+    { const n = await words(page, "#about"); check("about: at most 75 words", n > 20 && n <= 75, `${n} words`); }
+    check("about: matte stone studio, dark ink", await page.evaluate(() => { const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); c.fillStyle = getComputedStyle(document.querySelector("#about")).backgroundColor; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join() === "234,232,226"; }) && lum(await page.evaluate(() => getComputedStyle(document.querySelector("[data-bar]")).color)) < 0.2);
+    await go(page, "#about", 1, 1700); await shot(page, "04b-about-end");
+    await go(page, ".depth", 0.55); await shot(page, "05-depth-headline"); check("depth: nothing glares", (await glare(page)) < 1, `${await glare(page)} % white`);
     await go(page, "#work", 0.5, 1700); await shot(page, "06-work-orbit");
     await go(page, "#work", 0.02, 1700); await shot(page, "06a-work-start");
     // Drag slides the rail, arrows step it, a click on the front plate opens its case.
@@ -231,21 +244,19 @@ const jobs = {
     await page.focus("[data-moment-tab]:nth-child(4)"); await page.keyboard.press("ArrowRight"); await sleep(900); check("moments: arrow keys wrap round to PIMNAS", (await stage()).photo === "pimnas-37.webp" && (await page.evaluate(() => document.activeElement.matches("[data-moment-tab]:first-child"))));
     const zoomed = async (sel) => { await page.click(sel); await sleep(700); const r = await page.evaluate(() => ({ n: document.querySelector("[data-lb-count]").textContent, wide: document.querySelector("[data-lb-view] img")?.naturalWidth ?? 0 })); await page.keyboard.press("Escape"); await sleep(300); return r; };
     { const z = await zoomed("[data-moment-shot].is-on"); check("moments: the photo opens in the lightbox with the other three", z.n === "1 / 4" && z.wide >= 1280, JSON.stringify(z)); }
-    { const t = await page.evaluate(() => document.querySelector(".timeline").textContent); check("moments: ISoPA and the CSIRT reports stay in the strip", /1st ISoPA/.test(t) && /4× CSIRT/.test(t), t); }
-    await go(page, "#vault", 0, 1700); await shot(page, "08c-vault");
-    const shown = () => page.$$eval("[data-cert]:not([hidden])", (e) => e.length);
-    check("vault: six by default", (await shown()) === 6);
-    await page.click("[data-vault-more]"); await sleep(900); check("vault: thirteen on demand", (await shown()) === 13);
-    for (const [k, n] of [[2, 2], [3, 8], [4, 3]]) { await page.click(`[data-vault-filter]:nth-child(${k})`); await sleep(600); check(`vault: filter ${k} shows ${n}`, (await shown()) === n, await shown()); }
-    await page.click("[data-vault-filter]:nth-child(1)"); await sleep(700);
-    await page.click("[data-cert]:not([hidden]) button"); await sleep(900); await shot(page, "08f-lightbox");
+    check("honors: no skill strip, timeline or ledger left on the page", await page.evaluate(() => !document.querySelector(".tools, .tools-row, .timeline, .ledger, #vault")));
+    { const n = await words(page, "#honors"); check("honors: at most 180 words", n > 40 && n <= 180, `${n} words`); }
+    await go(page, ".flagship", 0, 200); await page.evaluate(() => scrollBy({ top: -110, behavior: "instant" })); await sleep(1500); await shot(page, "08c-vault");
+    check("flagship: the four strongest certificates", (await page.$$eval("#honors .cert-card", (l) => l.map((e) => e.dataset.src))).length === 4);
+    await page.click("#honors .cert-card"); await sleep(900); await shot(page, "08f-lightbox");
     check("lightbox opens", await page.$("#lightbox[open]")); await page.keyboard.press("Escape"); await sleep(300);
     await go(page, ".proof", 0, 200); await page.evaluate(() => scrollBy({ top: -80, behavior: "instant" })); await sleep(1500); await shot(page, "08d-ledger");
     { const p = await page.$$eval("[data-proof] li img", (l) => l.map((i) => [i.naturalWidth, Math.round((i.clientWidth / i.clientHeight) * 100) / 100, i.alt.length > 20])); check("leadership: four 4:3 photos with descriptions", p.length === 4 && p.every(([w, r, a]) => w >= 640 && Math.abs(r - 1.33) < 0.02 && a), JSON.stringify(p));
       const z = await zoomed("[data-proof] li:nth-child(3) button"); check("leadership: photos open in the lightbox", z.n === "3 / 4" && z.wide >= 900, JSON.stringify(z)); }
-    check("CSIRT stays unlinked", await page.evaluate(() => !document.body.innerHTML.includes("PLACEHOLDER") && ![...document.querySelectorAll(".ledger a, .milestones a")].some((a) => /CSIRT/.test(a.textContent))));
+    check("CSIRT stays unlinked", await page.evaluate(() => !document.body.innerHTML.includes("PLACEHOLDER") && ![...document.querySelectorAll("#archive a, #honors a, #about a")].some((a) => /CSIRT/.test(a.textContent))));
     await go(page, "#services", 0, 1500); await shot(page, "08e-services");
     const s = await page.evaluate(() => ({ text: document.querySelector("#services").textContent, links: [...new Set([...document.querySelectorAll('a[href*="contra.com"]')].map((a) => a.href))].length, git: !!document.querySelector('a[href="https://github.com/Mad-Syn"]') }));
+    check("services: three typographic cards, no pictures", await page.evaluate(() => document.querySelectorAll(".services-grid a").length === 3 && !document.querySelector("#services img, #services video")));
     check("services: prices and days", ["$150", "$250", "$300", "3 days", "4 days", "5 days"].every((t) => s.text.toLowerCase().includes(t)));
     check("links: four Contra addresses and the GitHub profile", s.links === 4 && s.git, JSON.stringify([s.links, s.git]));
     await done("honors");
@@ -255,7 +266,7 @@ const jobs = {
     await go(page, ".prelude", 0, 300); await page.evaluate(() => scrollBy({ top: -330, behavior: "instant" })); await sleep(1500); await shot(page, "09a-prelude-veil");
     await go(page, ".prelude", 0, 1500); await shot(page, "09b-craft-studio");
     await go(page, "#lab", 0, 300); await page.evaluate(() => scrollBy({ top: -430, behavior: "instant" })); await sleep(1500); await shot(page, "09-prelude-and-lab");
-    await go(page, "#lab", 0, 1500); await shot(page, "09c-lab-quantum");
+    await go(page, "#lab", 0, 1500); await shot(page, "09c-lab-quantum"); check("lab: nothing glares", (await glare(page)) < 1, `${await glare(page)} % white`);
     const g = () => page.textContent("[data-q-g]"), start = await g(), energy = (v) => page.evaluate((v) => { const r = document.querySelector("[data-q-energy]"); r.value = v; r.dispatchEvent(new Event("input", { bubbles: true })); }, v);
     check("quantum: benchmark is 68.057", start.includes("68.057"), start);
     await energy("0.4"); check("quantum: slider changes G", (await g()) !== start, await g());
@@ -283,6 +294,35 @@ const jobs = {
     await page.click(".mono-act [data-copy]"); await sleep(400);
     check("footer: email copies", (await page.evaluate(() => navigator.clipboard.readText())).includes("@gmail.com"));
     await done("lab");
+  },
+  /** Everything V6 took off the page has to be here: the story, all thirteen certificates, the record, every role. */
+  async archive(b) {
+    const { page, done } = await open(b), shown = () => page.$$eval("#archive [data-cert]:not([hidden])", (e) => e.filter((x) => x.getBoundingClientRect().height > 40).length), isOpen = () => page.evaluate(() => document.querySelector("#archive").open);
+    const near = async (sel) => { await go(page, sel, 0, 100); await page.evaluate(() => scrollBy({ top: -500, behavior: "instant" })); await sleep(1200); }, part = () => page.evaluate(() => { const top = document.querySelector("[data-archive-scroll]").getBoundingClientRect().top; return [...document.querySelectorAll("[data-archive-part]")].filter((p) => p.getBoundingClientRect().top - top < 160).at(-1)?.dataset.archivePart; });
+    await near("#about [data-archive-open=story]"); const y0 = await page.evaluate(() => scrollY); await press(page, "#about [data-archive-open=story]"); await sleep(900); await shot(page, "20a-archive-story");
+    check("archive: About opens it at bio and education", (await isOpen()) && (await part()) === "story", await part());
+    { const t = await page.evaluate(() => document.querySelector("#archive").textContent); const miss = ["Institut Teknologi Sepuluh Nopember", "3.48 / 4.00", "126", "Key coursework", "PIMNAS", "ISoPA", "CSIRT", "99 TAs", "158 classes", "~450+"].filter((w) => !t.includes(w)); check("archive: education, awards and leadership figures are all there", miss.length === 0, miss.join(", ")); }
+    check("archive: five leadership roles", (await page.$$("#archive [data-roles] li")).length === 5);
+    await page.mouse.move(720, 500); await page.mouse.wheel(0, 500); await sleep(500); check("archive: the wheel scrolls it and not the page behind", (await page.evaluate(() => document.querySelector("[data-archive-scroll]").scrollTop)) > 200 && (await page.evaluate(() => scrollY)) === y0);
+    for (const p of ["record", "roles", "vault"]) { await page.click(`[data-archive-go=${p}]`); await sleep(1100); await shot(page, `20-archive-${p}`); }
+    await page.keyboard.press("Escape"); await sleep(400); check("archive: Escape closes it and hands the focus back", !(await isOpen()) && (await page.evaluate(() => document.activeElement?.dataset.archiveOpen)) === "story", await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 60)));
+    // From here on by keyboard only.
+    await near("#honors [data-archive-open=vault]"); await page.focus("#honors [data-archive-open=vault]"); await page.keyboard.press("Enter"); await sleep(1200); await shot(page, "20b-archive-vault");
+    check("archive: Honors opens it at the certificates, all 13", (await isOpen()) && (await part()) === "vault" && (await shown()) === 13, `${await part()}, ${await shown()}`);
+    check("archive: filters name their counts", (await page.$$eval("[data-vault-filter]", (l) => l.map((e) => e.textContent.replace(/\D+/g, "")).join())) === "13,2,8,3", await page.$$eval("[data-vault-filter]", (l) => l.map((e) => e.textContent).join()));
+    for (const [k, n] of [[2, 2], [3, 8], [4, 3], [1, 13]]) { await page.focus(`[data-vault-filter]:nth-child(${k})`); await page.keyboard.press("Space"); await sleep(900); check(`archive: filter ${k} shows ${n}`, (await shown()) === n && (await page.getAttribute(`[data-vault-filter]:nth-child(${k})`, "aria-pressed")) === "true", await shown()); if (k === 4) await shot(page, "20c-archive-academic"); }
+    // Forty stops forwards and backwards: focus may visit the browser itself (body), never the page behind. A link back there refuses focus outright.
+    const stops = new Set(); for (let i = 0; i < 40; i++) { await page.keyboard.press(i < 30 ? "Tab" : "Shift+Tab"); stops.add(await page.evaluate(() => { const e = document.activeElement; return e === document.body ? "body" : document.querySelector("#archive").contains(e) ? "archive" : `outside: ${e.outerHTML.slice(0, 50)}`; })); }
+    const refused = await page.evaluate(() => { const at = document.activeElement, link = document.querySelector("#about a"); link.focus(); const ok = document.activeElement !== link; at.focus?.(); return ok; });
+    check("archive: Tab never leaves it and the page behind takes no focus", stops.has("archive") && [...stops].every((s) => s === "archive" || s === "body") && refused, [...stops].join(" | "));
+    await page.focus("#archive [data-cert] button"); await page.keyboard.press("Enter"); await sleep(900); await shot(page, "20d-archive-lightbox");
+    { const z = await page.evaluate(() => ({ both: document.querySelector("#archive").open && document.querySelector("#lightbox").open, n: document.querySelector("[data-lb-count]").textContent })); await page.keyboard.press("Escape"); await sleep(400); const after = [await isOpen(), !!(await page.$("#lightbox[open]"))]; check("archive: a certificate opens on top, Escape peels one layer", z.both && z.n === "1 / 13" && after[0] && !after[1], JSON.stringify([z, after])); }
+    await page.click("[data-archive-close]"); await sleep(400); check("archive: the button closes it", !(await isOpen()));
+    await page.click("[data-menu-toggle]"); await sleep(600); await page.click("[data-menu] [data-archive-open]"); await sleep(700); check("archive: the menu opens it and steps aside", (await isOpen()) && (await page.evaluate(() => document.querySelector("[data-menu]").hidden)));
+    await page.keyboard.press("Control+k"); await sleep(500); check("archive: the palette replaces it", !(await isOpen()) && !!(await page.$("#palette[open]"))); await page.keyboard.type("certificates"); await sleep(250); await page.keyboard.press("Enter"); await sleep(900);
+    check("archive: and the palette opens it at the certificates", (await isOpen()) && (await part()) === "vault", await part()); await page.keyboard.press("Escape"); await sleep(300);
+    await done("archive");
+    const deep = await open(b, { path: "#archive" }); await sleep(900); check("archive: #archive in the address opens it", !!(await deep.page.$("#archive[open]"))); await deep.done("archive link");
   },
   async chrome(b) {
     const { page, done } = await open(b, { path: "#work" }); await sleep(1500);
@@ -315,7 +355,7 @@ const jobs = {
     const guard = () => page.evaluate(() => document.elementFromPoint(700, 500).hasAttribute("data-shield"));
     await page.mouse.move(700, 500); await sleep(400); const racing = await page.evaluate(() => new Promise((ok) => { let n = 0, up = 0; const f = () => { scrollBy({ top: 40, behavior: "instant" }); up += +(document.querySelector("[data-shield]").style.pointerEvents === "auto"); ++n < 30 ? requestAnimationFrame(f) : ok(up); }; requestAnimationFrame(f); }));
     await sleep(120); check("shield: up while the page races, down at rest", racing > 10 && !(await guard()), `${racing} of 30 frames`);
-    const ratios = {}; for (const [s, p] of [["#about", 0], [".about-bio", 0], [".depth", 0.5], ["#work", 0.02], ["#honors", 0], [".moment", 0.3], ["#vault", 0], ["#services", 0], [".prelude", 0], ["#lab", 0], ["#contact", 1]]) { await go(page, s, p, 600); ratios[s] = Math.min(await barContrast(page, ".bar-end"), await barContrast(page, ".bar-links")); }
+    const ratios = {}; for (const [s, p] of [["#about", 0], ["#about", 1], [".depth", 0.5], ["#work", 0.02], ["#honors", 0], [".moment", 0.3], [".flagship", 0], ["#services", 0], [".prelude", 0], ["#lab", 0], ["#contact", 1]]) { await go(page, s, p, 600); ratios[`${s} ${p}`] = Math.min(await barContrast(page, ".bar-end"), await barContrast(page, ".bar-links")); }
     check("header: contrast >= 7:1 in every chapter", Object.values(ratios).every((v) => v >= 7), JSON.stringify(ratios));
     await done("chrome");
   },
@@ -349,7 +389,7 @@ const jobs = {
     const mix = (place) => page.evaluate((p) => { const s = window.__studio.stances[p]; return { live: s.live, mix: [...s.mix].map((v) => +v.toFixed(2)) }; }, place), greets = () => page.evaluate(() => window.__studio.greets);
     /** Solid 3D pixels inside a slot, as a share of it. */
     const inked = async (sel) => { await grabAlpha(page); return page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); let n = 0, all = 0; for (let y = Math.max(0, r.top | 0); y < Math.min(innerHeight, r.bottom); y += 2) for (let x = Math.max(0, r.left | 0); x < Math.min(innerWidth, r.right); x += 2) { all++; if (window.__alpha[y * innerWidth + x] > 200) n++; } return +(n / Math.max(1, all)).toFixed(3); }, sel); };
-    const names = ["SeatTyping", "StandWave", "ZeroGFloat", "ConductRing"], places = [["hero", "#top", 0], ["about", ".about-bio", -110], ["depth", ".depth", 170], ["prelude", ".prelude", 60]];
+    const names = ["SeatTyping", "StandWave", "ZeroGFloat", "ConductRing"], places = [["hero", "#top", 0], ["about", "#about", 0], ["depth", ".depth", 170], ["prelude", ".prelude", 60]];
     check("about: he has not greeted anybody yet", (await greets()) === 0);
     for (const [k, [place, sel, by]] of places.entries()) {
       const seen = await greets();
@@ -365,17 +405,16 @@ const jobs = {
       check(`figure: a click in ${place} makes him wave`, (await greets()) === before + 1 && moved > 700, `${moved} px of his outline changed`);
       await shot(page, `18-${place}-wave`); await sleep(1300);
     }
-    await go(page, ".about-bio", 0, 200);
+    await go(page, "#about", 0, 200);
     const badge = await page.evaluate(() => { const i = document.querySelector("[data-about-badge] img"), r = i.getBoundingClientRect(); return { src: i.src.split("/").pop(), wide: i.naturalWidth, w: r.width, h: r.height, round: getComputedStyle(i).borderRadius, big: [...document.querySelectorAll("#about img")].filter((e) => e.getBoundingClientRect().width > 80).length, text: document.querySelector("[data-about-badge] p").textContent }; });
-    check("about: round portrait badge, 80 px at most, and no large photo", badge.src === "avatar-badge.webp" && badge.wide === 512 && badge.w === badge.h && badge.w <= 80 && badge.round === "50%" && badge.big === 0 && /GPA 3\.48/.test(badge.text), JSON.stringify(badge));
-    const stage = await box(page, ".about-stage"), story = await box(page, ".about-story"); check("about: the stage has the two left columns to itself", stage.right <= story.left + 1 && stage.right - stage.left > 480, `${Math.round(stage.right - stage.left)} px wide`);
+    check("about: round portrait badge, 80 px at most, and no large photo", badge.src === "avatar-badge.webp" && badge.wide === 512 && badge.w === badge.h && badge.w <= 80 && badge.round === "50%" && badge.big === 0 && /Available 2027/.test(badge.text), JSON.stringify(badge));
+    const stage = await box(page, ".about-stage"), story = await box(page, ".about-right"); check("about: the stage has the left side to itself", stage.right <= story.left + 1 && stage.right - stage.left > 480, `${Math.round(stage.right - stage.left)} px wide`);
     await page.focus('[data-slot="about"]'); const n = await greets(); await page.keyboard.press("Enter"); await sleep(150); check("about: Enter on the stage says hi as well", (await greets()) === n + 1);
     await done("figure");
   },
   /** Everything that moves with the page or the pointer. */
   async kinetic(b) {
     const { page, done } = await open(b), css = (sel, prop) => page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s))[p], [sel, prop]);
-    const scroll = (by, frames = 24) => page.evaluate(([by, n]) => new Promise((ok) => { const f = () => { scrollBy({ top: by, behavior: "instant" }); --n > 0 ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); }), [by, frames]);
     check("hero: every word has risen", await page.evaluate(() => document.querySelector(".hero").classList.contains("is-lit") && document.querySelectorAll(".hero h1 .rise-word").length >= 5));
     const ink = () => page.evaluate(() => [...document.querySelectorAll(".scrub-word")].map((w) => +getComputedStyle(w).opacity));
     await page.evaluate(() => scrollTo({ top: document.querySelector(".about-statement").getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: "instant" })); await sleep(300); const half = await ink();
@@ -386,9 +425,6 @@ const jobs = {
     check("depth: the three lines cross each other", Math.abs(d0[0] + 2.5) < 0.1 && Math.abs(d1[0] - 3.5) < 0.1 && Math.abs(d0[1] - 3.5) < 0.1 && Math.abs(d1[1] + 4) < 0.1 && Math.abs(d0[2] + 2) < 0.1 && Math.abs(d1[2] - 2.5) < 0.1, JSON.stringify([d0, d1].map((l) => l.map((v) => +v.toFixed(2)))));
     await go(page, "#work", 0.02, 1500); const line = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("[data-rail-progress]")).transform).a), first = await line();
     await page.click("[data-rail-prev]"); await sleep(1400); const last = await line(); check("work: the progress line runs from 1/9 to 9/9", Math.abs(first - 1 / 9) < 0.03 && last > 0.97, `${first.toFixed(3)}, ${last.toFixed(3)}`);
-    await go(page, "#honors", 0, 700); const at = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".tools-row")).transform).e), drift = async (ms) => { const a = await at(); await sleep(ms); return (await at()) - a; };
-    const calm = await drift(400); await scroll(9, 14); const a = await at(); await scroll(-12, 30); const c = await at(); await scroll(-10, 10); const back = (await at()) - c;
-    check("honors: the marquee runs by itself and turns round on the way up", calm < -4 && back > 4, `${calm.toFixed(1)} px at rest, ${back.toFixed(1)} px while scrolling up (${a.toFixed(0)} to ${c.toFixed(0)})`);
     for (const [name, sel, lead] of [["the PIMNAS photo", ".moment figure", -160], ["a certificate", ".cert-card", -200], ["a service card", ".services-grid a", -160]]) {
       await go(page, sel, 0, 200); await page.evaluate((y) => scrollBy({ top: y, behavior: "instant" }), lead); await sleep(1300);
       const r = await box(page, sel); await page.mouse.move(r.left + 30, r.top + 30, { steps: 4 }); await page.mouse.move(r.left + 24, r.top + 24, { steps: 2 }); await sleep(700);
@@ -420,14 +456,21 @@ const jobs = {
     { const c = await covered(page, ".hero h1 > *, .hero-copy p, .hero-foot button"); check("mobile hero: figure covers no text", c.n === 0, `${c.n} px of ${c.at}`); }
     { const r = await box(page, ".hero-status"); check("mobile hero: fits one screen, status line included", r.bottom <= 844, Math.round(r.bottom)); }
     let i = 0;
-    for (const s of ["#about", ".about-bio", ".depth", "#work", "[data-index-toggle]", ".portal", "#honors", ".moment", "#vault", "#services", ".prelude", "#lab", "#contact"]) { if (!(await page.$(s))) { check(`mobile: ${s} exists`, false); continue; } await go(page, s, 0, 650); await shot(page, `12-m${String(++i).padStart(2, "0")}`); await overflow(page, `390 ${s}`); }
-    for (const [s, words] of [[".depth", ".depth h2 span, .depth-bridge"], [".prelude", ".prelude h2 > *, .prelude p"]]) { await go(page, s, 0, 900); const c = await covered(page, words); check(`mobile ${s}: figure covers no text`, c.n === 0, `${c.n} px of ${c.at}`); }
-    check("mobile: the 3D stage in About is gone and leaves no gap", await page.evaluate(() => { const top = (s) => document.querySelector(s).getBoundingClientRect(); return top(".about-stage").height === 0 && top(".about-story").top - top(".about-top").bottom < 100; }));
+    for (const s of ["#about", ".about-bio", ".depth", "#work", "[data-index-toggle]", ".portal", "#honors", ".moment", ".flagship", "#services", ".prelude", "#lab", "#contact"]) { if (!(await page.$(s))) { check(`mobile: ${s} exists`, false); continue; } await go(page, s, 0, 650); await shot(page, `12-m${String(++i).padStart(2, "0")}`); await overflow(page, `390 ${s}`); }
+    for (const [s, words] of [[".depth", ".depth h2 span, .depth-bridge"], [".prelude", ".prelude-words h2, .prelude-words p"]]) { await go(page, s, 0, 900); const c = await covered(page, words); check(`mobile ${s}: figure covers no text`, c.n === 0, `${c.n} px of ${c.at}`); }
+    check("mobile: the 3D stage in About is gone and leaves no gap", await page.evaluate(() => { const top = (s) => document.querySelector(s).getBoundingClientRect(); return top(".about-stage").height === 0 && top(".about-statement").top - top("#about").top < 160; }));
     check("mobile: skips the laptop model", await page.evaluate(() => !performance.getEntriesByType("resource").some((e) => e.name.includes("laptop-portal"))));
     check("mobile: snap carousel replaces the rail", await page.evaluate(() => getComputedStyle(document.querySelector("[data-snap]")).display === "flex"));
     const small = await page.evaluate(() => [...document.querySelectorAll("button, a")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility === "visible" && r.height < 24; }).map((e) => (e.textContent || e.ariaLabel).trim().slice(0, 30)));
     check("mobile: tap targets are at least 24 px", small.length === 0, small.slice(0, 6).join(", "));
-    await page.click("[data-menu-toggle]"); await sleep(700); await shot(page, "12-m14-drawer"); await overflow(page, "390 drawer");
+    await page.click("[data-menu-toggle]"); await sleep(700); await shot(page, "12-m14-drawer"); await overflow(page, "390 drawer"); await page.keyboard.press("Escape"); await sleep(400);
+    for (const [k, part] of ["story", "vault", "record", "roles"].entries()) {
+      if (!k) { await go(page, ".about-act", 0, 100); await page.evaluate(() => scrollBy({ top: -300, behavior: "instant" })); await sleep(500); await page.tap("#about [data-archive-open=story]"); } else await page.tap(`[data-archive-go=${part}]`);
+      await sleep(1100); await shot(page, `12-m${15 + k}-archive-${part}`);
+      const v = await page.evaluate((part) => { const s = document.querySelector("[data-archive-scroll]"), p = document.querySelector(`[data-archive-part=${part}]`).getBoundingClientRect(), b = document.querySelector(`[data-archive-go=${part}]`).getBoundingClientRect(); return { open: document.querySelector("#archive").open, wide: s.scrollWidth - s.clientWidth, at: Math.round(p.top - s.getBoundingClientRect().top), seen: b.left >= 0 && b.right <= innerWidth }; }, part);
+      check(`mobile archive: ${part} is in view, fits the width, its entry too`, v.open && v.wide <= 0 && v.at < 300 && v.seen, JSON.stringify(v));
+    }
+    await page.tap("[data-archive-close]"); await sleep(300); check("mobile archive: the button closes it", !(await page.$("#archive[open]")));
     await done("mobile");
   },
   async calm(b) {
@@ -436,7 +479,7 @@ const jobs = {
     check("reduced motion: flat layout", await calm.page.evaluate(() => document.documentElement.classList.contains("is-flat")));
     const frozen = await calm.page.evaluate(async () => { const c = () => new Promise((r) => requestAnimationFrame(() => { const t = document.createElement("canvas"); t.width = 48; t.height = 30; const g = t.getContext("2d"); g.drawImage(document.querySelector("[data-backdrop] canvas"), 0, 0, 48, 30); r(g.getImageData(0, 0, 48, 30).data.join()); })); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); const a = await c(); await new Promise((r) => setTimeout(r, 500)); return a === await c(); });
     check("reduced motion: backdrop stands still", frozen);
-    check("reduced motion: the statement is fully inked, the marquee rests", await calm.page.evaluate(() => [...document.querySelectorAll(".scrub-word")].every((w) => getComputedStyle(w).opacity === "1") && !document.querySelector(".tools-row").style.transform));
+    check("reduced motion: the statement is fully inked", await calm.page.evaluate(() => [...document.querySelectorAll(".scrub-word")].every((w) => getComputedStyle(w).opacity === "1")));
     await go(calm.page, ".depth", 0, 500); await shot(calm.page, "14-reduced-depth"); await calm.done("reduced");
     const none = await b.newContext({ viewport: { width: 1440, height: 900 } }), q = await none.newPage(), errs = [];
     q.on("pageerror", (e) => errs.push(e.message));

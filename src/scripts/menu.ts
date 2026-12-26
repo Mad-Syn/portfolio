@@ -1,4 +1,4 @@
-import { closeSheets } from "./sheets";
+import { onlyOverlay } from "./sheets";
 import { tick } from "./SoundEngine";
 import { $, $$ } from "./util";
 
@@ -10,7 +10,7 @@ export function initMenu() {
   const menu = $("[data-menu]")!, toggle = $<HTMLButtonElement>("[data-menu-toggle]")!, close = $<HTMLButtonElement>("[data-menu-close]")!;
   const set = (open: boolean, back = true) => {
     if (open === !menu.hidden) return;
-    if (open) closeSheets();
+    if (open) onlyOverlay();
     menu.hidden = !open;
     $("[data-drawer-scrim]")?.classList.toggle("is-on", open);
     toggle.setAttribute("aria-expanded", String(open));
