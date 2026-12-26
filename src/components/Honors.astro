@@ -68,12 +68,13 @@ const zoom = (id?: string) => { const c = certificates.find((c) => c.id === id);
 
 <style is:global>
   .honors { position: relative; color: var(--ink); }
-  .honors-lines { position: relative; padding-top: clamp(7rem, 20vh, 12rem); }
-  .honors-title { margin: 0; padding-inline: calc(var(--cell) * 0.7); font-size: 11.4vw; font-weight: 600; letter-spacing: -0.055em; word-spacing: 0.07em; line-height: 1; white-space: nowrap; } .honors-title em { letter-spacing: inherit; }
-  .moment { display: grid; grid-template-columns: 3fr 2fr; gap: 0 calc(var(--cell) * 2); margin-top: calc(clamp(4rem, 12vh, 8rem) - 0.8rem); padding-block: 0.8rem; align-items: stretch; }
+  /* The heading, the photo, all four tabs, the story and its certificate stand in the first window together. */
+  .honors-lines { position: relative; padding-top: clamp(5rem, 10.5svh, 7.2rem); }
+  .honors-title { margin: 0; padding-inline: calc(var(--cell) * 0.7); font-size: min(11vw, clamp(3rem, 6.4vw, 7.2rem)); font-weight: 600; letter-spacing: -0.048em; word-spacing: 0.07em; line-height: 1; white-space: nowrap; } .honors-title em { letter-spacing: inherit; }
+  .moment { display: grid; grid-template-columns: 3fr 2fr; gap: 0 calc(var(--cell) * 2); margin-top: clamp(1.8rem, 4.2svh, 3.2rem); padding-block: 0.8rem; align-items: stretch; }
   /* What changes inside one of these blocks stays inside it. */
   .moment, .flagship, .proof { contain: layout paint; }
-  .moment figure { position: relative; margin: 0; aspect-ratio: 16 / 10.4; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: var(--r-lg); box-shadow: var(--shadow-dark); }
+  .moment figure { position: relative; margin: 0; aspect-ratio: 16 / 9.6; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: var(--r-lg); box-shadow: var(--shadow-dark); }
   .moment img { width: 100%; height: 100%; object-fit: cover; }
   /* Photos and stories share one cell each, so a change of award never moves the page. Only opacity and transform run. */
   .moment-shot { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; background: none; border: 0; cursor: zoom-in; }
@@ -110,6 +111,6 @@ const zoom = (id?: string) => { const c = certificates.find((c) => c.id === id);
     :is(.proof, .flagship) ul { gap: 1.4rem 0.8rem; } .proof li p { font-size: 0.8rem; letter-spacing: -0.015em; white-space: nowrap; } .flagship .cert-title { font-size: 1rem; } .flagship .cert-row { font-size: 0.66rem; } .flagship .btn-line { width: 100%; padding-inline: 0.8rem; font-size: 0.95rem; }
   }
   /* Without scripts the tabs have nothing to do: every photo and every story is simply there. */
-  .no-js .moment-tabs { display: none; } .no-js .moment figure { aspect-ratio: auto; } .no-js .moment-shot { position: relative; aspect-ratio: 16 / 10.4; } .no-js .moment-panel { grid-area: auto; margin-bottom: 2.5rem; }
+  .no-js .moment-tabs { display: none; } .no-js .moment figure { aspect-ratio: auto; } .no-js .moment-shot { position: relative; aspect-ratio: 16 / 9.6; } .no-js .moment-panel { grid-area: auto; margin-bottom: 2.5rem; }
   .no-js :is(.moment-shot, .moment-panel) { opacity: 1; visibility: visible; transform: none; }
 </style>

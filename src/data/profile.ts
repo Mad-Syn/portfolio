@@ -39,16 +39,16 @@ export const profile = {
   /** Hero copy */
   availability: { lead: "Available for 2027 engineering & security roles", places: "Surabaya / Tokyo / Remote" },
   credentials: ["ITS Physics", "GPA 3.48", "Ex-BRIN Intern", "4× CSIRT Accepted"],
-  /** `**…**` is emphasis: the gold accent. This one sentence is all of About, the story behind it is in the archive. */
+  /** `**…**` is emphasis: the gold accent, for the three fields and nothing else. This one sentence is all of About, the story behind it is in the archive. */
   statement:
-    "I’m **Muhammad** — modeling **quantum devices**, hunting **real-world vulnerabilities**, and crafting **fast Linux & AI systems**.",
+    "I’m Muhammad — modeling **quantum devices**, hunting **real-world vulnerabilities**, and crafting **Linux & AI systems**.",
   /** Opens the archive. */
   manifesto:
     "I study how electrons move through atomic junctions on Linux clusters, and bring that same **first-principles rigor** to hunting real-world vulnerabilities, leading **99 teaching assistants** across 158 classes, and crafting software that feels **effortlessly alive**.",
   /** One card per field: a number that counts up when it scrolls into view, the field, and what stands behind it. */
   milestones: [
     { value: "12", domain: "Quantum & HPC", label: "MoS₂ devices · DFT / Kwant" },
-    { value: "4×", domain: "Cybersecurity", label: "Gov CSIRT accepted · TryHackMe Top 15%" },
+    { value: "4×", domain: "Cybersecurity", label: "Gov CSIRT · TryHackMe Top 15%" },
     { value: "99 TAs", domain: "Teaching & Lead", label: "158 classes · ~450+ students" },
   ],
   seo: {

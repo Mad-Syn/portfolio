@@ -35,15 +35,15 @@ const lines = { day: "It’s my second coffee.", sunset: "One last build before 
   /* Dusk and night deepen behind the headline and the line below it, so light ink never has to stand on the brightest part of the sky. */
   .hero::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: 58%; pointer-events: none; background: radial-gradient(46% 50% at 50% 49%, var(--dusk), color-mix(in srgb, var(--dusk) 92%, transparent) 36%, color-mix(in srgb, var(--dusk) 52%, transparent) 64%, color-mix(in srgb, var(--dusk) 15%, transparent) 86%, transparent); transition: --dusk 0.9s ease; }
   [data-sky="sunset"] { --dusk: rgba(56, 16, 38, 0.69); } [data-sky="night"] { --dusk: rgba(5, 14, 11, 0.62); }
-  .hero-copy { padding-top: clamp(5.6rem, 12.4svh, 8.4rem); text-align: center; }
-  /* Where the figure sits: from just under the headline to just above the window's edge. */
-  .hero-slot { flex: 1; min-height: 0; width: min(34rem, 100%); margin: clamp(0.9rem, 2.6svh, 1.8rem) auto clamp(1.4rem, 4.6svh, 2.8rem); }
+  .hero-copy { padding-top: clamp(4.8rem, 10.2svh, 7.2rem); text-align: center; }
+  /* Where the figure sits: open sky between the subtitle and his hair, then down to just above the window's edge. */
+  .hero-slot { flex: 1; min-height: 0; width: min(34rem, 100%); margin: clamp(1.75rem, 4svh, 2.75rem) auto clamp(1.4rem, 4.4svh, 2.6rem); }
   .hero h1 { font-size: min(var(--fs-hero), 11.4svh); text-wrap: initial; }
   /* Two tones of one ink by day, sunlight and lamplight later. */
   .hero h1 em { display: block; letter-spacing: inherit; color: var(--sky-accent, #3a3d3b); transition: color 0.6s ease; }
   [data-sky="sunset"] { --sky-accent: #f3d79b; } [data-sky="night"] { --sky-accent: var(--accent-gold); }
   /* Who he is and where, in one quiet line. It comes in once the headline stands. */
-  .hero-sub { margin: clamp(0.75rem, 1.8svh, 1.25rem) auto 0; font-size: clamp(0.92rem, 0.86rem + 0.25vw, 1.08rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.45; text-wrap: balance; color: var(--sky-sub, #2b2e2c); transition: opacity 0.7s ease 0.55s, transform 0.8s var(--fluid) 0.55s, color 0.6s ease; }
+  .hero-sub { margin: clamp(0.65rem, 1.4svh, 1.05rem) auto 0; font-size: clamp(0.92rem, 0.86rem + 0.25vw, 1.08rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.45; text-wrap: balance; color: var(--sky-sub, #2b2e2c); transition: opacity 0.7s ease 0.55s, transform 0.8s var(--fluid) 0.55s, color 0.6s ease; }
   [data-sky="sunset"] { --sky-sub: #f6f2e8; } [data-sky="night"] { --sky-sub: #d7e0dc; }
   .js .hero:not(.is-lit) .hero-sub { opacity: 0; transform: translate3d(0, 12px, 0); }
   /* As the preloader lifts, the headline rises word by word and he gets his line last. */
@@ -53,7 +53,7 @@ const lines = { day: "It’s my second coffee.", sunset: "One last build before 
   .js .hero h1:not(.is-split) { visibility: hidden; }
 
   /* What he says: a pill of thin glass beside his shoulder, with two drops of it leading back to him. No blur, there is a live canvas behind. */
-  .hero-bubble { position: absolute; left: calc(50% + min(24svh, 50vw - 14rem)); top: 53%; pointer-events: none; }
+  .hero-bubble { position: absolute; left: calc(50% + clamp(9.5rem, 17.5svh, 13.25rem)); top: 52%; pointer-events: none; }
   .hero-say { --glass: rgba(255, 255, 255, 0.78); --edge: rgba(22, 22, 20, 0.10); position: relative; display: flex; align-items: center; gap: 0.55rem; margin: 0; padding: 0.68rem 1.15rem 0.68rem 1rem; border-radius: var(--r-pill); background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge), 0 14px 34px -18px rgba(22, 22, 20, 0.32); color: var(--ink-dark); font-size: 0.98rem; font-weight: 500; line-height: 1.35; white-space: nowrap; transform-origin: 0 100%; animation: bob 3.6s ease-in-out infinite alternate; transition: background-color 0.6s ease, color 0.6s ease, opacity 0.5s ease 0.95s, scale 0.7s var(--spring) 0.95s; }
   .hero-say svg { flex: none; }
   .hero-say::before, .hero-say::after { content: ""; position: absolute; border-radius: 50%; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge), 0 2px 7px -1px rgba(22, 40, 70, 0.42); transition: background-color 0.6s ease; }
