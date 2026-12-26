@@ -1,6 +1,7 @@
 // Draws the social card, public/og-card.png (1200 x 630): the site's own day sky, the figure from hero-still.webp, and the name.
+// Then the home-screen icon, public/apple-touch-icon.png (180 x 180), from favicon.svg. Both also go into dist/, so the build stays current.
 //   npm run build && npm run still && npm run og
-import { readFileSync } from "node:fs"; import { homedir } from "node:os"; import { chromium } from "playwright"; import { serve } from "./serve.mjs";
+import { copyFileSync, readFileSync } from "node:fs"; import { homedir } from "node:os"; import { chromium } from "playwright"; import { serve } from "./serve.mjs";
 const data = (f, t) => `data:${t};base64,${readFileSync(f).toString("base64")}`, font = (f) => data(`node_modules/${f}`, "font/woff2");
 const srv = await serve(), b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || `${homedir()}/.hermes/tools/chromium-1254/chrome-linux64/chrome`, args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=vulkan"] });
 const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
@@ -19,4 +20,9 @@ h2{font-weight:600;font-size:43px;line-height:1.16;letter-spacing:-.034em;color:
 img{position:absolute;right:52px;bottom:14px;height:600px}
 </style><div class="t">${mark}<h1>Muhammad</h1><h2>Computational physics,<br>cybersecurity, AI engineering.</h2><p class="f">ITS Surabaya · MoS₂ HPC · 144 Hz systems<br>PIMNAS silver · Available 2027</p></div><img src="${data("public/media/hero-still.webp", "image/webp")}">`);
 await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(250);
-await p.screenshot({ path: "public/og-card.png" }); await b.close();
+await p.screenshot({ path: "public/og-card.png" });
+// Red to the very edge: iOS cuts the round corners itself and would show black where the favicon's own corners are clear.
+await p.setViewportSize({ width: 180, height: 180 });
+await p.setContent(`<style>*{margin:0}body{background:#dc4431}svg{display:block;width:180px;height:180px}</style>${readFileSync("public/favicon.svg", "utf8")}`);
+await p.screenshot({ path: "public/apple-touch-icon.png" }); await b.close();
+for (const f of ["og-card.png", "apple-touch-icon.png"]) copyFileSync(`public/${f}`, `dist/${f}`);

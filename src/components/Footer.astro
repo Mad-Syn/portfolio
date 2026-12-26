@@ -4,17 +4,23 @@ import { cvDefault } from "../lib/links";
 import { menu, profiles } from "../lib/nav";
 import Icon from "./Icon.astro";
 import RollText from "./RollText.astro";
+/** A narrow phone may break the address at the @, and nowhere better. */
+const [user, host] = profile.email.split("@");
 const pages = menu.filter((m) => m.id !== "contact");
 ---
 <div class="colophon" data-chapter="contact" data-ink="light" id="contact">
   <footer class="colophon-in dark-surface pad">
     <div class="mono-top">
       <div>
-        <p class="label muted">Colophon · Available 2027</p>
+        <p class="label muted">Contact · Available 2027</p>
         <h2 class="display">Let’s build something <em class="accent">rigorous.</em></h2>
+        <p class="mono-scope muted">Open to 2027 full-time roles (Japan&nbsp;/&nbsp;Remote) and freelance builds.</p>
       </div>
       <div class="mono-act">
-        <button type="button" class="link" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>{profile.email}</button>
+        <div class="mono-email">
+          <a href={`mailto:${profile.email}`} class="link"><span>{user}<wbr />@{host}</span></a>
+          <button type="button" class="btn-line mono-copy" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>Copy</button>
+        </div>
         <a href={cvDefault} class="cta" data-cv-open data-magnetic><span>Download CV (3 Tracks)</span><span class="badge"><Icon name="arrow" size={18} /></span></a>
       </div>
     </div>
@@ -40,7 +46,9 @@ const pages = menu.filter((m) => m.id !== "contact");
   .mono-top h2 { margin: 1rem 0 0; font-size: clamp(2.6rem, 1rem + 5vw, 6.6rem); max-width: 9.5em; line-height: 1; letter-spacing: -0.045em; }
   .mono-top em { letter-spacing: inherit; }
   .mono-act { display: grid; justify-items: start; gap: 1.6rem; }
-  .mono-act > button { max-width: 100%; padding-inline: 0; border: 0; background-color: transparent; background-image: linear-gradient(var(--accent-gold), var(--accent-gold)); background-size: 100% 2px; font-size: clamp(1.05rem, 0.7rem + 1.15vw, 1.65rem); letter-spacing: -0.02em; min-height: 2.75rem; overflow-wrap: anywhere; text-align: left; }
+  .mono-scope { margin: 1.3rem 0 0; font-size: clamp(1rem, 0.94rem + 0.3vw, 1.2rem); line-height: 1.5; text-wrap: balance; }
+  .mono-email { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; max-width: 100%; }
+  .mono-email a { display: inline-flex; align-items: center; max-width: 100%; min-height: 2.75rem; background-image: linear-gradient(var(--accent-gold), var(--accent-gold)); background-size: 100% 2px; font-size: clamp(1.05rem, 0.7rem + 1.05vw, 1.55rem); letter-spacing: -0.02em; overflow-wrap: anywhere; }
   .mono-mid { position: relative; flex: 1; display: grid; grid-template-columns: 3fr 1fr 1fr; align-items: end; gap: 2rem; min-height: 17rem; padding-block: 2.5rem 1.6rem; }
   .mono-mid > nav:first-of-type { grid-column: 2; }
   /* In the open field at the lower left, short of the two lists. */

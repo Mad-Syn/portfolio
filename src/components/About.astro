@@ -19,7 +19,7 @@ import Rich from "./Rich.astro";
   <div class="about-right">
     <div class="about-id" data-about-badge data-reveal>
       <img src={asset("media/portrait/avatar-badge.webp")} width="64" height="64" alt="Portrait of Muhammad" loading="lazy" decoding="async" class="object-cover" />
-      <p class="label" data-idle><span class="seal"></span><span>Muhammad · ITS Physics · Available 2027</span></p>
+      <p class="label" data-idle><span class="seal"></span><span>Muhammad · ITS Surabaya (Physics)&nbsp;· <span class="about-open">Open to 2027 roles</span></span></p>
     </div>
     <h2 class="about-statement"><Rich text={profile.statement} /></h2>
     <ul class="about-stats">{profile.milestones.map((m, i) => <li class="card" data-reveal style={`--d:${i}`}><strong class="display num" data-count>{m.value}</strong><b>{m.domain}</b><span class="muted"><Formula text={m.label.replace(" ·", "\u00a0·")} /></span></li>)}</ul>
@@ -44,7 +44,7 @@ import Rich from "./Rich.astro";
   .about-right { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100svh; min-height: 40rem; padding: var(--nav-h) calc(var(--cell) * 2) 1svh; }
   .about-id { display: flex; align-items: center; gap: 1rem; }
   .about-id img { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--bg-paper); box-shadow: 0 0 0 3px var(--bg-studio), 0 0 0 4.5px var(--accent-gold); }
-  .about-id p { display: flex; align-items: center; gap: 0.75rem; margin: 0; font-size: 1rem; }
+  .about-id p { display: flex; align-items: center; gap: 0.75rem; margin: 0; font-size: 1rem; } .about-open { white-space: nowrap; }
   /* A layer of its own: while the words ink in, only this box is painted again and not the page around it. */
   .about-statement { will-change: transform; contain: layout; margin: clamp(1.5rem, 4.4svh, 2.8rem) 0 0; max-width: 16.5em; font-size: var(--fs-statement); font-weight: 500; letter-spacing: -0.032em; word-spacing: 0.06em; line-height: 1.2; }
   .about-statement em { letter-spacing: inherit; } .about-statement span { white-space: nowrap; }
@@ -56,7 +56,7 @@ import Rich from "./Rich.astro";
   .about-act .btn-line { min-height: 3.375rem; padding-inline: 1.5rem; }
   @media (max-width: 63.99rem) { .about-stats { gap: 10px; } .about-stats li { padding: 1rem; } }
   @media (max-width: 47.99rem) {
-    .about { display: block; min-height: 0; } .about-left { display: none; } .about-right { height: auto; min-height: 0; padding: 6rem var(--cell) 4.5rem; }
+    .about { display: block; min-height: 0; } .about-left { display: none; } .about-right { height: auto; min-height: 0; padding: 6rem var(--cell) 2.6rem; }
     .about-id { gap: 0.8rem; } .about-id img { width: 56px; height: 56px; } .about-id p { gap: 0.6rem; font-size: 0.88rem; }
     .about-stats { grid-template-columns: minmax(0, 1fr); } .about-stats li { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); align-items: baseline; column-gap: 0.8rem; padding: 0.95rem 1.1rem; border-radius: 16px; } .about-stats strong { grid-row: 1 / 3; align-self: center; font-size: 1.55rem; } .about-stats b { margin: 0; } .about-act > * { width: 100%; }
   }

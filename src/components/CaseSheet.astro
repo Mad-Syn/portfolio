@@ -30,6 +30,7 @@ const after = next(p);
     {p.exhibits?.includes("compositor") && <section><h4 class="label">Architecture</h4><CompositorDiagram /></section>}
     {p.figures && <section><h4 class="label">Figures</h4><div><div class="sheet-figs">{p.figures.map((f) => <FigureButton figure={f} class={f.w / f.h > 3 || f.full ? "is-wide" : undefined} />)}</div>{p.figuresNote && <p class="muted">{p.figuresNote}</p>}</div></section>}
     <section><h4 class="label">Stack</h4><div><ul class="sheet-tags label">{p.stack.map((s) => <li>{s}</li>)}</ul>{p.credits && <p class="muted">{p.credits}</p>}{links.map((l) => <a href={l.href} class="link" target="_blank" rel="noopener noreferrer">{l.label}</a>)}</div></section>
+    {p.exhibits?.includes("quantum") && <button type="button" class="sheet-next" data-close-to="lab" data-lab-open="quantum"><span><small class="label muted">Runs live on this page</small><strong class="title">Tune the MoS<span class="sub2">2</span> transistor (40&nbsp;KB Rust/WASM)</strong></span><Icon name="right" size={28} /></button>}
     {p.exhibits?.includes("genie") && <button type="button" class="sheet-next" data-close-to="lab" data-lab-open="genie"><span><small class="label muted">Runs live on this page</small><strong class="title">Pour a window into the dock</strong></span><Icon name="right" size={28} /></button>}
     <button type="button" class="sheet-next" data-open={after.id}><span><small class="label muted">Next project</small><strong class="title"><Formula text={after.title} /></strong></span><Icon name="right" size={28} /></button>
   </div>

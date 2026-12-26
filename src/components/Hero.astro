@@ -1,6 +1,6 @@
 ---
 import Icon from "./Icon.astro";
-import { asset } from "../lib/links";
+import { asset, cvDefault } from "../lib/links";
 const skies = [["day", "Day"], ["sunset", "Sunset"], ["night", "Night"]];
 /** What he says under each sky, and to somebody who says hi. */
 const lines = { day: "It’s my second coffee.", sunset: "One last build before dusk.", night: "Late night, 144 Hz, still shipping.", hey: "Hey! Thanks for dropping by." };
@@ -8,6 +8,7 @@ const lines = { day: "It’s my second coffee.", sunset: "One last build before 
 <section id="top" class="hero" data-chapter="hero" data-ink="sky">
   <div class="hero-copy pad">
     <h1 class="display">Physics &amp; code, <em class="accent">built to ship.</em></h1>
+    <p class="hero-sub">Computational physics, cybersecurity &amp; AI systems · Surabaya, Indonesia</p>
   </div>
   <div class="hero-slot" data-slot="hero" data-hint="Say hi"></div>
   <!-- Shown only when WebGL is missing: a still of the same figure. Lazy, so nobody else downloads it. -->
@@ -21,23 +22,30 @@ const lines = { day: "It’s my second coffee.", sunset: "One last build before 
       {skies.map(([id, label], i) => <button type="button" data-sky-set={id} aria-pressed={i ? "false" : "true"}>{label}</button>)}
       <i aria-hidden="true"></i>
     </div>
-    <a href="#about" class="hero-scroll">Scroll <Icon name="down" size={14} /></a>
+    <div class="hero-actions">
+      <a href={cvDefault} class="hero-quick" data-cv-open aria-label="CV, choose a track">CV</a>
+      <a href="#about" class="hero-scroll">Scroll <Icon name="down" size={14} /></a>
+    </div>
   </div>
 </section>
 
 <style is:global>
   .hero { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100svh; min-height: 34rem; color: var(--sky-ink, var(--ink-dark)); transition: color 0.6s ease; }
   [data-sky="sunset"] { --sky-ink: #f6f2e8; } [data-sky="night"] { --sky-ink: #eef3f0; }
-  /* Dusk and night deepen behind the headline, so light ink never has to stand on the brightest part of the sky. */
-  .hero::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: 56%; pointer-events: none; background: radial-gradient(41% 46% at 50% 46%, var(--dusk), color-mix(in srgb, var(--dusk) 92%, transparent) 36%, color-mix(in srgb, var(--dusk) 52%, transparent) 64%, color-mix(in srgb, var(--dusk) 15%, transparent) 86%, transparent); transition: --dusk 0.9s ease; }
+  /* Dusk and night deepen behind the headline and the line below it, so light ink never has to stand on the brightest part of the sky. */
+  .hero::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: 58%; pointer-events: none; background: radial-gradient(46% 50% at 50% 49%, var(--dusk), color-mix(in srgb, var(--dusk) 92%, transparent) 36%, color-mix(in srgb, var(--dusk) 52%, transparent) 64%, color-mix(in srgb, var(--dusk) 15%, transparent) 86%, transparent); transition: --dusk 0.9s ease; }
   [data-sky="sunset"] { --dusk: rgba(56, 16, 38, 0.69); } [data-sky="night"] { --dusk: rgba(5, 14, 11, 0.62); }
-  .hero-copy { padding-top: clamp(6.6rem, 15svh, 9.6rem); text-align: center; }
+  .hero-copy { padding-top: clamp(5.6rem, 12.4svh, 8.4rem); text-align: center; }
   /* Where the figure sits: from just under the headline to just above the window's edge. */
   .hero-slot { flex: 1; min-height: 0; width: min(34rem, 100%); margin: clamp(0.9rem, 2.6svh, 1.8rem) auto clamp(1.4rem, 4.6svh, 2.8rem); }
   .hero h1 { font-size: min(var(--fs-hero), 11.4svh); text-wrap: initial; }
   /* Two tones of one ink by day, sunlight and lamplight later. */
   .hero h1 em { display: block; letter-spacing: inherit; color: var(--sky-accent, #3a3d3b); transition: color 0.6s ease; }
   [data-sky="sunset"] { --sky-accent: #f3d79b; } [data-sky="night"] { --sky-accent: var(--accent-gold); }
+  /* Who he is and where, in one quiet line. It comes in once the headline stands. */
+  .hero-sub { margin: clamp(0.75rem, 1.8svh, 1.25rem) auto 0; font-size: clamp(0.92rem, 0.86rem + 0.25vw, 1.08rem); font-weight: 500; letter-spacing: -0.01em; line-height: 1.45; text-wrap: balance; color: var(--sky-sub, #2b2e2c); transition: opacity 0.7s ease 0.55s, transform 0.8s var(--fluid) 0.55s, color 0.6s ease; }
+  [data-sky="sunset"] { --sky-sub: #f6f2e8; } [data-sky="night"] { --sky-sub: #d7e0dc; }
+  .js .hero:not(.is-lit) .hero-sub { opacity: 0; transform: translate3d(0, 12px, 0); }
   /* As the preloader lifts, the headline rises word by word and he gets his line last. */
   .rise-word { display: inline-block; overflow: clip; vertical-align: top; padding: 0.1em 0.09em 0.24em; margin: -0.1em -0.09em -0.24em; }
   .rise-word > span { display: inline-block; transition: transform 1.05s var(--fluid) calc(0.08s + var(--i) * 0.075s); }
@@ -57,15 +65,21 @@ const lines = { day: "It’s my second coffee.", sunset: "One last build before 
   .hero-still { display: none; position: absolute; left: 50%; bottom: 3%; width: auto; height: 58%; transform: translateX(-50%); }
   :is(.no-webgl, .no-js) .hero-still { display: block; }
   .hero-foot { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-bottom: clamp(1.1rem, 3svh, 1.8rem); }
-  .sky-switch { --at: 0; position: relative; display: grid; grid-template-columns: repeat(3, 5.4rem); padding: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.34); box-shadow: inset 0 0 0 1px rgba(22, 22, 20, 0.10); }
+  .sky-switch { --at: 0; --w: 5.4rem; position: relative; display: grid; grid-template-columns: repeat(3, var(--w)); padding: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.34); box-shadow: inset 0 0 0 1px rgba(22, 22, 20, 0.10); }
   :is([data-sky="sunset"], [data-sky="night"]) .sky-switch { background: rgba(16, 23, 20, 0.42); box-shadow: inset 0 0 0 1px rgba(238, 243, 240, 0.16); }
   .sky-switch button { position: relative; z-index: 1; min-height: 2.75rem; background: none; border: 0; border-radius: var(--r-pill); font-size: 0.94rem; font-weight: 500; letter-spacing: -0.01em; transition: color 0.35s; }
-  .sky-switch i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 5.4rem; border-radius: var(--r-pill); background: #fdfbf4; box-shadow: 0 1px 4px rgba(22, 22, 20, 0.16); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.6s var(--spring); }
+  .sky-switch i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: var(--w); border-radius: var(--r-pill); background: #fdfbf4; box-shadow: 0 1px 4px rgba(22, 22, 20, 0.16); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.6s var(--spring); }
   .sky-switch button[aria-pressed="true"] { color: var(--ink-dark); }
   [data-sky="sunset"] .sky-switch { --at: 1; } [data-sky="night"] .sky-switch { --at: 2; }
+  .hero-actions { display: flex; align-items: center; gap: 1.2rem; }
+  /* The same thin glass as the sky switch, for somebody who has come for the CV and nothing else. */
+  .hero-quick { display: grid; place-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.34); box-shadow: inset 0 0 0 1px rgba(22, 22, 20, 0.10); font-size: 0.94rem; font-weight: 500; letter-spacing: -0.01em; transition: background-color 0.25s, transform 0.45s var(--spring); }
+  :is([data-sky="sunset"], [data-sky="night"]) .hero-quick { background: rgba(16, 23, 20, 0.42); box-shadow: inset 0 0 0 1px rgba(238, 243, 240, 0.16); }
+  @media (hover: hover) { .hero-quick:hover { background: rgba(255, 255, 255, 0.62); transform: translateY(-1px); } :is([data-sky="sunset"], [data-sky="night"]) .hero-quick:hover { background: rgba(16, 23, 20, 0.66); } }
+  .hero-quick:active { transform: scale(0.97); }
   .hero-scroll { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; font-size: 0.94rem; font-weight: 500; }
   /* Light ink over sunlit cloud needs a shade of its own. */
-  [data-sky="sunset"] .hero-foot { text-shadow: 0 0 10px rgba(62, 26, 34, 0.75), 0 0 2px rgba(62, 26, 34, 0.6); } [data-sky="sunset"] .sky-switch button[aria-pressed="true"] { text-shadow: none; }
+  [data-sky="sunset"] :is(.hero-sub, .hero-foot) { text-shadow: 0 0 10px rgba(62, 26, 34, 0.75), 0 0 2px rgba(62, 26, 34, 0.6); } [data-sky="sunset"] .sky-switch button[aria-pressed="true"] { text-shadow: none; }
   .hero-scroll svg { animation: nudge 1.8s ease-in-out infinite; }
   @keyframes nudge { 50% { transform: translateY(4px); } }
   @media (max-width: 63.99rem) { .hero-bubble { display: none; } }
@@ -73,6 +87,6 @@ const lines = { day: "It’s my second coffee.", sunset: "One last build before 
     .hero-copy { padding-top: 6.6rem; }
     .hero-slot { min-height: 14rem; margin-block: 1.4rem 6.6rem; }
     .hero h1 { font-size: clamp(2.35rem, 11.4vw, 3.4rem); }
-    .hero-foot { justify-content: center; } .hero-scroll { display: none; }
+    .hero-foot { justify-content: center; gap: 0.6rem; } .hero-scroll { display: none; } .sky-switch { --w: min(5.4rem, (100vw - 2 * var(--cell) - 4.8rem) / 3); }
   }
 </style>

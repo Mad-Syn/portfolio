@@ -1,6 +1,6 @@
 import { cards } from "../../lib/work";
 import { onFrame, page } from "../ScrollDirector";
-import { $ } from "../util";
+import { $, reducedMotion } from "../util";
 import type { Engine } from "../wasm";
 import { BackdropCanvas } from "./BackdropCanvas";
 import { pause } from "./kit";
@@ -33,6 +33,9 @@ export async function mountStage(engine: Engine, onOpen: (id: string) => void) {
 
   await Promise.all([front.warm(), document.fonts.ready]);
   warm = true;
+  // On a slow line the page may be up before he is. Then he fades in, he does not pop up.
+  const intro = document.documentElement.classList;
+  if (!reducedMotion() && (!intro.contains("intro") || intro.contains("intro-lift"))) front.renderer.domElement.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-out" });
   window.__introReady?.();
   // The rest is below the fold: covers and the portal laptop load once the hero is up.
   const later = (async () => {

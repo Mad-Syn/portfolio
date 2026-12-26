@@ -48,11 +48,13 @@ export const profile = {
   /** One card per field: a number that counts up when it scrolls into view, the field, and what stands behind it. */
   milestones: [
     { value: "12", domain: "Quantum & HPC", label: "MoS₂ devices · DFT / Kwant" },
-    { value: "4 / 11", domain: "Security", label: "CSIRT accepted · Top 15% THM" },
-    { value: "99 TAs", domain: "Systems & Lead", label: "158 classes · 144 Hz Linux" },
+    { value: "4×", domain: "Cybersecurity", label: "Gov CSIRT accepted · TryHackMe Top 15%" },
+    { value: "99 TAs", domain: "Teaching & Lead", label: "158 classes · ~450+ students" },
   ],
   seo: {
-    ogAlt: "Portrait of Muhammad beside the words: Computational Physics, Cybersecurity, AI Engineering. ITS Surabaya.",
+    ogAlt: "3D figure of Muhammad with a laptop on a stepped basalt-and-gold plinth over sunlit clouds, beside his title: Computational physics, cybersecurity, AI engineering.",
+    jobTitle: "Computational Physics, Cybersecurity & AI Systems Engineer",
+    knowsAbout: ["Computational Physics", "Quantum Transport", "Density Functional Theory", "Cybersecurity", "Coordinated Vulnerability Disclosure", "Linux Systems", "AI Engineering"],
     title: "Muhammad — Computational Physics · Cybersecurity · AI Engineering",
     description:
       "Portfolio of Muhammad, Physics (ITS) graduate candidate: quantum transport simulation on HPC, coordinated vulnerability disclosure, and Python/AI automation.",
@@ -142,7 +144,7 @@ export interface Project {
   figures?: Figure[];
   figuresNote?: string;
   /** Interactive exhibits linked or rendered inside the sheet */
-  exhibits?: ("genie" | "compositor")[];
+  exhibits?: ("quantum" | "genie" | "compositor")[];
   /** Case-study sheet: Problem, Process, Outcomes */
   context: string;
   approach: string[];
@@ -206,6 +208,7 @@ export const projects: Project[] = [
       },
     ],
     figuresNote: "Chart labels are in Indonesian, the language of the thesis.",
+    exhibits: ["quantum"],
     context:
       "Thesis on quantum transport across metallic-1T / semiconducting-2H / metallic-1T MoS₂ phase junctions, requiring multi-stage first-principles and tight-binding calculations to be chained reproducibly across many device geometries.",
     approach: [
@@ -611,8 +614,8 @@ export const topCertificates = 4;
 export const certificates: Certificate[] = [
   { id: "gyiif-2026", short: "4th GYIIF, Physics", group: "award", badge: "Gold", title: "Gold Medal, 4th GYIIF, Physics", issuer: "IYSA / IPB University", year: "2026", detail: "Weak-lensing tomographic binning. 364 teams from 9 countries.", w: 1400, h: 991, tw: 640, th: 453 },
   { id: "pimnas-2024", short: "37th PIMNAS", group: "award", badge: "Silver", title: "Silver Medal, 37th PIMNAS", issuer: "Puspresnas, Ministry of Education", year: "2024", detail: "PKM-RE, presentation category. 525+ teams from 118 universities.", w: 1400, h: 990, tw: 640, th: 453 },
-  { id: "hki-urbanpulse", short: "UrbanPulse", group: "hki", badge: "HKI", title: "UrbanPulse, No. 000998616", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Open CCTV and AI navigation for Surabaya. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
-  { id: "hki-nano-graphene", short: "Nano-Graphene Fertilizer", group: "hki", badge: "HKI", title: "Nano-Graphene Fertilizer, No. 001065030", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Video work from the 72-day ITS–UMM field trial. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
+  { id: "hki-urbanpulse", short: "UrbanPulse", group: "hki", badge: "IP · HKI", title: "UrbanPulse, No. 000998616", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Open CCTV and AI navigation for Surabaya. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
+  { id: "hki-nano-graphene", short: "Nano-Graphene Fertilizer", group: "hki", badge: "IP · HKI", title: "Nano-Graphene Fertilizer, No. 001065030", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Video work from the 72-day ITS–UMM field trial. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
   { id: "gemastik-2025", group: "award", badge: "Finalist", title: "GEMASTIK 18, Smart City Finalist", issuer: "Ministry of Higher Education", year: "2025", detail: "Finalist announcement letter; UrbanPulse’s team is no. 2 on the list. Top 20 of 210.", w: 1400, h: 713, tw: 480, th: 679 },
   { id: "isopa-2024", group: "academic", badge: "Presenter", title: "Presenter, 1st ISoPA", issuer: "Universitas Negeri Surabaya", year: "2024", detail: "International Seminar on Physics and Its Application. Duck-feather keratin membranes for fuel cells.", w: 1400, h: 989, tw: 640, th: 452 },
   { id: "gyiif-2023", group: "award", badge: "Gold", title: "Gold Medal, 1st GYIIF, Environmental Science", issuer: "IYSA / IPB University", year: "2023", detail: "Flavonoids in native wild plants around SMAN 1 Bengkulu.", w: 1400, h: 991, tw: 640, th: 453 },
@@ -636,7 +639,7 @@ export const moments: Moment[] = [
     line: "Five of us turned keratin into a fuel-cell membrane and took silver.",
     alt: "The team on the PIMNAS 37 stage in navy ITS jackets, holding the ITS flag and the second-place prize board",
     story: "I led a five-member team that turned keratin into a proton-exchange membrane for fuel cells. At Indonesia’s national student science week, our presentation took silver.",
-    facts: [{ k: "Field", v: "525+ teams, 118 universities" }, { k: "Host", v: "Universitas Airlangga" }],
+    facts: [{ k: "Scope", v: "National · 525+ teams, 118 universities" }, { k: "Host", v: "Universitas Airlangga" }],
   },
   {
     id: "gyiif-2026", tab: "4th GYIIF ’26", focus: "50% 42%", year: "January 2026", title: "Gold at the 4th GYIIF", event: "GYIIF", badge: "Gold medal", certificate: "gyiif-2026",
@@ -652,7 +655,7 @@ export const moments: Moment[] = [
     line: "UrbanPulse joins open CCTV with AI navigation across Surabaya’s 235 intersections.",
     alt: "Three UrbanPulse team members in navy ITS jackets and headsets behind their laptops, in front of a green screen",
     story: "UrbanPulse joins open CCTV with AI navigation across Surabaya’s 235 intersections. I led the system and AI architecture in a team of four, and we finished in the national top 20.",
-    facts: [{ k: "Field", v: "Top 20 of 210 teams" }, { k: "Division", v: "Smart City" }],
+    facts: [{ k: "Scope", v: "National Smart City · Top 20 of 210 teams" }, { k: "Role", v: "System and AI architecture" }],
   },
   { id: "csirt", tab: "4× CSIRT accepted", year: "2026", title: "Accepted CSIRT disclosures", detail: "Four reports accepted by government CSIRTs.", alt: "Accepted CSIRT disclosures" },
   { id: "isopa-2024", tab: "1st ISoPA, presenter", year: "2024", title: "Presenting at the 1st ISoPA", event: "ISoPA", badge: "Presenter", detail: "Universitas Negeri Surabaya. Keratin membranes for fuel cells.", alt: "Presenting at the 1st ISoPA", certificate: "isopa-2024" },

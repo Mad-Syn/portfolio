@@ -88,7 +88,7 @@ export const inView = (id: string, margin = 0) => { const r = page.rects[id]; re
 export function scrollToId(id: string, instant = false) {
   const el = id === "top" ? document.body : document.getElementById(id);
   if (!el) return;
-  const y = id === "top" ? 0 : el.getBoundingClientRect().top + scrollY;
+  const y = id === "top" ? 0 : el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
   if (lenis && !instant) lenis.scrollTo(y, { duration: clamp(Math.abs(y - scrollY) / 5200, 0.9, 2), easing: (t) => 1 - (1 - t) ** 4, force: true });
   else { lenis?.scrollTo(y, { immediate: true, force: true }); scrollTo({ top: y, behavior: "instant" }); }
 }

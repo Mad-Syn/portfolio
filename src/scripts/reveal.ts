@@ -9,18 +9,20 @@ export function initReveals() {
     if (!e.isIntersecting && e.boundingClientRect.top > 0) return;
     e.target.classList.add("in");
     io.unobserve(e.target);
-    if (e.isIntersecting) $$("[data-count]", e.target).forEach(count);
+    // Half above the window already, the number has been read or passed: it stays as it is.
+    if (e.isIntersecting && e.boundingClientRect.top >= 0) $$("[data-count]", e.target).forEach(count);
   }), { rootMargin: "0px 0px -3% 0px" });
   $$("[data-reveal]").forEach((el) => io.observe(el));
 }
 
-/** "12", "4 / 11", "99 TAs": the leading number counts up, the rest stays put. */
+/** "12", "4×", "99 TAs": the leading number counts up, the rest stays put. Quick, so nobody scrolls by with a wrong number on the screen,
+ *  and the true text is kept on the element, so no second run can lose it. */
 function count(el: HTMLElement) {
-  const text = el.textContent!, m = text.match(/^\d+/);
+  const text = (el.dataset.final ??= el.textContent!), m = text.match(/^\d+/);
   if (!m || reducedMotion()) return;
   const v = { n: 0 };
   let shown = -1;
-  gsap.to(v, { n: Number(m[0]), duration: 1.3, ease: "power3.out", onUpdate: () => { const n = Math.round(v.n); if (n !== shown) el.textContent = (shown = n) + text.slice(m[0].length); }, onComplete: () => (el.textContent = text) });
+  gsap.to(v, { n: Number(m[0]), duration: 0.55, ease: "power2.out", onUpdate: () => { const n = Math.round(v.n); if (n !== shown) el.textContent = (shown = n) + text.slice(m[0].length); }, onComplete: () => (el.textContent = text) });
 }
 
 /** Surabaya and Tokyo, on the second. */

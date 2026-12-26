@@ -4,6 +4,7 @@ import { cvDefault } from "../lib/links";
 import { drawerLinks, profiles } from "../lib/nav";
 import Icon from "./Icon.astro";
 import RollText from "./RollText.astro";
+const [user, host] = profile.email.split("@");
 ---
 <div class="drawer-scrim" data-drawer-scrim></div>
 <nav id="menu" class="drawer dark-surface" data-menu data-lenis-prevent aria-label="Main" hidden>
@@ -17,7 +18,10 @@ import RollText from "./RollText.astro";
     <button type="button" data-palette-open>Command palette <kbd class="mono muted">Ctrl+K</kbd></button>
   </div>
   <div class="drawer-foot">
-    <button type="button" class="link" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>{profile.email}</button>
+    <div class="drawer-email">
+      <a href={`mailto:${profile.email}`} class="link">{user}<wbr />@{host}</a>
+      <button type="button" class="btn-line" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>Copy</button>
+    </div>
     <ul>{profiles.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer"><RollText text={s.label} /></a></li>)}</ul>
   </div>
 </nav>
@@ -39,7 +43,9 @@ import RollText from "./RollText.astro";
   .drawer-actions > * { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.1rem; padding: 0 1.1rem; background: rgba(238, 243, 240, 0.05); border: 0; border-radius: 16px; text-align: left; transition: color 0.25s, background-color 0.25s; }
   .drawer-actions > *:hover { background: rgba(238, 243, 240, 0.09); color: var(--accent-gold); }
   .drawer-foot { display: grid; gap: 0.6rem; margin-top: 1.1rem; padding-inline: 1.1rem; }
-  .drawer-foot > button { justify-self: start; min-height: 2.4rem; padding-inline: 0; border: 0; background-color: transparent; font-size: 0.98rem; }
+  .drawer-email { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .drawer-email a { min-width: 0; font-size: clamp(0.8rem, 3.45vw, 0.98rem); overflow-wrap: anywhere; }
+  .drawer-email button { flex: none; min-height: 2.5rem; padding-inline: 0.9rem; font-size: 0.9rem; }
   .drawer-foot ul { display: flex; flex-wrap: wrap; gap: 0 1.2rem; font-size: 0.95rem; }
   .drawer-foot li a { display: inline-flex; align-items: center; min-height: 2.4rem; }
 </style>

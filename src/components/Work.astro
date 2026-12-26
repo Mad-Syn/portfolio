@@ -31,6 +31,8 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
       ))}
     </ul>
 
+    <p class="snap-hint muted pad" aria-hidden="true">Swipe cards · tap to inspect</p>
+
     <div class="rail-slot" data-slot="rail"></div>
     <div class="rail-line" aria-hidden="true"><b data-rail-progress></b></div>
     <div class="hud pad" data-hud>
@@ -40,6 +42,7 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
         <p class="hud-metric"><b class="num" data-hud-metric>{cards[0].big}</b> <span class="muted" data-hud-label>{cards[0].label}</span></p>
       </div>
       <div class="hud-ctl">
+        <span class="hud-hint muted" aria-hidden="true">Drag or click card</span>
         <button type="button" class="icon-btn" data-rail-prev aria-label="Previous project"><Icon name="left" /></button>
         <button type="button" class="icon-btn" data-rail-next aria-label="Next project"><Icon name="right" /></button>
         <button type="button" class="btn-line" data-rail-open aria-haspopup="dialog">Open case <Icon name="arrow" size={16} /></button>
@@ -90,12 +93,15 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
   .hud-id span:first-child { margin-right: 0.35rem; color: var(--gold-ink); }
   .hud-title { margin: 0; font-size: clamp(1.15rem, 0.9rem + 0.7vw, 1.55rem); align-self: center; text-wrap: balance; }
   .hud-metric { text-align: right; line-height: 1.2; } .hud-metric b { display: block; font-size: clamp(1.35rem, 1rem + 0.9vw, 1.9rem); font-weight: 600; letter-spacing: -0.03em; color: var(--gold-ink); } .hud-metric span { font-size: 0.85rem; }
-  .hud-ctl { flex: none; display: flex; gap: 0.5rem; }
-  .snap { display: none; }
+  .hud-ctl { flex: none; display: flex; align-items: center; gap: 0.5rem; }
+  /* One small line says how the cards are used, for the eye only: the rail's own label tells a screen reader about the keys. */
+  .hud-hint, .snap-hint { font-size: 0.82rem; font-weight: 500; white-space: nowrap; } .hud-hint { margin-right: 0.7rem; }
+  .snap, .snap-hint { display: none; }
   .is-flat :is(.hud, .rail-slot, .rail-line) { display: none; }
   .is-flat .work { height: auto; }
   .is-flat .work-stage { position: relative; height: auto; padding-block: calc(var(--nav-h) + 1rem) 3rem; }
   .is-flat .snap { display: flex; gap: 0.75rem; margin-top: 1.8rem; padding-inline: var(--cell); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--cell); scrollbar-width: thin; }
+  .js.is-flat .snap-hint { display: block; margin: 0.9rem 0 0; }
   .snap li { flex: 0 0 min(80vw, 27rem); scroll-snap-align: start; }
   .snap button { display: flex; flex-direction: column; gap: 0.7rem; width: 100%; height: 100%; padding: 0; background: none; border: 0; text-align: left; }
   .snap-art { display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 20px; background: var(--bg-obsidian); }
@@ -130,5 +136,6 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
   .index tbody th > span { font-size: 0.92rem; }
   @media (max-width: 80rem) { .hud-text { grid-template-columns: minmax(0, 1fr) auto; } .hud-id { grid-column: 1; } .hud-title { grid-column: 1; } .hud-metric { grid-column: 2; grid-row: 1 / 3; align-self: center; } }
   @media (max-width: 63.99rem) { .work-head { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 47.99rem) { .index thead, .index td:nth-child(3), .index td:nth-child(5) { display: none; } .index :is(td, th) { padding-inline: 0.5rem; } .index tbody td:nth-child(4) { border-radius: 0 14px 14px 0; } .index tbody th button { font-size: 1.05rem; } .index-bar { font-size: 1.1rem; } }
+  /* On a phone About ends right above, so the heading needs less air. A jump still stops clear of the header. */
+  @media (max-width: 47.99rem) { .work { scroll-margin-top: calc(var(--nav-h) - 1.8rem); } .is-flat .work-stage { padding-top: 2.8rem; } .index thead, .index td:nth-child(3), .index td:nth-child(5) { display: none; } .index :is(td, th) { padding-inline: 0.5rem; } .index tbody td:nth-child(4) { border-radius: 0 14px 14px 0; } .index tbody th button { font-size: 1.05rem; } .index-bar { font-size: 1.1rem; } }
 </style>

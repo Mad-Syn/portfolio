@@ -12,8 +12,8 @@ export const menu = [
   { id: "contact", label: "Contact" },
 ] as const;
 
-/** The header names four of them, the drawer all but the way back up. */
-const inHeader = ["about", "work", "honors", "lab"];
+/** The header names five of them, the drawer all but the way back up. */
+const inHeader = ["about", "work", "honors", "lab", "contact"];
 export const headerLinks = menu.filter((m) => inHeader.includes(m.id));
 export const drawerLinks = menu.filter((m) => m.id !== "top");
 

@@ -39,10 +39,10 @@ import RollText from "./RollText.astro";
   .bar.is-bare :is(.bar-links, .bar-end) { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); transition-delay: 0s; }
   /* The opening is all sky: the chapters stay away until the first one begins, and come back for anybody who tabs into them. */
   .js .bar.is-hero .bar-links:not(:has(:focus-visible)) { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.96); pointer-events: none; }
-  /* Four entries of one width, so the highlight needs nothing but a step number. */
-  .bar-links { --at: 0; display: grid; grid-template-columns: repeat(4, 5.1rem); }
+  /* Five entries of one width, so the highlight needs nothing but a step number. */
+  .bar-links { --at: 0; display: grid; grid-template-columns: repeat(5, 4.9rem); }
   .bar-links a { display: grid; place-items: center; min-height: 2.5rem; border-radius: var(--r-pill); font-size: 0.94rem; font-weight: 500; letter-spacing: -0.01em; }
-  .bar-links > i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: 5.1rem; border-radius: var(--r-pill); background: var(--pill-on); box-shadow: var(--pill-shade); opacity: 0; transform: translateX(calc(var(--at) * 100%)); transition: transform 0.55s var(--spring), opacity 0.3s ease; }
+  .bar-links > i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: 4.9rem; border-radius: var(--r-pill); background: var(--pill-on); box-shadow: var(--pill-shade); opacity: 0; transform: translateX(calc(var(--at) * 100%)); transition: transform 0.55s var(--spring), opacity 0.3s ease; }
   .bar-links[data-on] > i { opacity: 1; }
   .bar-end { justify-self: end; display: flex; align-items: center; }
   .sound, .menu-btn { display: flex; align-items: center; gap: 0.65rem; min-height: 2.5rem; padding: 0 1rem; background: none; border: 0; border-radius: var(--r-pill); transition: background-color 0.25s; }

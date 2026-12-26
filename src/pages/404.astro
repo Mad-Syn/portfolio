@@ -1,0 +1,45 @@
+---
+// The way back for a wrong address. One short page without a canvas or a script, in the night colours of the footer.
+import "../styles/global.css";
+import Icon from "../components/Icon.astro";
+import { profile } from "../data/profile";
+import { asset } from "../lib/links";
+import sans from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{`404 · Page not found · ${profile.name}`}</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#060908" />
+    <link rel="preload" as="font" type="font/woff2" href={sans} crossorigin />
+    <link rel="icon" type="image/svg+xml" href={asset("favicon.svg")} />
+    <link rel="apple-touch-icon" sizes="180x180" href={asset("apple-touch-icon.png")} />
+  </head>
+  <body class="lost dark-surface">
+    <header class="pad"><a href={asset("")} class="lost-brand"><img src={asset("favicon.svg")} width="34" height="34" alt="" />{profile.name}</a></header>
+    <main class="pad">
+      <p class="label muted"><span class="mono">404</span> · Page not found</p>
+      <h1 class="display">This page <em class="accent">never shipped.</em></h1>
+      <p class="lost-note muted">Nothing else is lost. The whole portfolio is one page.</p>
+      <div class="lost-act">
+        <a href={asset("")} class="cta"><span>Back to portfolio</span><span class="badge"><Icon name="right" size={18} /></span></a>
+        <a href={`mailto:${profile.email}`} class="link">Email {profile.name}</a>
+      </div>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  .lost { position: relative; display: flex; flex-direction: column; min-height: 100svh; color: var(--ink); background: radial-gradient(52rem 24rem at 30% 0, rgba(31, 138, 104, 0.22), transparent 72%), radial-gradient(40rem 20rem at 72% 0, rgba(212, 180, 117, 0.13), transparent 72%), var(--bg-colophon); }
+  .lost header { display: flex; align-items: center; height: var(--nav-h); }
+  .lost-brand { display: inline-flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.028em; }
+  .lost main { z-index: auto; flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-bottom: calc(var(--nav-h) + 4svh); }
+  .lost .mono { color: var(--gold-ink); font-size: inherit; }
+  .lost h1 { margin: 1.2rem 0 0; font-size: clamp(2.6rem, 1rem + 6.4vw, 7rem); } .lost h1 em { display: block; letter-spacing: inherit; }
+  .lost-note { margin: 1.4rem 0 0; font-size: 1.15rem; text-wrap: balance; }
+  .lost-act { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem 1.8rem; margin-top: 2.4rem; } .lost-act .link { font-weight: 500; }
+</style>

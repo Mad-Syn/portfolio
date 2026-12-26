@@ -2,13 +2,22 @@
 import "../styles/global.css";
 import { profile } from "../data/profile";
 import { asset } from "../lib/links";
+import { profiles } from "../lib/nav";
 import sans from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
 import mono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 
-const { title, description, ogAlt } = profile.seo;
+const { title, description, ogAlt, jobTitle, knowsAbout } = profile.seo;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 // Link previews only load absolute URLs. Without SITE_URL the path stays relative, which is enough for local builds.
 const ogImageUrl = Astro.site ? new URL(asset("og-card.png"), Astro.site).href : asset("og-card.png");
+/** For search engines: the same facts as on the page and nothing that is not there. */
+const personSchema = {
+  "@context": "https://schema.org", "@type": "Person",
+  name: profile.name, url: canonical, email: `mailto:${profile.email}`, jobTitle,
+  affiliation: { "@type": "CollegeOrUniversity", name: "Institut Teknologi Sepuluh Nopember (ITS)" },
+  address: { "@type": "PostalAddress", addressLocality: "Surabaya", addressCountry: "ID" },
+  knowsAbout, sameAs: profiles.map((p) => p.href),
+};
 ---
 
 <!doctype html>
@@ -38,6 +47,8 @@ const ogImageUrl = Astro.site ? new URL(asset("og-card.png"), Astro.site).href :
     {canonical && <link rel="canonical" href={canonical} />}
     {[sans, mono].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
     <link rel="icon" type="image/svg+xml" href={asset("favicon.svg")} />
+    <link rel="apple-touch-icon" sizes="180x180" href={asset("apple-touch-icon.png")} />
+    <script type="application/ld+json" set:html={JSON.stringify(personSchema).replace(/</g, "\\u003c")} />
     <script is:inline>
       // Before first paint: arm the reveals, and run the once-per-session preloader without waiting for the bundle.
       (function () {
@@ -63,9 +74,9 @@ const ogImageUrl = Astro.site ? new URL(asset("og-card.png"), Astro.site).href :
         }
         function key(e) { if (e.key === "Escape") finish(); }
         addEventListener("pointerdown", finish); addEventListener("keydown", key);
-        // Counts towards 92 while the figure loads, then runs out. 2.2 s is the hard stop, whatever happens.
+        // Counts towards 92 while the figure loads, then runs out. 1.45 s is the hard stop, whatever happens.
         function step(now) {
-          var t = now - t0, goal = ready || t > 1900 ? 100 : Math.min(92, t / 17);
+          var t = now - t0, goal = ready || t > 1200 ? 100 : Math.min(92, t / 11);
           shown = Math.min(goal, shown + Math.max(0.6, (goal - shown) * 0.16));
           var el = document.querySelector("[data-intro-count]"), bar = document.querySelector("[data-intro-bar]"), fog = document.querySelector("[data-intro-fog]");
           if (el) el.textContent = String(Math.round(shown)).padStart(3, "0");
@@ -75,7 +86,7 @@ const ogImageUrl = Astro.site ? new URL(asset("og-card.png"), Astro.site).href :
           if (!over) requestAnimationFrame(step);
         }
         requestAnimationFrame(step);
-        setTimeout(finish, 2200);
+        setTimeout(finish, 1450);
       })();
     </script>
   </head>
