@@ -51,7 +51,7 @@ export function initQuantumLab(engine: Engine) {
     const small = W < 460, L = small ? 34 : 46, R = W - (small ? 42 : 58), stripY = H * (small ? 0.06 : 0.09), stripH = H * 0.15, under = stripY + stripH + 16, T0 = Math.max(H * 0.36, under + 28), B = H - (small ? 34 : 42);
     const X = (e: number) => L + ((e / span() + 1) / 2) * (R - L), Y = (t: number) => B - (t / TOP) * (B - T0);
     ctx.clearRect(0, 0, W, H);
-    ctx.font = `${small ? 10.5 : 12}px "Space Mono", monospace`;
+    ctx.font = `${small ? 10.5 : 12}px "JetBrains Mono Variable", monospace`;
 
     // Device: 1T lead | 2H channel | 1T lead
     const [a, b] = barrier(), sx = (u: number) => L + u * (R - L);

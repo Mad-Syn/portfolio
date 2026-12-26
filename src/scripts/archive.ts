@@ -4,7 +4,7 @@ import { tick } from "./SoundEngine";
 import { $, $$, reducedMotion } from "./util";
 
 let open = (_part?: string) => {};
-/** Opens the full archive at one of its parts: story, vault, record or roles. */
+/** Opens the full archive at one of its parts: story, vault, record, roles or process. */
 export const openArchive = (part?: string) => open(part);
 
 export function initArchive() {

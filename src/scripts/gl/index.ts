@@ -38,7 +38,8 @@ export async function mountStage(engine: Engine, onOpen: (id: string) => void) {
   const later = (async () => {
     // The flat layout has its own carousel and portal picture, so phones skip the rail and the laptop until the window turns wide.
     if (page.flat) { stats.ready = true; await new Promise((wide) => addEventListener("staged", wide, { once: true })); stats.ready = false; }
-    await Promise.all(['500 40px "Space Grotesk Variable"', '27px "Space Mono"', '700 19px "Space Mono"'].map((f) => document.fonts.load(f)));
+    // With a sample of what is drawn: without one, every alphabet of both families would be downloaded, as each of them holds a space.
+    await Promise.all(['600 40px "Plus Jakarta Sans Variable"', '500 24px "Plus Jakarta Sans Variable"', '400 24px "JetBrains Mono Variable"'].map((f) => document.fonts.load(f, "MoS2 68.057")));
     let n = 0;
     await front.loadRest(() => n++);
     stats.ready = n === cards.length;

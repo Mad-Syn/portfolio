@@ -39,19 +39,17 @@ export const profile = {
   /** Hero copy */
   availability: { lead: "Available for 2027 engineering & security roles", places: "Surabaya / Tokyo / Remote" },
   credentials: ["ITS Physics", "GPA 3.48", "Ex-BRIN Intern", "4× CSIRT Accepted"],
-  /** `**…**` is emphasis: brighter in the hero, serif italic in the manifesto. */
+  /** `**…**` is emphasis: the gold accent. This one sentence is all of About, the story behind it is in the archive. */
   statement:
-    "I’m **Muhammad**, a physics graduate candidate working across **quantum simulation**, **responsible security** and **high-craft Linux & AI systems**.",
-  /** About, right under the badge: two sentences, and none of the numbers that stand below them. */
-  bio: "My thesis follows electrons through transistors a few atoms thick. The same patience goes into my security reports and the Linux desktop I use daily.",
+    "I’m **Muhammad** — modeling **quantum devices**, hunting **real-world vulnerabilities**, and crafting **fast Linux & AI systems**.",
   /** Opens the archive. */
   manifesto:
     "I study how electrons move through atomic junctions on Linux clusters, and bring that same **first-principles rigor** to hunting real-world vulnerabilities, leading **99 teaching assistants** across 158 classes, and crafting software that feels **effortlessly alive**.",
-  /** The digits count up when they scroll into view. */
+  /** One card per field: a number that counts up when it scrolls into view, the field, and what stands behind it. */
   milestones: [
-    { value: "12", label: "MoS₂ HPC devices" },
-    { value: "4 / 11", label: "CSIRT disclosures accepted" },
-    { value: "99 TAs", label: "across 158 classes" },
+    { value: "12", domain: "Quantum & HPC", label: "MoS₂ devices · DFT / Kwant" },
+    { value: "4 / 11", domain: "Security", label: "CSIRT accepted · Top 15% THM" },
+    { value: "99 TAs", domain: "Systems & Lead", label: "158 classes · 144 Hz Linux" },
   ],
   seo: {
     ogAlt: "Portrait of Muhammad beside the words: Computational Physics, Cybersecurity, AI Engineering. ITS Surabaya.",
@@ -101,11 +99,11 @@ export type Category = "quantum" | "security" | "systems";
  */
 export type LensId = "all" | "japan" | "security" | "research" | "freelance";
 export const lenses: { id: LensId; label: string; picks: string[]; cv: "data" | "security" | "engineering"; pillar: Category; note: string }[] = [
-  { id: "all", label: "All", picks: [], cv: "data", pillar: "quantum", note: "Hiring for something specific? Pick a lens and the closest work moves up." },
-  { id: "japan", label: "Systems & Japan", picks: ["ryoku-noir", "urbanpulse", "mos2-thesis"], cv: "data", pillar: "systems", note: "Systems work first. The Data, AI & Research CV is preselected." },
-  { id: "security", label: "Cybersecurity", picks: ["cvd", "thm-lab", "urbanpulse"], cv: "security", pillar: "security", note: "Security work first. The Cybersecurity CV is preselected." },
-  { id: "research", label: "Research & Physics", picks: ["mos2-thesis", "brin-andreev", "weak-lensing", "pemfc"], cv: "data", pillar: "quantum", note: "Research first. The Data, AI & Research CV is preselected." },
-  { id: "freelance", label: "Freelance", picks: ["urbanpulse", "ryoku-noir", "biosensor"], cv: "data", pillar: "systems", note: "Web, automation and data work first. Prices are under Services." },
+  { id: "all", label: "All", picks: [], cv: "data", pillar: "quantum", note: "" },
+  { id: "japan", label: "Systems & Japan", picks: ["ryoku-noir", "urbanpulse", "mos2-thesis"], cv: "data", pillar: "systems", note: "Systems work first, with the Data & AI CV." },
+  { id: "security", label: "Cybersecurity", picks: ["cvd", "thm-lab", "urbanpulse"], cv: "security", pillar: "security", note: "Security work first, with the Cybersecurity CV." },
+  { id: "research", label: "Research & Physics", picks: ["mos2-thesis", "brin-andreev", "weak-lensing", "pemfc"], cv: "data", pillar: "quantum", note: "Research first, with the Data & AI CV." },
+  { id: "freelance", label: "Freelance", picks: ["urbanpulse", "ryoku-noir", "biosensor"], cv: "data", pillar: "systems", note: "Web and automation first. Prices are under Services." },
 ];
 
 export interface Figure {
@@ -534,21 +532,21 @@ export const services = {
       turnaround: "3 days",
       price: "$150",
       href: "https://contra.com/s/qOZQkEk2-python-automation-and-data-processing-script",
-      line: "A clean Python script for files, APIs and reports, with README and sample output.",
+      line: "Clean Python scripts for files, APIs and reports, README included.",
     },
     {
       title: "AI Workflow & Bot Automation",
       turnaround: "4 days",
       price: "$250",
       href: "https://contra.com/s/mmmrMvbc-ai-workflow-and-bot-automation-python-n8n-llm-api",
-      line: "Webhooks, chat, sheets and an LLM in one workflow, documented and ready to deploy.",
+      line: "Webhooks, chat, sheets and an LLM in one documented workflow.",
     },
     {
       title: "Interactive Web Dashboard / MVP",
       turnaround: "5 days",
       price: "$300",
       href: "https://contra.com/s/Qk2kmNUF-interactive-web-dashboard-mvp-react-type-script",
-      line: "A responsive React and TypeScript dashboard on your API, CSV or JSON data.",
+      line: "A responsive React dashboard on your API, CSV or JSON data.",
     },
   ],
 };
@@ -699,14 +697,3 @@ export const socials: { label: string; href: string }[] = [
   { label: "GitHub", href: LINKS.github },
   { label: "Contra", href: LINKS.contra },
 ];
-
-/** Order matters: the nav and command palette follow it. */
-export const sections = [
-  { id: "top", label: "Top", nav: false },
-  { id: "work", label: "Work", nav: true },
-  { id: "lab", label: "Lab", nav: true },
-  { id: "about", label: "About", nav: true },
-  { id: "services", label: "Services", nav: true },
-  { id: "honors", label: "Honors", nav: true },
-  { id: "contact", label: "Contact", nav: true },
-] as const;

@@ -54,8 +54,8 @@ function windowCanvas() {
   g.fillStyle = "#0d1311"; g.fillRect(0, 0, W, H);
   g.fillStyle = "#18211e"; g.fillRect(0, 0, W, 74);
   ["#d9534f", "#d4b475", "#45b48d"].forEach((f, i) => { g.fillStyle = f; g.beginPath(); g.arc(44 + i * 40, 37, 11, 0, 7); g.fill(); });
-  g.font = '500 26px "Space Grotesk Variable"'; g.fillStyle = "#9aa7a1"; g.textAlign = "center"; g.fillText("genie.frag", W / 2, 46); g.textAlign = "left";
-  g.font = '28px "Space Mono"';
+  g.font = '500 26px "Plus Jakarta Sans Variable"'; g.fillStyle = "#9aa7a1"; g.textAlign = "center"; g.fillText("genie.frag", W / 2, 46); g.textAlign = "left";
+  g.font = '400 28px "JetBrains Mono Variable"';
   CODE.forEach(([line, code], i) => {
     const y = 132 + i * 50;
     g.fillStyle = "#4c5a54"; g.fillText(String(i + 1).padStart(2, " "), 34, y);

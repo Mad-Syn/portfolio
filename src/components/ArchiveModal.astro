@@ -1,11 +1,14 @@
 ---
-// Everything the page itself only hints at: the whole story, all certificates, every role. Opened from About, Honors, the menu and the palette.
+// Everything the page itself only hints at: the whole story, all certificates, every role, how the work is done. Opened from About, Honors,
+// the Lab, the menu and the palette.
 import { certGroups, certificates, education, honors, leadership, moments, profile, story } from "../data/profile";
 import { cvDefault, resolveLink } from "../lib/links";
 import CertCard from "./CertCard.astro";
 import Icon from "./Icon.astro";
 import Rich from "./Rich.astro";
-const parts = [["story", "Bio & education"], ["vault", "Certificates"], ["record", "Awards & record"], ["roles", "Leadership"]];
+import SecurityProcess from "./SecurityProcess.astro";
+import SystemsWorkflow from "./SystemsWorkflow.astro";
+const parts = [["story", "Bio & education"], ["vault", "Certificates"], ["record", "Awards & record"], ["roles", "Leadership"], ["process", "Process"]];
 const count = (id: string) => (id === "all" ? certificates.length : certificates.filter((c) => c.group === id).length);
 const base = [["Base", profile.location], ["Status", "Available 2027 · Tokyo / Remote"], ["Focus", "Quantum · VAPT · AI"]];
 const school = [["GPA", "3.48 / 4.00"], ["Credits", "126"], ["Graduation", "Expected Apr 2027"], ["Thesis", "Completed"], ["English", "EFL 510"]];
@@ -14,24 +17,24 @@ const plain = (s: string) => s.replace("—", "·");
 ---
 <dialog id="archive" class="archive" aria-labelledby="archive-title" data-archive>
   <div class="archive-bar">
-    <h2 id="archive-title" class="mono">Full archive</h2>
-    <nav aria-label="Parts of the archive" data-archive-nav>{parts.map(([id, label]) => <button type="button" class="mono" data-archive-go={id}>{label}</button>)}</nav>
+    <h2 id="archive-title" class="label">Full archive</h2>
+    <nav aria-label="Parts of the archive" data-archive-nav>{parts.map(([id, label]) => <button type="button" data-archive-go={id}>{label}</button>)}</nav>
     <button type="button" class="btn-line" data-archive-close>Close <Icon name="close" size={16} /></button>
   </div>
   <div class="archive-scroll" data-lenis-prevent data-archive-scroll tabindex="-1">
     <section data-archive-part="story" class="archive-story">
       <div>
-        <h3 class="display">Bio <em class="serif">and education</em></h3>
+        <h3 class="display">Bio <em class="accent">and education</em></h3>
         <p class="archive-lead"><Rich text={profile.manifesto} /></p>
         {story.map((s) => <p>{s}</p>)}
-        <dl class="archive-facts">{base.map(([k, v]) => <div><dt class="mono muted">{k}</dt><dd>{v}</dd></div>)}</dl>
+        <dl class="archive-facts">{base.map(([k, v]) => <div><dt class="label muted">{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
       <div class="archive-edu">
-        <p class="mono muted">Education</p>
+        <p class="label muted">Education</p>
         <h4 class="title">{education.school}</h4>
         <p class="muted">{education.degree}, {education.period}</p>
-        <table><tbody>{school.map(([k, v]) => <tr><th scope="row" class="mono muted">{k}</th><td class="num">{v}</td></tr>)}</tbody></table>
-        <p class="mono muted">Key coursework</p>
+        <table><tbody>{school.map(([k, v]) => <tr><th scope="row" class="label muted">{k}</th><td class="num">{v}</td></tr>)}</tbody></table>
+        <p class="label muted">Key coursework</p>
         <ul class="archive-tags">{education.coursework.map((c) => <li>{c}</li>)}</ul>
         <p class="muted archive-small">{education.language.replace(" — ", ", ")}</p>
       </div>
@@ -70,6 +73,14 @@ const plain = (s: string) => s.replace("—", "·");
       <ul class="archive-list is-wide" data-roles>{leadership.map((l) => <li><span class="mono num muted">{l.period}</span><div><strong>{plain(l.title)}</strong><span class="muted">{l.detail}</span></div></li>)}</ul>
       <a href={cvDefault} class="cta" data-cv-open><span>Download CV (3 Tracks)</span><span class="badge"><Icon name="arrow" size={18} /></span></a>
     </section>
+
+    <section data-archive-part="process" class="archive-process">
+      <h3 class="display">Process</h3>
+      <h4 class="title">Security: how a report comes to be</h4>
+      <SecurityProcess />
+      <h4 class="title">Systems: from model to release</h4>
+      <SystemsWorkflow />
+    </section>
   </div>
 </dialog>
 
@@ -77,31 +88,32 @@ const plain = (s: string) => s.replace("—", "·");
   .archive { width: min(84rem, calc(100vw - 40px)); height: calc(100dvh - 40px); border-radius: 28px; background: var(--bg-studio); color: var(--ink-dark); box-shadow: 0 0 0 1px rgba(22, 22, 20, 0.08), 0 40px 90px -40px rgba(0, 0, 0, 0.55); overflow: hidden; }
   .archive[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .archive-bar { display: flex; align-items: center; gap: 1rem 2rem; padding: 0.75rem 0.75rem 0.75rem clamp(1.1rem, 3vw, 2.4rem); border-bottom: 1px solid var(--ring); }
-  .archive-bar h2 { margin: 0; font-weight: 400; color: var(--gold-ink); }
+  .archive-bar h2 { margin: 0; font-size: 0.98rem; font-weight: 600; color: var(--gold-ink); }
   .archive-bar nav { position: relative; isolation: isolate; display: flex; gap: 2px; margin-left: auto; padding: 4px; border-radius: var(--r-pill); background: rgba(22, 22, 20, 0.05); overflow-x: auto; scrollbar-width: none; } .archive-bar .glide { background: #fbfaf7; box-shadow: 0 1px 4px rgba(22, 22, 20, 0.14); }
-  .archive-bar nav button { flex: none; min-height: 2.4rem; padding: 0 1rem; background: none; border: 0; border-radius: var(--r-pill); color: var(--muted); white-space: nowrap; transition: color 0.25s; }
+  .archive-bar nav button { flex: none; min-height: 2.4rem; padding: 0 1rem; background: none; border: 0; border-radius: var(--r-pill); color: var(--muted); font-size: 0.92rem; font-weight: 500; white-space: nowrap; transition: color 0.25s; }
   .archive-bar nav button:is(:hover, [aria-current]) { color: var(--ink); }
   .archive-scroll { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; outline: none; padding-inline: clamp(1rem, 3vw, 2.4rem); }
   .archive section { padding-block: clamp(2rem, 6vh, 3.6rem); } .archive section + section { border-top: 1px solid var(--ring); }
-  .archive h3 { margin: 0; font-size: clamp(1.9rem, 1.2rem + 2vw, 3.1rem); } .archive h3 em { font-size: 1.1em; line-height: 0.9; color: var(--gold-ink); }
+  .archive h3 { margin: 0; font-size: clamp(1.9rem, 1.2rem + 2vw, 3.1rem); } .archive h3 em { letter-spacing: inherit; }
   .archive-story { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem clamp(2rem, 6vw, 6rem); }
   .archive-story > div > p { max-width: 38em; margin: 1rem 0 0; }
-  .archive .archive-lead { margin-top: 1.5rem; font-size: clamp(1.2rem, 1rem + 0.6vw, 1.5rem); line-height: 1.38; letter-spacing: -0.012em; } .archive-lead em { font-size: 1.1em; line-height: 0.95; color: var(--gold-ink); }
+  .archive .archive-lead { margin-top: 1.5rem; font-size: clamp(1.2rem, 1rem + 0.6vw, 1.5rem); line-height: 1.38; letter-spacing: -0.012em; }
   .archive-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.4rem; margin: 1.8rem 0 0; } .archive-facts dd { margin: 0.15rem 0 0; font-weight: 500; line-height: 1.35; }
   .archive-edu { align-self: start; padding: 1.6rem; border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
   .archive-story > .archive-edu > p:first-child { margin: 0; } .archive-edu h4 { margin: 0.6rem 0 0; font-size: 1.3rem; } .archive-story > .archive-edu > h4 + p { margin-top: 0.3rem; }
   .archive-edu table { width: 100%; margin-top: 1.1rem; border-collapse: collapse; } .archive-edu tr + tr > * { border-top: 1px solid var(--ring); }
-  .archive-edu th { padding: 0.55rem 1rem 0.55rem 0; font-weight: 400; text-align: left; } .archive-edu td { padding: 0.55rem 0; font-weight: 500; text-align: right; }
+  .archive-edu th { padding: 0.55rem 1rem 0.55rem 0; text-align: left; } .archive-edu td { padding: 0.55rem 0; font-weight: 500; text-align: right; }
   .archive-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.7rem; } .archive-tags li { padding: 0.28rem 0.8rem; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--ring); font-size: 0.9rem; }
   .archive-small { font-size: 0.92rem; }
   .archive-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.2rem 2rem; }
   .archive-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2rem 1.5rem; margin-top: 2rem; }
   .archive-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); }
   .archive-list { margin-top: 1.4rem; } .archive-list li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1rem; padding: 0.95rem 0; border-top: 1px solid var(--ring); } .archive-list.is-wide li { grid-template-columns: 10rem minmax(0, 1fr); }
-  .archive-list .mono { padding-top: 0.22rem; } .archive-list :is(strong, .link) { font-weight: 500; } .archive-list .link { display: inline-block; min-height: 1.75rem; }
+  .archive-list .mono { padding-top: 0.22rem; } .archive-list :is(strong, .link) { font-weight: 600; } .archive-list .link { display: inline-block; min-height: 1.75rem; }
   .archive-list div > .muted { display: block; margin-top: 0.2rem; font-size: 0.95rem; } .archive-list p { max-width: 38em; margin: 0.5rem 0 0; font-size: 0.98rem; }
   .archive-nums { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1.8rem 0 2rem; } .archive-nums > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.35rem; padding-right: 1rem; } .archive-nums dt { font-size: 0.92rem; line-height: 1.35; } .archive-nums dd { margin: 0; font-size: clamp(1.4rem, 1rem + 1.4vw, 2.3rem); color: var(--gold-ink); white-space: nowrap; }
   .archive section > .cta { margin-top: 2rem; }
+  .archive-process h4 { margin: 2rem 0 1rem; font-size: 1.3rem; }
   @media (max-width: 63.99rem) { .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .archive-story, .archive-two { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 47.99rem) {
     .archive { width: 100vw; height: calc(100dvh - 1.75rem); margin: auto 0 0; border-radius: 28px 28px 0 0; } .archive-bar { flex-wrap: wrap; } .archive-bar nav { order: 3; width: 100%; margin: -0.4rem 0 0; padding-right: 1rem; } .archive-bar .btn-line { margin-left: auto; }

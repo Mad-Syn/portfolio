@@ -13,25 +13,25 @@ const links = (p.links ?? []).map((l) => ({ ...l, ...resolveLink(l.href) })).fil
 const after = next(p);
 ---
 <dialog id={`case-${p.id}`} class="sheet" aria-labelledby={`case-${p.id}-title`} data-sheet>
-  <div class="sheet-bar"><span class="mono">{p.index} / 09 · {p.kicker}</span><button type="button" data-close class="btn-line">Close <Icon name="close" size={16} /></button></div>
+  <div class="sheet-bar"><span class="label"><span class="mono">{p.index} / 09</span> · {p.kicker}</span><button type="button" data-close class="btn-line">Close <Icon name="close" size={16} /></button></div>
   <div class="sheet-scroll" data-lenis-prevent data-zoom-group>
     <header>
       <h3 id={`case-${p.id}-title`} class="display"><Formula text={p.title} /></h3>
       <p class="muted">{p.role}, {p.period}</p>
     </header>
-    {p.metrics && <dl class="sheet-metrics">{p.metrics.map((m) => <div><dt class="mono muted">{m.k}</dt><dd class="display num"><Formula text={m.v} /></dd></div>)}</dl>}
+    {p.metrics && <dl class="sheet-metrics">{p.metrics.map((m) => <div><dt class="label muted">{m.k}</dt><dd class="display num"><Formula text={m.v} /></dd></div>)}</dl>}
     <figure class="sheet-hero">
       <button type="button" class:list={["dark-surface", v.kind === "image" && "is-photo"]} data-zoom data-hint="Zoom" data-caption={caption} data-src={v.kind === "image" ? asset(v.figure.src) : undefined} data-w={v.kind === "image" ? v.figure.w : undefined} data-h={v.kind === "image" ? v.figure.h : undefined} data-alt={alt} aria-label={`Enlarge figure: ${alt}`} data-visual-clone={p.id}></button>
       <figcaption class="muted">{caption}</figcaption>
     </figure>
-    <section><h4 class="mono">Problem</h4><p class="sheet-lead">{p.context}</p></section>
-    <section><h4 class="mono">Method</h4><ul class="sheet-list">{p.approach.map((a) => <li>{a}</li>)}</ul></section>
-    <section><h4 class="mono">Results</h4><ul class="sheet-list is-strong">{p.outcomes.map((o) => <li><Formula text={o} /></li>)}</ul></section>
-    {p.exhibits?.includes("compositor") && <section><h4 class="mono">Architecture</h4><CompositorDiagram /></section>}
-    {p.figures && <section><h4 class="mono">Figures</h4><div><div class="sheet-figs">{p.figures.map((f) => <FigureButton figure={f} class={f.w / f.h > 3 || f.full ? "is-wide" : undefined} />)}</div>{p.figuresNote && <p class="muted">{p.figuresNote}</p>}</div></section>}
-    <section><h4 class="mono">Stack</h4><div><ul class="sheet-tags mono mono-keep">{p.stack.map((s) => <li>{s}</li>)}</ul>{p.credits && <p class="muted">{p.credits}</p>}{links.map((l) => <a href={l.href} class="link" target="_blank" rel="noopener noreferrer">{l.label}</a>)}</div></section>
-    {p.exhibits?.includes("genie") && <button type="button" class="sheet-next" data-close-to="lab" data-lab-open="genie"><span><small class="mono muted">Runs live on this page</small><strong class="title">Pour a window into the dock</strong></span><Icon name="right" size={28} /></button>}
-    <button type="button" class="sheet-next" data-open={after.id}><span><small class="mono muted">Next project</small><strong class="title"><Formula text={after.title} /></strong></span><Icon name="right" size={28} /></button>
+    <section><h4 class="label">Problem</h4><p class="sheet-lead">{p.context}</p></section>
+    <section><h4 class="label">Method</h4><ul class="sheet-list">{p.approach.map((a) => <li>{a}</li>)}</ul></section>
+    <section><h4 class="label">Results</h4><ul class="sheet-list is-strong">{p.outcomes.map((o) => <li><Formula text={o} /></li>)}</ul></section>
+    {p.exhibits?.includes("compositor") && <section><h4 class="label">Architecture</h4><CompositorDiagram /></section>}
+    {p.figures && <section><h4 class="label">Figures</h4><div><div class="sheet-figs">{p.figures.map((f) => <FigureButton figure={f} class={f.w / f.h > 3 || f.full ? "is-wide" : undefined} />)}</div>{p.figuresNote && <p class="muted">{p.figuresNote}</p>}</div></section>}
+    <section><h4 class="label">Stack</h4><div><ul class="sheet-tags label">{p.stack.map((s) => <li>{s}</li>)}</ul>{p.credits && <p class="muted">{p.credits}</p>}{links.map((l) => <a href={l.href} class="link" target="_blank" rel="noopener noreferrer">{l.label}</a>)}</div></section>
+    {p.exhibits?.includes("genie") && <button type="button" class="sheet-next" data-close-to="lab" data-lab-open="genie"><span><small class="label muted">Runs live on this page</small><strong class="title">Pour a window into the dock</strong></span><Icon name="right" size={28} /></button>}
+    <button type="button" class="sheet-next" data-open={after.id}><span><small class="label muted">Next project</small><strong class="title"><Formula text={after.title} /></strong></span><Icon name="right" size={28} /></button>
   </div>
 </dialog>
 
@@ -57,7 +57,7 @@ const after = next(p);
   #case-urbanpulse .sheet-hero button { aspect-ratio: 16 / 10; border: 1px solid var(--line); }
   .sheet figcaption { margin-top: 0.7rem; font-size: 0.92rem; line-height: 1.5; }
   .sheet section { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1rem 1.5rem; padding-block: 1.7rem; border-top: 1px solid var(--ring); }
-  .sheet h4 { margin: 0; padding-top: 0.25rem; color: var(--gold-ink); }
+  .sheet h4 { margin: 0; padding-top: 0.2rem; font-size: 0.98rem; font-weight: 600; color: var(--gold-ink); }
   .sheet-lead { font-size: 1.2rem; line-height: 1.5; max-width: 60ch; }
   .sheet-list { display: grid; gap: 0.7rem; max-width: 66ch; } .sheet-list li { padding-left: 1.3rem; position: relative; } .sheet-list li::before { content: ""; position: absolute; left: 0; top: 0.68em; width: 0.6rem; height: 1px; background: var(--gold); }
   .sheet-list.is-strong { font-size: 1.1rem; }

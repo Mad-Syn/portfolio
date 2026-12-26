@@ -11,7 +11,7 @@ import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
 
 const LOCAL = `${homedir()}/.hermes/tools/chromium-1254/chrome-linux64/chrome`;
-const CHAPTERS = [["hero", "#top"], ["about", "#about"], ["depth", ".depth"], ["work", "#work"], ["portal", ".portal"], ["honors", "#honors"], ["services", "#services"], ["prelude", ".prelude"], ["lab", "#lab"]];
+const CHAPTERS = [["hero", "#top"], ["about", "#about"], ["work", "#work"], ["portal", ".portal"], ["honors", "#honors"], ["services", "#services"], ["lab", "#lab"]];
 
 /** Runs before the page: marks animation frames and counts layout reads and hit tests made inside them. */
 const spy = () => {

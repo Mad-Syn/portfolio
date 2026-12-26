@@ -6,7 +6,7 @@ import { ScreenPass, smooth } from "./kit";
 import { SKY } from "./shaders";
 
 /** The dark half of the page, from the laptop's screen to the last line. All of it lies on one night. */
-const NIGHT = ["honors", "services", "prelude", "lab", "contact"];
+const NIGHT = ["honors", "services", "lab", "contact"];
 
 /** Layer 0: sky and cloud sea in the hero, aurora in the archive, and the calm obsidian it settles into. All soft gradients, so one pixel
  *  per CSS pixel is plenty. */
@@ -15,12 +15,12 @@ export class BackdropCanvas {
   private readonly lut: DataTexture;
   private readonly uniforms = {
     uSkyLut: { value: null as DataTexture | null }, uRes: { value: new Vector2() }, uRatio: { value: 1 }, uTime: { value: 0 },
-    uDeep: { value: 0 }, uCalm: { value: 1 }, uStill: { value: 0 }, uGlow: { value: new Vector3() }, uLift: { value: 0 }, uMix: { value: new Vector3(1, 0, 0) },
+    uDeep: { value: 0 }, uCalm: { value: 1 }, uStill: { value: 0 }, uLift: { value: 0 }, uMix: { value: new Vector3(1, 0, 0) },
   };
   private readonly sky = new ScreenPass({ fragmentShader: SKY, uniforms: this.uniforms });
   private stale = true;
   private odd = false;
-  /** Once the night has settled its picture depends on these alone, and stays on screen without being drawn again. */
+  /** The night has settled: its picture no longer changes and stays on screen without being drawn again. */
   private settled = false;
   private tall = 1;
 
@@ -49,22 +49,18 @@ export class BackdropCanvas {
   }
 
   frame() {
-    const { p, flat, sky, rects, slots, h } = page, u = this.uniforms, hero = rects.hero.bottom + clamp(h * 0.26, 140, 260), portal = inView("portal") && (flat ? rects.portal.bottom < h + 270 : p.portal > 0.72);
+    const { p, flat, sky, rects, h } = page, u = this.uniforms, hero = rects.hero.bottom + clamp(h * 0.26, 140, 260), portal = inView("portal") && (flat ? rects.portal.bottom < h + 270 : p.portal > 0.72);
     let night = false;
     for (const id of NIGHT) if (inView(id)) night = true;
     if (hero <= 0 && !night && !portal) { this.settled = false; return; }
 
     if (night || portal) {
-      // The aurora calms down behind running text, and from the Services on it sinks into plain obsidian that lasts to the end of the page.
-      const { top, bottom } = rects.prelude, t = 1 - top / h, still = smooth(-0.10, 0.75, t), slot = slots.prelude;
-      // A glow stands behind the figure in the Prelude and travels with him.
-      const glow = slot && bottom > -h * 0.5 ? smooth(0.25, 0.95, t) : 0, pinned = flat ? top : top > 0 ? top : Math.min(0, bottom - h);
-      const gx = glow ? ((slot.x + slot.w / 2 - page.w / 2) / h) * 2 : 0, gy = glow ? 1 - ((pinned + slot.y + slot.h * 0.36) / h) * 2 : 0, g = u.uGlow.value;
-      if (this.settled && still === 1 && !this.stale && g.x === gx && g.y === gy && g.z === glow) return;
+      // The aurora calms down behind running text, and as the Lab comes up it sinks into plain obsidian that lasts to the end of the page.
+      const still = smooth(-0.15, 0.55, 1 - rects.lab.top / h);
+      if (this.settled && still === 1 && !this.stale) return;
       // Only the aurora moves here, over minutes. Every second frame of it is plenty, and the text above gets the time.
       if (!portal && !this.stale && (this.odd = !this.odd)) return;
       if (this.stale) this.resize();
-      g.set(gx, gy, glow);
       u.uDeep.value = 1; u.uStill.value = still;
       u.uCalm.value = 1 - 0.5 * smooth(0.25, 0.95, -rects.honors.top / h);
       this.settled = still === 1;

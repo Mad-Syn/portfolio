@@ -1,4 +1,4 @@
-import { inView, onFrame, onMeasure, page } from "./ScrollDirector";
+import { inView, onFrame, onMeasure, page, type Sky } from "./ScrollDirector";
 import { $, $$, clamp, finePointer, motion, reducedMotion } from "./util";
 
 /**
@@ -18,8 +18,6 @@ class Mover {
     this.x = x; this.y = y;
     this.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
   }
-  /** Out of view a line gives its layer back. */
-  rest() { if (this.x || this.y) { this.x = this.y = 0; this.el.style.transform = ""; } }
 }
 
 /** Wraps every word in a span of its own. Accents and formulas keep their elements, screen readers keep the sentence. */
@@ -46,7 +44,7 @@ function hero() {
   if (!el || !h1) return;
   const light = () => el.classList.add("is-lit");
   if (reducedMotion()) return light();
-  // Each word gets a mask with room for descenders and the tails of the italics; CSS moves it, on the compositor.
+  // Each word gets a mask with room for descenders; CSS moves it, on the compositor.
   words(h1).forEach((w, i) => {
     const inner = document.createElement("span");
     inner.textContent = w.textContent; inner.style.setProperty("--i", String(i));
@@ -56,6 +54,39 @@ function hero() {
   const root = document.documentElement;
   if (root.classList.contains("intro") && !root.classList.contains("intro-lift")) addEventListener("intro:lift", light, { once: true });
   else void document.fonts.ready.then(() => requestAnimationFrame(light));
+}
+
+/* ── Hero: what he says. The line follows the sky, answers a click on him, and is gone before he gets up ── */
+function bubble() {
+  const box = $("[data-hero-bubble]"), say = $("[data-hero-say]"), line = $("[data-hero-line]"), him = $('[data-slot="hero"]');
+  if (!box || !say || !line || !him) return;
+  let sky: Sky = "day", back = 0, want = line.textContent!, turning = false;
+  /** Shrinks towards him, changes the words while nobody can read them, and springs out again. */
+  const tell = (key: Sky | "hey") => {
+    want = say.dataset[key]!;
+    clearTimeout(back);
+    if (key === "hey") back = window.setTimeout(() => tell(sky), 2600);
+    if (turning || line.textContent === want) return;
+    if (reducedMotion()) { line.textContent = want; return; }
+    turning = true;
+    say.animate({ scale: [1, 0.9], opacity: [1, 0] }, { duration: 130, easing: "ease-in", fill: "forwards" }).finished.then((out) => {
+      // Whatever was asked for last, however fast somebody clicks through the skies.
+      line.textContent = want; turning = false;
+      say.animate({ scale: [0.84, 1], opacity: [0, 1] }, { duration: 620, easing: "cubic-bezier(0.32, 1.5, 0.42, 1)" });
+      out.cancel();
+    }, () => { turning = false; });
+  };
+  addEventListener("sky", (e) => tell((sky = (e as CustomEvent<Sky>).detail)));
+  him.addEventListener("click", () => tell("hey"));
+  let was = -1;
+  onFrame(() => {
+    const t = smooth(0.02, 0.20, page.y / Math.max(1, page.rects.hero.height));
+    if (t === was || (Math.abs(t - was) < 0.004 && t > 0 && t < 1)) return;
+    if ((t === 1) !== (was === 1)) box.style.visibility = t === 1 ? "hidden" : "";
+    was = t;
+    box.style.opacity = t ? (1 - t).toFixed(3) : "";
+    box.style.transform = t && !reducedMotion() ? `translate3d(0, ${(-14 * t).toFixed(2)}px, 0)` : "";
+  });
 }
 
 /* ── About: the statement lights up as it is read ── */
@@ -82,26 +113,10 @@ function statement() {
   });
 }
 
-/* ── Depth, Prelude, Footer: lines of type that drift against the scroll ── */
+/* ── Footer: the large mark drifts against the scroll ── */
 function drift() {
-  const [quantum, security, systems] = $$(".depth-words > span").map((el) => new Mover(el));
-  const lockup = $("[data-prelude-words]"), theory = lockup && new Mover(lockup);
   const mark = $(".mono-mark"), brand = mark && new Mover(mark);
-  onFrame(() => {
-    const vw = page.flat ? 0 : page.w / 100, { depth } = page.p;
-    if (inView("depth")) {
-      // The two outer lines start on the margin, so no letter is ever cut by the window's edge.
-      quantum?.to(4 * depth * vw);
-      security?.to((3 - 7 * depth) * vw);
-      systems?.to(3 * depth * vw);
-    } else { quantum?.rest(); security?.rest(); systems?.rest(); }
-    if (inView("prelude")) {
-      // The words slide in from the left and stop where the layout has them, so the gutter beside him stays as wide as it was drawn.
-      theory?.to(-1.5 * (1 - smooth(0.30, 0.94, 1 - page.rects.prelude.top / page.h)) * vw);
-    } else theory?.rest();
-    const c = page.rects.contact;
-    if (brand && inView("contact")) brand.to(0, reducedMotion() ? 0 : -24 + 48 * clamp(c.top / page.h, 0, 1));
-  });
+  onFrame(() => { if (brand && inView("contact")) brand.to(0, reducedMotion() ? 0 : -24 + 48 * clamp(page.rects.contact.top / page.h, 0, 1)); });
 }
 
 /* ── Cards that tip towards the pointer, with a rim of gold light ── */
@@ -170,7 +185,7 @@ function magnets() {
 }
 
 /* ── Segmented controls ── */
-/** Lab: four tabs of one width, so the highlight needs only a step number and CSS springs it there. */
+/** Lab: two tabs of one width, so the highlight needs only a step number and CSS springs it there. */
 function labTabs() {
   const row = $("[data-lab-tabs]"), tabs = $$("[data-lab-tab]");
   addEventListener("lab:tab", () => row?.style.setProperty("--at", String(Math.max(0, tabs.findIndex((t) => t.getAttribute("aria-selected") === "true")))));
@@ -200,5 +215,5 @@ export function glide(row: HTMLElement | null, attr: "aria-pressed" | "aria-curr
 }
 
 export function initKinetic() {
-  hero(); statement(); drift(); tilt(); magnets(); labTabs();
+  hero(); bubble(); statement(); drift(); tilt(); magnets(); labTabs();
 }

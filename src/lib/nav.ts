@@ -1,19 +1,20 @@
 import { socials } from "../data/profile";
 import { resolveLink } from "./links";
 
-/** Every place the header, the drawer, the footer and the palette can go. */
+/** Every place the header, the drawer, the footer and the palette can go, in the order of the page. */
 export const menu = [
   { id: "top", label: "Home" },
-  { id: "work", label: "Work" },
-  { id: "lab", label: "Lab" },
   { id: "about", label: "About" },
+  { id: "work", label: "Work" },
   { id: "honors", label: "Honors" },
   { id: "services", label: "Services" },
+  { id: "lab", label: "Lab" },
   { id: "contact", label: "Contact" },
 ] as const;
 
-/** The header names five of them, the drawer all but the way back up. */
-export const headerLinks = menu.filter((m) => m.id !== "top" && m.id !== "contact");
+/** The header names four of them, the drawer all but the way back up. */
+const inHeader = ["about", "work", "honors", "lab"];
+export const headerLinks = menu.filter((m) => inHeader.includes(m.id));
 export const drawerLinks = menu.filter((m) => m.id !== "top");
 
 const order = ["GitHub", "LinkedIn", "TryHackMe", "Contra"];

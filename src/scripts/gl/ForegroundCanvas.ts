@@ -5,7 +5,7 @@ import { type Box, inView, page } from "../ScrollDirector";
 import { chime } from "../SoundEngine";
 import { $$, clamp, motion, reducedMotion } from "../util";
 import { type Engine, SKY_SIZE } from "../wasm";
-import { Avatar, CONDUCT, FLOAT, type Frame, HALO, idlePose, PLINTH, type Pose, SEAT, STAND, Stance } from "./Avatar";
+import { Avatar, FLOAT, idlePose, PLINTH, type Pose, SEAT, STAND, Stance } from "./Avatar";
 import { type GenieFrame, GeniePass } from "./GeniePass";
 import { compile, grainTexture, lerp, pause, smooth } from "./kit";
 import { PortalRig, THROUGH } from "./PortalRig";
@@ -13,18 +13,13 @@ import { WorkRail } from "./WorkRail";
 
 const FOV = 26, VIEW = 4, EYE = VIEW / 2 / Math.tan((FOV * Math.PI) / 360);
 
-/** The build script measures each pose from the front. These two are turned on the page: the laptop reaches out to one side, and the
- *  halo is wider and higher than he is. */
-const TURNED: Record<number, Partial<Frame>> = { [FLOAT]: { left: 0.68, right: 0.56 }, [CONDUCT]: { top: HALO.y + HALO.reach * 0.88, left: HALO.reach, right: HALO.reach } };
 /** The places the layout keeps for him, and his pose in each. */
-const PLACES = ["hero", "about", "depth", "prelude"] as const;
+const PLACES = ["hero", "about"] as const;
 type Place = (typeof PLACES)[number];
 type Whereabouts = Place | "journey" | "";
-const POSE: Record<Place, number> = { hero: SEAT, about: STAND, depth: FLOAT, prelude: CONDUCT };
+const POSE: Record<Place, number> = { hero: SEAT, about: STAND };
 /** The plinth is seen from a little above. */
 const TILT = 0.09;
-/** He starts to rise when the Prelude fills this share of the window. */
-const RISE = 0.36;
 /** A place in the window: world units, and his size there. */
 interface Spot { x: number; y: number; k: number }
 const nowhere = (): Spot => ({ x: 0, y: 0, k: 1 });
@@ -44,16 +39,15 @@ export class ForegroundCanvas {
   private dirty = true;
   private readonly pose: Pose = idlePose();
   private readonly stance = new Stance();
-  private readonly spots: Record<Place, Spot> = { hero: nowhere(), about: nowhere(), depth: nowhere(), prelude: nowhere() };
+  private readonly spots: Record<Place, Spot> = { hero: nowhere(), about: nowhere() };
   /** What the audit reads: where he is, how often he was drawn in this frame and at most in any frame, and how far along his way. */
-  readonly companion = { place: "" as Whereabouts, draws: 0, most: 0, toAbout: 0, toDepth: 0, toWork: 0, mix: this.stance.mix, pose: this.pose };
+  readonly companion = { place: "" as Whereabouts, draws: 0, most: 0, toAbout: 0, toWork: 0, mix: this.stance.mix, pose: this.pose };
   /** He was out of the picture a frame ago. */
   private woke = true;
   private welcomed = false;
   private readonly titles = [...document.querySelectorAll<HTMLElement>("[data-portal-title]")];
-  private readonly words = document.querySelector<HTMLElement>("[data-prelude-words]")!;
   private readonly paper = document.querySelector<HTMLElement>("[data-portal-paper]")!;
-  private readonly dom = { titles: -1, words: -1, paper: -1 };
+  private readonly dom = { titles: -1, paper: -1 };
 
   constructor(private readonly host: HTMLElement, engine: Engine, noise: Uint8Array) {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance" });
@@ -109,7 +103,7 @@ export class ForegroundCanvas {
     pmrem.dispose();
     await this.avatar.ready;
     await pause();
-    this.avatar.update(Object.assign(this.pose, { halo: 1 }), this.stance, true);
+    this.avatar.update(this.pose, this.stance, true);
     await this.prime(this.avatar.scene, this.camera);
     // Counted by the scene itself, so it holds for every way of drawing him.
     this.avatar.scene.onBeforeRender = () => { this.companion.draws++; };
@@ -152,18 +146,14 @@ export class ForegroundCanvas {
     c.most = Math.max(c.most, c.draws);
   }
 
-  /* ── The companion: one figure, drawn once per frame. He walks the page with the visitor, from the plinth in the hero to the left of
-     About, up into the air beside the headline in Depth and out to the right. He is at home in the window and not in a section, so no
-     border ever cuts him. After the archive he rises again in the Prelude. ── */
+  /* ── The companion: one figure, drawn once per frame. He gets up from the plinth in the hero, glides to the left of About, waves, and
+     leaves over the left edge before the exhibits arrive. He is at home in the window and not in a section, so no border ever cuts him. ── */
 
   /** Which part of his way he is on, or nothing while he is out of the picture. The flat layout has no way to walk: there he simply
    *  stands in the place that shows the most of itself. */
   private whereabouts(): Whereabouts {
     const { rects, flat, h } = page;
-    if (!flat) {
-      if (rects.work.top > h * 0.32) return "journey";
-      return inView("prelude") && rects.prelude.top < h * (1 - RISE) ? "prelude" : "";
-    }
+    if (!flat) return rects.work.top > h * 0.28 ? "journey" : "";
     let best: Whereabouts = "", most = 0;
     for (const id of PLACES) {
       const s = page.slots[id];
@@ -176,11 +166,11 @@ export class ForegroundCanvas {
   /** Where a place begins in the window right now, for the layouts in which he is part of the page. */
   private floor(id: Place) { const b = page.rects[id]; return page.flat && id !== "about" ? b.top : this.top(b); }
 
-  /** The spot in a slot the layout has reserved: soles or the last step on its lower edge, hair or fingertips at the upper one. */
+  /** The spot in a slot the layout has reserved: soles or the last step on its lower edge, hair at the upper one. */
   private settle(id: Place, top: number): Spot {
-    const out = this.spots[id], s = page.slots[id], k = POSE[id], f = this.avatar.frames[k], turned = TURNED[k], seat = +(k === SEAT), reach = PLINTH.reach * seat;
+    const out = this.spots[id], s = page.slots[id], k = POSE[id], f = this.avatar.frames[k], seat = +(k === SEAT), reach = PLINTH.reach * seat;
     if (!s) return out;
-    const up = seat ? 1.26 : (turned?.top ?? f.top), left = seat ? PLINTH.wide / 2 : (turned?.left ?? f.left), right = seat ? PLINTH.wide / 2 : (turned?.right ?? f.right);
+    const up = seat ? 1.26 : f.top, left = seat ? PLINTH.wide / 2 : f.left, right = seat ? PLINTH.wide / 2 : f.right;
     const h = (s.h / this.h) * VIEW, w = (s.w / this.h) * VIEW, low = seat ? PLINTH.base + reach * Math.sin(TILT) : f.base + 0.03, across = (left + right) * 1.03;
     let size = h / 2.1, base = low;
     // The front corner of the plinth is nearer than the rest and tips towards the camera, so it reaches lower. Three rounds settle it.
@@ -197,10 +187,8 @@ export class ForegroundCanvas {
   private drawCompanion(here: Exclude<Whereabouts, "">, still: boolean) {
     const o = this.pose, atOnce = still || this.woke;
     if (this.woke) { this.woke = false; this.avatar.wake(); }
-    o.roll = o.halo = o.noir = 0;
-    if (here === "journey") this.journey(atOnce, still);
-    else if (here === "prelude") this.prelude(atOnce);
-    else this.stay(here, atOnce);
+    o.roll = 0;
+    if (here === "journey") this.journey(atOnce, still); else this.stay(here, atOnce);
     // Behind an edge of the window, on his way in or out: nothing to draw.
     const half = ((this.w / this.h) * VIEW) / 2, k = o.scale;
     if (o.x - k > half || o.x + k < -half || o.y + 2.2 * k < -VIEW / 2 || o.y - 1.1 * k > VIEW / 2) return;
@@ -210,54 +198,33 @@ export class ForegroundCanvas {
     this.renderer.clearDepth();
   }
 
-  /** Hero, About and Depth are three waypoints in the window. The scroll moves him along the line between them; every number is a blend
-   *  of two neighbours, so there is no frame in which anything about him jumps. */
+  /** The hero and About are two waypoints in the window, and the way out begins at the second. The scroll moves him along; every number is
+   *  a blend of two neighbours, so there is no frame in which anything about him jumps. */
   private journey(atOnce: boolean, still: boolean) {
-    const o = this.pose, c = this.companion, { rects, h } = page;
-    const down = (c.toAbout = smooth(0.06, 0.88, clamp(-rects.hero.top / rects.hero.height, 0, 1)));
-    const up = (c.toDepth = smooth(0.08, 0.90, clamp((h - rects.depth.top) / h, 0, 1)));
-    const away = (c.toWork = smooth(0.04, 0.68, clamp((h - rects.work.top) / h, 0, 1)));
-    const from = up ? this.settle("about", 0) : this.settle("hero", 0), to = up ? this.settle("depth", 0) : this.settle("about", 0), t = up || down, swell = Math.sin(Math.PI * t);
+    const o = this.pose, c = this.companion, { rects, h } = page, from = this.settle("hero", 0), to = this.settle("about", 0);
+    const t = (c.toAbout = smooth(0.06, 0.88, clamp(-rects.hero.top / rects.hero.height, 0, 1))), swell = Math.sin(Math.PI * t);
+    const away = (c.toWork = smooth(0.05, 0.62, clamp((h * 1.25 - rects.work.top) / h, 0, 1)));
+    // Down into the studio: sideways first, then down, like someone stepping off a ledge.
     o.scale = lerp(from.k, to.k, t);
-    if (!up) {
-      // Down into the studio: sideways first, then down, like someone stepping off a ledge.
-      o.x = lerp(from.x, to.x, lerp(t, Math.sin((t * Math.PI) / 2), 0.55));
-      o.y = lerp(from.y, to.y, t) - 0.10 * swell;
-      o.turn = lerp(0.42, 0.08, t) - 0.34 * swell; o.pitch = lerp(TILT, 0.05, t); o.roll = 0.06 * swell; o.lean = this.lean * 0.5;
-      o.float = lerp(0.8, 0, t) + 0.4 * swell; o.plinth = 1 - smooth(0, 0.42, t);
-      o.studio = smooth(0.12, 0.72, t); o.shadow = smooth(0.74, 1, t);
-      this.stance.between(SEAT, STAND, smooth(0.04, 0.60, t), atOnce);
-      if (t > 0.78 && !this.welcomed && !still) { this.welcomed = true; this.avatar.greet(1.6); }
-    } else {
-      // Off the floor, up and across to the headline.
-      o.x = lerp(from.x, to.x, t);
-      o.y = lerp(from.y, to.y, t) + 0.14 * swell;
-      o.turn = lerp(0.08, -0.56, t) + 0.62 * swell * (1 - t); o.pitch = 0.05; o.roll = -0.09 * swell; o.lean = this.lean * lerp(0.4, 1, t);
-      o.float = t; o.plinth = 0; o.studio = 1; o.shadow = 1 - smooth(0, 0.28, t);
-      this.stance.between(STAND, FLOAT, smooth(0.04, 0.72, t), atOnce);
-      // And out to the right, so the rail below has the stage to itself.
-      o.x += away * 2.5; o.scale *= 1 - 0.12 * away; o.turn += away * 0.85; o.roll -= away * 0.13;
-    }
-  }
-
-  /** He rises in the dark studio, poised, and the lattice behind his shoulders lights up last. */
-  private prelude(atOnce: boolean) {
-    const o = this.pose, { rects, flat } = page, t = 1 - rects.prelude.top / page.h, at = this.settle("prelude", this.floor("prelude")), enter = flat ? 1 : smooth(RISE, 0.94, t);
-    o.x = at.x; o.y = at.y - (1 - enter) * 2.6; o.scale = at.k;
-    o.turn = lerp(0.5, -0.30, flat ? 1 : smooth(0.46, 1.10, t)); o.pitch = 0.05; o.lean = this.lean * 0.4; o.float = 0; o.plinth = 0; o.studio = o.noir = 1; o.shadow = enter;
-    // It stands well behind him, so away from the middle of the window perspective would pull it off his shoulders.
-    o.haloX = 0.04 - (o.x * HALO.z) / EYE;
-    o.halo = flat ? 1 : smooth(0.72, 0.98, t);
-    this.stance.between(CONDUCT, CONDUCT, 1, atOnce);
+    o.x = lerp(from.x, to.x, lerp(t, Math.sin((t * Math.PI) / 2), 0.55));
+    o.y = lerp(from.y, to.y, t) - 0.10 * swell;
+    o.turn = lerp(0.42, 0.08, t) - 0.34 * swell; o.pitch = lerp(TILT, 0.05, t); o.roll = 0.06 * swell; o.lean = this.lean * 0.5;
+    o.float = lerp(0.8, 0, t) + 0.4 * swell; o.plinth = 1 - smooth(0, 0.42, t);
+    o.studio = smooth(0.12, 0.72, t); o.shadow = smooth(0.74, 1, t);
+    if (t > 0.78 && !this.welcomed && !still) { this.welcomed = true; this.avatar.greet(1.6); }
+    if (!away) return this.stance.between(SEAT, STAND, smooth(0.04, 0.60, t), atOnce);
+    // Off the floor, a last lean into the air and out to the left, so the rail has the stage to itself. He sets off before the next headline
+    // comes up, or it would pass behind his shoes. Wide windows take a longer step.
+    o.x -= away * Math.max(2.4, (this.w / this.h) * VIEW * 0.375); o.y += away * 0.25; o.turn -= away * 0.75; o.scale *= 1 - 0.10 * away;
+    o.roll = 0.10 * Math.sin(Math.PI * away); o.float = away; o.shadow = 1 - smooth(0, 0.28, away);
+    this.stance.between(STAND, FLOAT, smooth(0.06, 0.80, away), atOnce);
   }
 
   /** The flat layout: he keeps to one place and moves with the page. */
   private stay(id: Place, atOnce: boolean) {
-    if (id === "prelude") return this.prelude(atOnce);
-    const o = this.pose, at = this.settle(id, this.floor(id)), k = POSE[id];
+    const o = this.pose, at = this.settle(id, this.floor(id)), k = POSE[id], seat = +(id === "hero");
     o.x = at.x; o.y = at.y; o.scale = at.k; o.lean = this.lean * 0.5;
-    o.turn = id === "hero" ? 0.42 : id === "about" ? 0.08 : -0.55; o.pitch = id === "hero" ? TILT : 0.05;
-    o.float = id === "hero" ? 0.8 : id === "depth" ? 1 : 0; o.plinth = +(id === "hero"); o.studio = +(id !== "hero"); o.shadow = +(id === "about");
+    o.turn = seat ? 0.42 : 0.08; o.pitch = seat ? TILT : 0.05; o.float = 0.8 * seat; o.plinth = seat; o.studio = o.shadow = 1 - seat;
     this.stance.between(k, k, 1, atOnce);
   }
 
@@ -285,10 +252,9 @@ export class ForegroundCanvas {
   /** The few DOM fades that belong to the 3D stages. Written only when a value really changes. */
   private syncDom() {
     const p = page.p.portal, lost = page.flat || !this.portal.loaded, { dom } = this;
-    const titles = lost ? 1 : 1 - smooth(0.40, 0.52, p), paper = lost || p < THROUGH ? 1 : 0, words = page.flat ? 1 : smooth(0.30, 0.68, 1 - page.rects.prelude.top / page.h);
+    const titles = lost ? 1 : 1 - smooth(0.40, 0.52, p), paper = lost || p < THROUGH ? 1 : 0;
     if (titles !== dom.titles) { dom.titles = titles; for (let i = 0; i < this.titles.length; i++) this.titles[i].style.opacity = String(titles); }
     if (paper !== dom.paper) this.paper.style.opacity = String((dom.paper = paper));
-    if (words !== dom.words) this.words.style.opacity = String((dom.words = words));
   }
 
   /** Called by the Genie lab. The first call builds the pass. */

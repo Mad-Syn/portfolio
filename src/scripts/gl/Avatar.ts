@@ -1,4 +1,4 @@
-import { type AnimationClip, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Euler, Float32BufferAttribute, Group, HemisphereLight, LineBasicMaterial, LineSegments, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, PointLight, Quaternion, Scene, SkinnedMesh, SRGBColorSpace, type Texture, Vector3 } from "three";
+import { type AnimationClip, BufferAttribute, CanvasTexture, Color, DirectionalLight, DoubleSide, Euler, Group, HemisphereLight, type Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, PointLight, Quaternion, Scene, SkinnedMesh, SRGBColorSpace, type Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { page } from "../ScrollDirector";
@@ -9,14 +9,12 @@ import { lapScreen } from "./screens";
 
 type Lamp = [color: string, power: number, at: [number, number, number]];
 interface Look { key: Lamp; rimA: Lamp; rimB: Lamp; hemi: [string, string, number]; env: number; screen: [string, number] }
-/** The figure is lit by the sky it sits in: day, sunset or night, then by the matte stone studio, and last by the dark one, where emerald
- *  and antique gold draw his outline out of the obsidian. */
+/** The figure is lit by the sky it sits in, day, sunset or night, and then by the matte stone studio. */
 const LOOKS: Look[] = [
   { key: ["#fff7ec", 2.8, [2.6, 3.6, 3.2]], rimA: ["#c4dcf6", 2.4, [-3, 2.4, -2.4]], rimB: ["#ffffff", 1.2, [2.8, 2.2, -2.6]], hemi: ["#d6e7f8", "#b9b2a4", 1.15], env: 0.5, screen: ["#b9e6d6", 0.25] },
   { key: ["#ffc08a", 3.1, [-3.2, 1.7, 2.3]], rimA: ["#ff8b4a", 5.5, [-3, 1.6, -2.2]], rimB: ["#ffc88a", 3.4, [3, 2, -2.6]], hemi: ["#8d6b8c", "#6a4034", 1.0], env: 0.32, screen: ["#ffd9a0", 0.7] },
   { key: ["#b9cfc6", 0.95, [2.2, 3.4, 3]], rimA: ["#35c493", 4.6, [-3, 2.6, -2.2]], rimB: ["#d9b56c", 3.8, [3, 2.2, -2.4]], hemi: ["#2b5548", "#0d1713", 1.25], env: 0.2, screen: ["#cfeade", 1.9] },
   { key: ["#fff6ea", 2.7, [2.4, 3.6, 3.4]], rimA: ["#f3efe6", 1.7, [-3, 2.4, -2.4]], rimB: ["#f3dfb4", 1.7, [3, 2, -2.6]], hemi: ["#f1eee6", "#d3cdc0", 1.15], env: 0.58, screen: ["#b9e6d6", 0.25] },
-  { key: ["#f3ead8", 1.55, [2.2, 3.4, 3.4]], rimA: ["#35c493", 7.2, [-3, 2.4, -2.0]], rimB: ["#d9b56c", 7.6, [3, 2.4, -2.2]], hemi: ["#3b5a4e", "#141c18", 1.35], env: 0.34, screen: ["#cfeade", 1.2] },
 ];
 /** Each look flattened to 33 numbers, so blending all of them every frame is one loop over a buffer. */
 const ROW = 33;
@@ -25,9 +23,10 @@ const TABLE = LOOKS.map((l) => {
   return new Float32Array([...lamp(l.key), ...lamp(l.rimA), ...lamp(l.rimB), ...rgb(l.hemi[0]), ...rgb(l.hemi[1]), l.hemi[2], l.env, ...rgb(l.screen[0]), l.screen[1]]);
 });
 
-/** The four poses, in the order of the chapters. The model carries them as one-frame animations of these names. */
-const POSES = ["SeatTyping", "StandWave", "ZeroGFloat", "ConductRing"] as const;
-export const SEAT = 0, STAND = 1, FLOAT = 2, CONDUCT = 3;
+/** On the plinth, in the studio, and in the air on his way out. The model carries them as one-frame animations of these names; a fourth
+ *  one in there, `ConductRing`, is not used by the page. */
+const POSES = ["SeatTyping", "StandWave", "ZeroGFloat"] as const, N = POSES.length;
+export const SEAT = 0, STAND = 1, FLOAT = 2;
 /** The plinth at scale 1: down to its last step, out to a corner, across. */
 export const PLINTH = { base: 0.862, reach: 0.62, wide: 1.06 };
 /** The room a pose takes at scale 1, measured from the seat by the build script. */
@@ -38,38 +37,35 @@ const PIVOT = -0.17;
 const GROUND = -0.5603;
 
 /** `float` lets the whole piece hover, `shadow` puts it on the ground, `lean` follows the scroll, `roll` banks him into a glide. `studio`
- *  takes the light from the sky to the matte stone, `noir` from there to the dark studio, `plinth` is how much of the plinth is left. */
-export interface Pose { x: number; y: number; scale: number; turn: number; pitch: number; lean: number; roll: number; float: number; plinth: number; halo: number; haloX: number; studio: number; noir: number; shadow: number }
-export const idlePose = (): Pose => ({ x: 0, y: 0, scale: 1, turn: 0, pitch: 0.09, lean: 0, roll: 0, float: 0, plinth: 1, halo: 0, haloX: 0, studio: 1, noir: 0, shadow: 1 });
+ *  takes the light from the sky to the matte stone, `plinth` is how much of the plinth is left. */
+export interface Pose { x: number; y: number; scale: number; turn: number; pitch: number; lean: number; roll: number; float: number; plinth: number; studio: number; shadow: number }
+export const idlePose = (): Pose => ({ x: 0, y: 0, scale: 1, turn: 0, pitch: 0.09, lean: 0, roll: 0, float: 0, plinth: 1, studio: 1, shadow: 1 });
 
 /** How far he is into each pose. The scroll sets the goal, the body follows a moment later. */
 export class Stance {
-  readonly mix = new Float32Array([1, 0, 0, 0]);
+  readonly mix = new Float32Array([1, 0, 0]);
   lookX = 0; lookY = 0;
   /** `share` of the way from pose `a` to pose `b`; `at once` when he was out of sight or nothing on the page should move. */
   between(a: number, b: number, share: number, atOnce: boolean) {
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < N; k++) {
       const goal = (k === a ? 1 - share : 0) + (k === b ? share : 0);
       this.mix[k] = atOnce ? goal : damp(this.mix[k], goal, 11, page.dt);
     }
   }
 }
 
-/** One bone or prop: its rotation (and position) in all four poses, and for the right arm the ends of its gestures. */
+/** One bone or prop: its rotation (and position) in every pose, and for the right arm the two ends of its wave. */
 interface Joint { node: Object3D; q: Float32Array; p?: Float32Array; reach?: Quaternion[] }
 interface Hand { hand: Object3D; curl: Vector3; fingers: Object3D[]; tips: Object3D[]; foot: Object3D; phase: number }
 interface Drape { weights: number[]; at: number; pose: number; right: boolean }
 interface Rig { joints: Joint[]; head: Object3D; torso: Object3D; shoulders: Object3D[]; hands: Hand[]; shins: Object3D[]; eyes: Object3D[]; glints: Object3D[]; plinth: Object3D[]; laptop: Object3D; inside: Object3D[]; drapes: Drape[]; smile: { weights: number[]; at: number } }
 
-/** Blends four rotations by weight. They all sit in one hemisphere, so the normalized sum takes the short way. */
+/** Blends the rotations of the poses by weight. They all sit in one hemisphere, so the normalized sum takes the short way. */
 function blend(out: Quaternion, q: Float32Array, w: Float32Array) {
   let x = 0, y = 0, z = 0, s = 0;
-  for (let k = 0; k < 4; k++) { const v = w[k], o = k * 4; if (v < 1e-4) continue; x += q[o] * v; y += q[o + 1] * v; z += q[o + 2] * v; s += q[o + 3] * v; }
+  for (let k = 0; k < N; k++) { const v = w[k], o = k * 4; if (v < 1e-4) continue; x += q[o] * v; y += q[o + 1] * v; z += q[o + 2] * v; s += q[o + 3] * v; }
   out.set(x, y, z, s).normalize();
 }
-/** The lattice stands behind his shoulders like a crown: how high its middle is above the seat, how far back, its scale, how far it leans
- * back from upright, and its roll. `reach` is its outer radius as it is drawn. */
-export const HALO = { y: 1.30, z: -0.90, scale: 0.60, back: -0.50, roll: -0.20, reach: 0.80 };
 const X = new Vector3(1, 0, 0), spin = new Quaternion(), aim = new Quaternion(), tilt = new Euler();
 
 export class Avatar {
@@ -83,7 +79,6 @@ export class Avatar {
   private readonly hemi = new HemisphereLight();
   private readonly screen = new PointLight("#fff", 0, 2.2, 1.6);
   private readonly mixed = new Float32Array(ROW);
-  private readonly halo = lattice();
   private readonly ground = softDisc(2.5, 2.7, 0.62);
   private rig?: Rig;
   /** Both eyes stay open for the first seconds after he appears. */
@@ -96,10 +91,9 @@ export class Avatar {
   greets = 0;
   private greetedAt = -99; private greetFor = 1.4; private noddedAt = -99;
   private beat = 0;
-  private ring = 0; private ringX = 0; private ringZ = 0;
 
   constructor(url: string, engine: Engine, grain: Texture) {
-    this.root.add(this.figure, this.halo.group);
+    this.root.add(this.figure);
     this.figure.add(this.ground);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.renderOrder = -1;
@@ -122,8 +116,8 @@ export class Avatar {
       }
       // Cloth is fitted per pose and per side, so the right sleeve can follow a wave while the left one keeps typing.
       for (const [name, at] of Object.entries(o.morphTargetDictionary ?? {})) {
-        const [pose, side] = name.split(".");
-        if (side) drapes.push({ weights: o.morphTargetInfluences!, at, pose: POSES.indexOf(pose as (typeof POSES)[number]), right: side === "R" });
+        const [of, side] = name.split("."), pose = POSES.indexOf(of as (typeof POSES)[number]);
+        if (side && pose >= 0) drapes.push({ weights: o.morphTargetInfluences!, at, pose, right: side === "R" });
       }
     });
     onePiece(body);
@@ -139,13 +133,13 @@ export class Avatar {
       const c = clip(name);
       this.frames[k] = c.userData as unknown as Frame;
       for (const t of c.tracks) {
-        const [node, what] = t.name.split("."), j = joints.get(node) ?? { node: n[node], q: new Float32Array(16) };
+        const [node, what] = t.name.split("."), j = joints.get(node) ?? { node: n[node], q: new Float32Array(N * 4) };
         joints.set(node, j);
-        if (what === "position") (j.p ??= new Float32Array(12)).set(t.values, k * 3);
+        if (what === "position") (j.p ??= new Float32Array(N * 3)).set(t.values, k * 3);
         else { const v = t.values, flip = v[0] * j.q[0] + v[1] * j.q[1] + v[2] * j.q[2] + v[3] * j.q[3] < 0 ? -1 : 1; for (let i = 0; i < 4; i++) j.q[k * 4 + i] = v[i] * flip; }
       }
     });
-    ["WaveIn", "WaveOut", "ConductLift"].forEach((name, k) => { for (const t of clip(name).tracks) ((joints.get(t.name.split(".")[0])!.reach ??= [])[k] = new Quaternion().fromArray(t.values)); });
+    ["WaveIn", "WaveOut"].forEach((name, k) => { for (const t of clip(name).tracks) ((joints.get(t.name.split(".")[0])!.reach ??= [])[k] = new Quaternion().fromArray(t.values)); });
 
     const hand = (s: "L" | "R", phase: number): Hand => ({ phase, hand: n[`Hand${s}`], curl: new Vector3().fromArray(n[`Index${s}`].userData.curl as number[]), fingers: ["Index", "Middle", "Ring"].map((f) => n[f + s]), tips: ["Index", "Middle", "Ring"].map((f) => n[`${f}Tip${s}`]), foot: n[`Foot${s}`] });
     const face = n.FaceDetails as Mesh;
@@ -167,9 +161,9 @@ export class Avatar {
   /** 0..1 while he waves. */
   get greeting() { const u = page.time - this.greetedAt; return u > this.greetFor ? 0 : smooth(0, 0.22, u) * (1 - smooth(this.greetFor - 0.45, this.greetFor, u)); }
 
-  private light(studio: number, noir: number) {
-    const m = this.mixed, sky = page.sky, dark = studio * noir, stone = studio - dark, k = 1 - studio;
-    for (let i = 0; i < ROW; i++) m[i] = TABLE[0][i] * sky.day * k + TABLE[1][i] * sky.sunset * k + TABLE[2][i] * sky.night * k + TABLE[3][i] * stone + TABLE[4][i] * dark;
+  private light(studio: number) {
+    const m = this.mixed, sky = page.sky, k = 1 - studio;
+    for (let i = 0; i < ROW; i++) m[i] = TABLE[0][i] * sky.day * k + TABLE[1][i] * sky.sunset * k + TABLE[2][i] * sky.night * k + TABLE[3][i] * studio;
     for (let i = 0; i < 3; i++) { const l = this.lamps[i], o = i * 7; l.color.setRGB(m[o], m[o + 1], m[o + 2]); l.intensity = m[o + 3]; l.position.set(m[o + 4], m[o + 5], m[o + 6]); }
     this.hemi.color.setRGB(m[21], m[22], m[23]); this.hemi.groundColor.setRGB(m[24], m[25], m[26]); this.hemi.intensity = m[27];
     this.scene.environmentIntensity = m[28];
@@ -177,10 +171,10 @@ export class Avatar {
   }
 
   update(pose: Pose, stance: Stance, still: boolean) {
-    const t = page.time, { dt } = page, rig = this.rig, m = stance.mix, seat = m[SEAT], stand = m[STAND], float = m[FLOAT], conduct = m[CONDUCT];
+    const t = page.time, { dt } = page, rig = this.rig, m = stance.mix, seat = m[SEAT], stand = m[STAND], float = m[FLOAT];
     const wave = this.greeting, since = t - this.greetedAt;
-    if (!still) { this.beat += dt * lerp(2.1, 9.6, wave); this.ring += dt * (0.10 + 0.05 * Math.sin(this.ring * 6)); }
-    this.light(pose.studio, pose.noir);
+    if (!still) this.beat += dt * lerp(2.1, 9.6, wave);
+    this.light(pose.studio);
     // Two slow waves that never line up, so the hovering does not read as a loop.
     const buoy = pose.float * (0.022 * Math.sin(t * 0.9) + 0.012 * Math.cos(t * 1.45)), hop = wave * 0.045 * Math.abs(Math.sin(since * 6.4)) * (1 - seat * 0.7);
     this.root.position.set(pose.x, pose.y + buoy, 0);
@@ -191,15 +185,14 @@ export class Avatar {
     for (const j of rig.joints) {
       const { node, p, reach } = j;
       blend(node.quaternion, j.q, m);
-      if (p) node.position.set(p[0] * seat + p[3] * stand + p[6] * float + p[9] * conduct, p[1] * seat + p[4] * stand + p[7] * float + p[10] * conduct, p[2] * seat + p[5] * stand + p[8] * float + p[11] * conduct);
+      if (p) node.position.set(p[0] * seat + p[3] * stand + p[6] * float, p[1] * seat + p[4] * stand + p[7] * float, p[2] * seat + p[5] * stand + p[8] * float);
       if (!reach) continue;
-      // The right arm: the conductor's stroke keeps time with the ring's six-fold turn, a wave goes over everything.
-      if (conduct > 0.01) node.quaternion.slerp(reach[2], conduct * (0.5 + 0.5 * Math.sin(this.ring * 6)));
+      // The right arm: a wave goes over everything.
       const up = Math.max(stand, wave);
       if (up > 0.01) node.quaternion.slerp(aim.slerpQuaternions(reach[0], reach[1], 0.5 + 0.5 * Math.sin(this.beat) * lerp(0.2, 1, wave)), up);
     }
     for (const d of rig.drapes) d.weights[d.at] = d.right ? m[d.pose] * (1 - wave) + (d.pose === STAND ? wave : 0) : m[d.pose];
-    rig.smile.weights[rig.smile.at] = Math.max(stand * 0.75, wave, conduct * 0.35, float * 0.2);
+    rig.smile.weights[rig.smile.at] = Math.max(stand * 0.75, wave, float * 0.2);
 
     // Look at the pointer, relative to where the head is on screen; the shoulders follow a little.
     const active = !still && page.pointer.px >= 0, high = this.frames.length ? lerp(0.9, 1.35, 1 - seat) : 0.9;
@@ -219,7 +212,7 @@ export class Avatar {
       const busy = (seat + float * 0.85) * (k ? 1 - wave : 1), burst = busy < 0.01 ? 0 : smooth(-0.35, 0.25, Math.sin(t * 0.8 + ph * 0.6) + 0.35 * Math.sin(t * 2.3 + ph)) * busy;
       h.hand.quaternion.multiply(spin.setFromAxisAngle(h.curl, 0.035 * Math.sin(t * 5.1 + ph) * burst));
       for (let i = 0; i < 3; i++) {
-        const press = 0.30 * burst * Math.max(0, Math.sin(t * (8.3 + i * 1.7) + ph + i * 2.1)) ** 2 + conduct * 0.05 * Math.sin(t * 1.1 + i * 0.7 + ph);
+        const press = 0.30 * burst * Math.max(0, Math.sin(t * (8.3 + i * 1.7) + ph + i * 2.1)) ** 2;
         h.fingers[i].quaternion.premultiply(spin.setFromAxisAngle(h.curl, press));
         h.tips[i].quaternion.premultiply(spin.setFromAxisAngle(h.curl, press * 0.5));
       }
@@ -234,44 +227,28 @@ export class Avatar {
     for (let i = 0; i < 4; i++) rig.glints[i].visible = blink > 0.6;
 
     // In the air the laptop hovers a little out of step with him, but never so far that his fingers leave the keys or sink into them.
-    // While he conducts it is out of the way.
-    const lap = rig.laptop, size = 1 - smooth(0.05, 0.7, conduct);
-    lap.visible = size > 0.02;
+    const lap = rig.laptop;
     for (const o of rig.inside) o.visible = seat + float > 0.004;
-    lap.scale.setScalar(Math.max(size, 0.001));
     if (float > 0.01) {
       lap.position.x += float * 0.005 * Math.cos(t * 0.62); lap.position.y += float * 0.004 * Math.sin(t * 0.85 + 0.8);
       lap.quaternion.multiply(spin.setFromEuler(tilt.set(float * 0.010 * Math.sin(t * 0.71), float * 0.014 * Math.sin(t * 0.53), 0)));
     }
     // The glow hangs over the keyboard and travels with it.
     this.screen.position.set(0, 0.23, 0.22).applyQuaternion(lap.quaternion).add(lap.position);
-    this.screen.intensity *= (seat + float * 4.5) * size;
+    this.screen.intensity *= seat + float * 4.5;
     this.figure.position.y = hop;
 
     // The plinth sinks a quarter of a unit and dissolves as he gets up.
     this.fade.value = pose.plinth;
     for (const p of rig.plinth) { p.visible = pose.plinth > 0.004; p.position.y = (pose.plinth - 1) * 0.25; }
     this.ground.visible = pose.shadow > 0.01;
-    this.ground.material.opacity = pose.shadow * (seat + (stand + conduct) * 0.9);
+    this.ground.material.opacity = pose.shadow * (seat + stand * 0.9);
     this.ground.scale.setScalar(seat + (1 - seat) * 0.44);
     this.ground.position.set(0, seat * (0.002 - PLINTH.base) + (1 - seat) * (GROUND + 0.004) - hop, 0.08 * seat + (1 - seat) * 0.03);
-
-    const halo = this.halo;
-    halo.group.visible = pose.halo > 0.01;
-    if (halo.group.visible) {
-      // The pointer tips the ring a little, and each stroke of his hand sends a tremor through it.
-      this.ringX = damp(this.ringX, active ? page.pointer.y * 0.055 : 0, 3.5, dt); this.ringZ = damp(this.ringZ, active ? -page.pointer.x * 0.07 : 0, 3.5, dt);
-      const stroke = 0.012 * Math.sin(this.ring * 6);
-      halo.group.rotation.set(HALO.back + this.ringX + 0.010 * Math.sin(t * 0.5), this.ringZ, HALO.roll + stroke, "ZXY");
-      halo.wheel.rotation.z = this.ring;
-      halo.group.scale.setScalar(lerp(0.82, 1, pose.halo) * HALO.scale);
-      halo.group.position.set(pose.haloX, HALO.y + 0.012 * Math.sin(t * 0.7), HALO.z);
-      for (let i = 0; i < halo.parts.length; i++) { const p = halo.parts[i]; p.opacity = pose.halo * (p.userData.full as number); }
-    }
   }
   /** The first frames after he appears always show him awake. */
   wake() { this.blinkAt = page.time + 3.6; }
-  dispose() { this.screenMap?.dispose(); this.scene.traverse((o) => { if (o instanceof Mesh || o instanceof LineSegments) { o.geometry.dispose(); for (const m of [o.material].flat() as Material[]) m.dispose(); } }); }
+  dispose() { this.screenMap?.dispose(); this.scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); for (const m of [o.material].flat() as Material[]) m.dispose(); } }); }
 }
 
 /** Everything that only follows the bones (skin, hair, shoes, trims) becomes one mesh and one draw call. Colour and finish move from the materials into the vertices. */
@@ -309,34 +286,6 @@ function dissolve(m: MeshStandardMaterial, fade: { value: number }) {
     s.uniforms.uPlinthFade = fade;
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uPlinthFade;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.a *= uPlinthFade;");
   };
-}
-
-/** A ring cut from a MoS₂ honeycomb, drawn as bonds and atoms. `wheel` turns inside `group`, which holds the tilt. */
-function lattice() {
-  const group = new Group(), wheel = new Group(), a = 0.088, bonds: number[] = [], mo: number[] = [], s: number[] = [];
-  const r0 = 1.0, r1 = 1.34, inside = (x: number, y: number) => { const r = Math.hypot(x, y); return r > r0 && r < r1; };
-  for (let i = -18; i <= 18; i++) for (let j = -12; j <= 12; j++) {
-    const x = a * Math.sqrt(3) * (i + j / 2), y = a * 1.5 * j;
-    if (inside(x, y)) mo.push(x, y, 0);
-    if (inside(x, y + a)) s.push(x, y + a, 0);
-    for (const [dx, dy] of [[0, a], [a * Math.sqrt(3) / 2, -a / 2], [-a * Math.sqrt(3) / 2, -a / 2]]) if (inside(x, y) && inside(x + dx, y + dy)) bonds.push(x, y, 0, x + dx, y + dy, 0);
-  }
-  const lines = new LineSegments(new BufferGeometry().setAttribute("position", new Float32BufferAttribute(bonds, 3)), new LineBasicMaterial({ color: "#1e7a5c", transparent: true }));
-  lines.material.userData.full = 0.8;
-  const parts: Material[] = [lines.material];
-  group.add(wheel);
-  wheel.add(lines);
-  for (const [pts, color, size] of [[mo, "#b8934f", 0.027], [s, "#1f8a68", 0.016]] as const) {
-    // Atoms as tiny hexagonal plates: they stay crisp at any size and cost one draw call.
-    const pos: number[] = [];
-    for (let i = 0; i < pts.length; i += 3) for (let k = 0; k < 6; k++) { const p = (Math.PI / 3) * k, q = (Math.PI / 3) * (k + 1); pos.push(pts[i], pts[i + 1], 0, pts[i] + size * Math.cos(p), pts[i + 1] + size * Math.sin(p), 0, pts[i] + size * Math.cos(q), pts[i + 1] + size * Math.sin(q), 0); }
-    const m = new Mesh(new BufferGeometry().setAttribute("position", new Float32BufferAttribute(pos, 3)), new MeshBasicMaterial({ color, transparent: true, side: DoubleSide, toneMapped: false }));
-    m.material.userData.full = 0.95;
-    parts.push(m.material);
-    wheel.add(m);
-  }
-  group.visible = false;
-  return { group, wheel, parts };
 }
 
 /** A baked shadow: one radial gradient on a plane, in place of a shadow map. */

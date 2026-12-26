@@ -2,7 +2,7 @@
 import { headerLinks } from "../lib/nav";
 import RollText from "./RollText.astro";
 ---
-<header class="bar is-bare" data-bar>
+<header class="bar is-bare is-hero" data-bar>
   <a href="#top" class="brand" aria-label="Muhammad, back to top">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
       <rect width="34" height="34" rx="9" fill="var(--hanko)" />
@@ -15,8 +15,8 @@ import RollText from "./RollText.astro";
     {headerLinks.map((m) => <a href={`#${m.id}`} data-menu-link={m.id}>{m.label}</a>)}
   </nav>
   <div class="bar-end">
-    <button type="button" class="sound mono" data-sound-toggle aria-pressed="false" aria-label="Ambient sound"><span>Sound</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-    <button type="button" class="menu-btn" data-menu-toggle aria-expanded="false" aria-controls="menu"><RollText text="MENU" /></button>
+    <button type="button" class="sound" data-sound-toggle aria-pressed="false" aria-label="Ambient sound"><span>Sound</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+    <button type="button" class="menu-btn" data-menu-toggle aria-expanded="false" aria-controls="menu"><RollText text="Menu" /></button>
   </div>
 </header>
 
@@ -29,29 +29,30 @@ import RollText from "./RollText.astro";
   .bar::after { background: linear-gradient(rgba(7, 10, 9, 0.97) 64%, rgba(7, 10, 9, 0)); }
   .bar:not(.is-bare, .is-light)::before, .bar.is-light:not(.is-bare)::after { opacity: 1; }
   .bar > * { pointer-events: auto; }
-  .brand { justify-self: start; display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; font-size: 1.2rem; font-weight: 500; letter-spacing: -0.02em; }
+  .brand { justify-self: start; display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.028em; }
   /* The only glass on the page itself: two small pills over the moving sky. */
   .bar-links, .bar-end { --pill: rgba(255, 255, 255, 0.46); --pill-line: rgba(22, 22, 20, 0.08); --pill-on: rgba(255, 255, 255, 0.86); --pill-shade: 0 1px 3px rgba(22, 22, 20, 0.12); position: relative; isolation: isolate; padding: 4px; border-radius: var(--r-pill); background: var(--pill); box-shadow: inset 0 0 0 1px var(--pill-line), 0 8px 24px -14px rgba(22, 22, 20, 0.22); }
   .bar.is-light :is(.bar-links, .bar-end) { --pill: rgba(16, 23, 20, 0.52); --pill-line: rgba(238, 243, 240, 0.11); --pill-on: rgba(238, 243, 240, 0.14); --pill-shade: inset 0 1px 0 rgba(255, 255, 255, 0.10); }
   /* Glass only where something moves behind it, the sky and the laptop. Elsewhere the fade lies solid under both pills, and blurring one
      plain colour would cost every frame 1.4 ms on a slow GPU clock without showing. It lets go only after the fade has arrived. */
-  .bar-links, .bar-end { transition: -webkit-backdrop-filter 0s 0.36s, backdrop-filter 0s 0.36s; }
+  .bar-links, .bar-end { transition: opacity 0.38s var(--fluid), transform 0.45s var(--fluid), -webkit-backdrop-filter 0s 0.36s, backdrop-filter 0s 0.36s; }
   .bar.is-bare :is(.bar-links, .bar-end) { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); transition-delay: 0s; }
-  /* Five entries of one width, so the highlight needs nothing but a step number. */
-  .bar-links { --at: 0; display: grid; grid-template-columns: repeat(5, 5.6rem); }
+  /* The opening is all sky: the chapters stay away until the first one begins, and come back for anybody who tabs into them. */
+  .js .bar.is-hero .bar-links:not(:has(:focus-visible)) { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.96); pointer-events: none; }
+  /* Four entries of one width, so the highlight needs nothing but a step number. */
+  .bar-links { --at: 0; display: grid; grid-template-columns: repeat(4, 5.1rem); }
   .bar-links a { display: grid; place-items: center; min-height: 2.5rem; border-radius: var(--r-pill); font-size: 0.94rem; font-weight: 500; letter-spacing: -0.01em; }
-  .bar-links > i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: 5.6rem; border-radius: var(--r-pill); background: var(--pill-on); box-shadow: var(--pill-shade); opacity: 0; transform: translateX(calc(var(--at) * 100%)); transition: transform 0.55s var(--spring), opacity 0.3s ease; }
+  .bar-links > i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: 5.1rem; border-radius: var(--r-pill); background: var(--pill-on); box-shadow: var(--pill-shade); opacity: 0; transform: translateX(calc(var(--at) * 100%)); transition: transform 0.55s var(--spring), opacity 0.3s ease; }
   .bar-links[data-on] > i { opacity: 1; }
   .bar-end { justify-self: end; display: flex; align-items: center; }
   .sound, .menu-btn { display: flex; align-items: center; gap: 0.65rem; min-height: 2.5rem; padding: 0 1rem; background: none; border: 0; border-radius: var(--r-pill); transition: background-color 0.25s; }
   @media (hover: hover) { .bar-links a:not([aria-current]):hover, :is(.sound, .menu-btn):hover { background: var(--pill-line); } }
-  .sound { font-weight: 700; }
   .eq { display: flex; align-items: center; gap: 3px; height: 16px; }
   .eq i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.28); transition: transform 0.3s; }
   .sound[aria-pressed="true"] .eq i { animation: eq 0.9s ease-in-out infinite alternate; }
   .eq i:nth-child(2) { animation-delay: -0.35s !important; } .eq i:nth-child(3) { animation-delay: -0.7s !important; } .eq i:nth-child(4) { animation-delay: -0.15s !important; }
   @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
-  .menu-btn { font-size: 1rem; font-weight: 500; letter-spacing: -0.01em; }
+  .sound, .menu-btn { font-size: 0.94rem; font-weight: 500; letter-spacing: -0.01em; }
   .no-js .bar-end { display: none; }
   @media (prefers-reduced-transparency: reduce) { .bar :is(.bar-links, .bar-end) { --pill: #f4f3ef; -webkit-backdrop-filter: none; backdrop-filter: none; } .bar.is-light :is(.bar-links, .bar-end) { --pill: #101714; } }
   @media (max-width: 63.99rem) { .bar { grid-template-columns: 1fr auto; } .bar-links { display: none; } .sound, .menu-btn { min-height: 2.75rem; } }

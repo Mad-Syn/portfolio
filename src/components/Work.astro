@@ -13,7 +13,7 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
         <div class="chips" role="group" aria-label="Recruiter lens" data-lens-group>
           {lensPills.map((l) => <button type="button" class="chip" data-lens={l.id} data-picks={l.picks.join(" ")} data-cv={l.cv} data-note={l.note} aria-pressed={l.id === "all" ? "true" : "false"}>{l.short}</button>)}
         </div>
-        <p class="muted" data-lens-note>{lensPills[0].note}</p>
+        <p class="muted" aria-live="polite" data-lens-note></p>
       </div>
     </div>
 
@@ -23,7 +23,7 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
         <li data-card={p.id}>
           <button type="button" data-open={p.id} aria-haspopup="dialog" aria-label={`Open case: ${p.title}`}>
             <span class:list={["snap-art", cards[i].paper ? "on-paper" : "dark-surface"]} data-visual={p.id}><ProjectVisual visual={p.visual} sizes="80vw" /></span>
-            <span class="snap-row mono"><span>{p.index} / 09</span><span class="muted">{cards[i].tag}</span></span>
+            <span class="snap-row label"><span class="mono">{p.index} / 09</span><span class="muted">{cards[i].tag}</span></span>
             <strong class="title"><Formula text={p.title} /></strong>
             <span class="snap-metric"><b class="num"><Formula text={cards[i].big} /></b> <span class="muted">{cards[i].label}</span></span>
           </button>
@@ -35,7 +35,7 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
     <div class="rail-line" aria-hidden="true"><b data-rail-progress></b></div>
     <div class="hud pad" data-hud>
       <div class="hud-text" aria-live="polite">
-        <p class="mono"><span class="num" data-hud-index>01 / 09</span> <span class="muted" data-hud-tag>{cards[0].tag}</span></p>
+        <p class="label hud-id"><span class="mono" data-hud-index>01 / 09</span> <span class="muted" data-hud-tag>{cards[0].tag}</span></p>
         <p class="title hud-title" data-hud-title><Formula text={cards[0].title} /></p>
         <p class="hud-metric"><b class="num" data-hud-metric>{cards[0].big}</b> <span class="muted" data-hud-label>{cards[0].label}</span></p>
       </div>
@@ -54,7 +54,7 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
   <div id="project-index" class="index-fold" data-index inert>
     <div>
       <table>
-        <thead class="mono muted"><tr><th scope="col">No.</th><th scope="col">Project</th><th scope="col">Field</th><th scope="col">Key figure</th><th scope="col">Period</th></tr></thead>
+        <thead class="label muted"><tr><th scope="col">No.</th><th scope="col">Project</th><th scope="col">Field</th><th scope="col">Key figure</th><th scope="col">Period</th></tr></thead>
         <tbody>
           {cards.map((c) => (
             <tr data-row={c.id}>
@@ -79,15 +79,17 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
   .work-head { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1rem 2rem; padding-top: clamp(0.8rem, 2.4svh, 1.8rem); }
   .work-head h2 { margin: 0; font-size: clamp(2.2rem, 1rem + 3vw, 3.9rem); }
   .work-head > div { min-width: 0; }
-  .work-lens p { margin-top: 0.6rem; font-size: 0.92rem; }
+  /* Only a chosen lens has something to say. Its line hangs below the pills, so nothing moves when it comes and goes. */
+  .work-lens { position: relative; } .work-lens p { position: absolute; right: 0; top: 100%; margin: 0.1rem 0 0; font-size: 0.88rem; line-height: 1.3; white-space: nowrap; }
+  .is-flat .work-lens p { position: static; margin-top: 0.6rem; } .work-lens p:empty { display: none; }
   .rail-slot { flex: 1; min-height: 0; margin-block: clamp(0.9rem, 2.6svh, 1.6rem) clamp(1rem, 3svh, 1.9rem); }
   .rail-line { position: relative; height: 4px; margin: 0 var(--cell) 0.5rem; overflow: hidden; border-radius: var(--r-pill); background: rgba(22, 22, 20, 0.10); }
   .rail-line b { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent-gold-deep), var(--accent-gold)); transform: scaleX(0.1111); transform-origin: 0 50%; }
   .hud { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding-block: 0.6rem clamp(0.9rem, 2.6svh, 1.5rem); }
   .hud-text { display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2.2fr) auto; align-items: baseline; gap: 0.2rem clamp(1.2rem, 3vw, 3rem); flex: 1; min-width: 0; }
-  .hud-text .mono span:first-child { color: var(--gold-ink); }
+  .hud-id span:first-child { margin-right: 0.35rem; color: var(--gold-ink); }
   .hud-title { margin: 0; font-size: clamp(1.15rem, 0.9rem + 0.7vw, 1.55rem); align-self: center; text-wrap: balance; }
-  .hud-metric { text-align: right; line-height: 1.2; } .hud-metric b { display: block; font-size: clamp(1.35rem, 1rem + 0.9vw, 1.9rem); font-weight: 500; letter-spacing: -0.03em; color: var(--gold-ink); } .hud-metric span { font-size: 0.85rem; }
+  .hud-metric { text-align: right; line-height: 1.2; } .hud-metric b { display: block; font-size: clamp(1.35rem, 1rem + 0.9vw, 1.9rem); font-weight: 600; letter-spacing: -0.03em; color: var(--gold-ink); } .hud-metric span { font-size: 0.85rem; }
   .hud-ctl { flex: none; display: flex; gap: 0.5rem; }
   .snap { display: none; }
   .is-flat :is(.hud, .rail-slot, .rail-line) { display: none; }
@@ -101,32 +103,32 @@ import ProjectVisual from "./visuals/ProjectVisual.astro";
   .snap-art img { width: 100%; height: 100%; object-fit: cover; }
   .snap-row { display: flex; justify-content: space-between; }
   .snap strong { font-size: 1.25rem; }
-  .snap-metric { margin-top: auto; } .snap-metric b { color: var(--gold-ink); font-weight: 500; }
+  .snap-metric { margin-top: auto; } .snap-metric b { color: var(--gold-ink); font-weight: 600; }
   [data-fit="no"] { opacity: 0.45; }
 
   .index { padding: clamp(0.5rem, 2vh, 1.2rem) var(--cell) clamp(3rem, 8vh, 6rem); }
   /* One raised card: closed it is a single row, open it holds the table. */
   .index-card { --card: rgba(255, 255, 255, 0.5); overflow: hidden; }
-  .index-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: clamp(4.6rem, 10vh, 6rem); padding: 0.6rem 1.1rem 0.6rem clamp(1.3rem, 2.4vw, 2rem); background: none; border: 0; border-radius: var(--r-lg); font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem); font-weight: 500; letter-spacing: -0.03em; text-align: left; }
+  .index-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: clamp(4.6rem, 10vh, 6rem); padding: 0.6rem 1.1rem 0.6rem clamp(1.3rem, 2.4vw, 2rem); background: none; border: 0; border-radius: var(--r-lg); font-size: clamp(1.2rem, 1rem + 1vw, 1.75rem); font-weight: 600; letter-spacing: -0.03em; text-align: left; }
   .index-bar:focus-visible { outline-offset: -4px; }
   .index-bar .badge { flex: none; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--accent-gold); color: #0f0f0f; transition: transform 0.45s var(--spring); }
   .index-bar .badge svg { transition: transform 0.45s var(--spring); }
   @media (hover: hover) { .index-bar:hover .badge { transform: scale(1.07); } }
   .index-bar[aria-expanded="true"] .badge svg { transform: rotate(135deg); }
   .index-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.7s var(--fluid); }
-  .index-fold > div { overflow: hidden; min-height: 0; padding-inline: 0.7rem; }
-  .index-fold.is-open { grid-template-rows: 1fr; }
-  .no-js .index-fold { grid-template-rows: 1fr; }
+  .index-fold > div { overflow: hidden; min-height: 0; padding-inline: 0.7rem; visibility: hidden; transition: visibility 0s 0.7s; }
+  .index-fold.is-open { grid-template-rows: 1fr; } .index-fold.is-open > div { visibility: visible; transition-delay: 0s; }
+  .no-js .index-fold { grid-template-rows: 1fr; } .no-js .index-fold > div { visibility: visible; }
   .index table { width: 100%; margin-bottom: 0.7rem; border-collapse: separate; border-spacing: 0 2px; }
   .index :is(td, th) { padding: 0.95rem 1.2rem; text-align: left; font-weight: 400; vertical-align: top; transition: background-color 0.25s; }
   .index tbody tr { position: relative; }
   .index tbody :is(td, th):first-child { border-radius: 14px 0 0 14px; } .index tbody :is(td, th):last-child { border-radius: 0 14px 14px 0; }
   .index tbody tr:hover > * { background: rgba(212, 180, 117, 0.17); }
   .index tbody td:first-child { color: var(--gold-ink); }
-  .index tbody th button { display: block; padding: 0; background: none; border: 0; font-size: 1.2rem; font-weight: 500; letter-spacing: -0.02em; text-align: left; }
+  .index tbody th button { display: block; padding: 0; background: none; border: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; text-align: left; }
   .index tbody th button::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
   .index tbody th > span { font-size: 0.92rem; }
-  @media (max-width: 80rem) { .hud-text { grid-template-columns: minmax(0, 1fr) auto; } .hud-text .mono { grid-column: 1; } .hud-title { grid-column: 1; } .hud-metric { grid-column: 2; grid-row: 1 / 3; align-self: center; } }
+  @media (max-width: 80rem) { .hud-text { grid-template-columns: minmax(0, 1fr) auto; } .hud-id { grid-column: 1; } .hud-title { grid-column: 1; } .hud-metric { grid-column: 2; grid-row: 1 / 3; align-self: center; } }
   @media (max-width: 63.99rem) { .work-head { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 47.99rem) { .index thead, .index td:nth-child(3), .index td:nth-child(5) { display: none; } .index :is(td, th) { padding-inline: 0.5rem; } .index tbody td:nth-child(4) { border-radius: 0 14px 14px 0; } .index tbody th button { font-size: 1.05rem; } .index-bar { font-size: 1.15rem; } .work-lens p { min-height: 3em; } }
+  @media (max-width: 47.99rem) { .index thead, .index td:nth-child(3), .index td:nth-child(5) { display: none; } .index :is(td, th) { padding-inline: 0.5rem; } .index tbody td:nth-child(4) { border-radius: 0 14px 14px 0; } .index tbody th button { font-size: 1.05rem; } .index-bar { font-size: 1.1rem; } }
 </style>

@@ -12,7 +12,7 @@ import Icon from "./Icon.astro";
         <label>
           <input type="radio" name="cv" value={t.id} checked={i === 0} data-href={cvFile(t.file)} data-file={`${t.file}.pdf`} />
           <span><strong class="title">{t.label}</strong><small class="muted">{t.note}</small></span>
-          <em class="mono" data-cv-fit={t.id} hidden={i > 0}>Recommended</em>
+          <em class="label" data-cv-fit={t.id} hidden={i > 0}>Recommended</em>
         </label>
       ))}
     </fieldset>

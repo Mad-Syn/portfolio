@@ -12,13 +12,13 @@ const presets = [{ label: "Ryoku", ms: 840 }, { label: "Snappy", ms: 320 }, { la
   </div></div>
   <div class="lab-side">
     <h3 class="title">Pour a window into the dock</h3>
-    <p class="muted">Drag it anywhere, then drop it low. This is the real <code>genie.frag</code> from my desktop, with the math unchanged.</p>
+    <p class="muted">Drag the window or hit Minimize — real <code>genie.frag</code> math.</p>
     <div><span class="lab-label">Speed</span>
-      <div class="lab-seg" role="group" aria-label="Animation speed">{presets.map((s, i) => <button type="button" class="mono mono-keep" data-genie-ms={s.ms} aria-pressed={i ? "false" : "true"}>{s.label}<small>{s.ms} ms</small></button>)}</div>
+      <div class="lab-seg" role="group" aria-label="Animation speed">{presets.map((s, i) => <button type="button" data-genie-ms={s.ms} aria-pressed={i ? "false" : "true"}>{s.label}<small class="mono">{s.ms} ms</small></button>)}</div>
     </div>
-    <label><span>Scrub it by hand <output class="num" data-genie-phase>open</output></span><input type="range" min="0" max="1000" value="0" class="range" data-genie-range aria-label="Animation progress" /></label>
-    <ul class="genie-tl mono mono-keep" aria-label="When each part of the shader runs, as a share of the animation"><li style="--a:0;--b:.36">Pinch</li><li style="--a:0;--b:.4">Leading edge</li><li style="--a:.2;--b:1">Trailing edge</li><li style="--a:.8;--b:1">Fade</li></ul>
+    <label><span>Scrub it by hand <output class="mono" data-genie-phase>open</output></span><input type="range" min="0" max="1000" value="0" class="range" data-genie-range aria-label="Animation progress" /></label>
+    <ul class="genie-tl" aria-label="When each part of the shader runs, as a share of the animation"><li style="--a:0;--b:.36">Pinch</li><li style="--a:0;--b:.4">Leading edge</li><li style="--a:.2;--b:1">Trailing edge</li><li style="--a:.8;--b:1">Fade</li></ul>
     <div class="lab-btns"><button type="button" class="btn-line is-gold" data-genie-toggle>Minimize</button></div>
-    <p class="lab-fine muted">The funnel closes at 36%, before the leading edge lands at 40%, so the tip always hits the slot. <button type="button" class="link" data-open="ryoku-noir">Read the case <Icon name="arrow" size={12} /></button></p>
+    <p class="lab-fine muted"><span>Funnel pinches at 36%, tip lands at 40%.</span> <button type="button" class="link" data-open="ryoku-noir">Read the case <Icon name="arrow" size={12} /></button></p>
   </div>
 </div>

@@ -1,7 +1,9 @@
 import { asset } from "../../lib/links";
 import type { Card } from "../../lib/work";
 import { $ } from "../util";
-import monoUrl from "@fontsource/space-mono/files/space-mono-latin-400-normal.woff2?url";
+import latin from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
+import greek from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-greek-wght-normal.woff2?url";
+import signs from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-extra-wght-normal.woff2?url";
 import { pause } from "./kit";
 import { canvasTexture, loadImage } from "./screens";
 
@@ -14,12 +16,15 @@ const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> =
  *  and keep their top edge, where the figures are. */
 const SCREEN: Record<string, string> = { urbanpulse: "media/urbanpulse/overview.webp" };
 
-/** An SVG drawn through <img> sees neither the page's styles nor its fonts, so both travel inside it. */
-let fontCss: Promise<string> | undefined;
-const embedFont = () => (fontCss ??= fetch(monoUrl).then((r) => r.arrayBuffer()).then((b) => {
+/** An SVG drawn through <img> sees neither the page's styles nor its fonts, so both travel inside it: the letters always, Greek and the
+ *  mathematical signs only with the diagrams that write some. */
+const FACES = [{ url: latin, range: "U+0-2FF,U+2000-22FF", used: /./ }, { url: greek, range: "U+370-3FF", used: /[\u0370-\u03ff]/ }, { url: signs, range: "U+2070-22FF", used: /[\u2070-\u209f\u2200-\u2211\u2213-\u22ff]/ }];
+const faces = new Map<string, Promise<string>>();
+const face = ({ url, range }: (typeof FACES)[number]) => faces.get(url) ?? faces.set(url, fetch(url).then((r) => r.arrayBuffer()).then((b) => {
   let s = ""; for (const v of new Uint8Array(b)) s += String.fromCharCode(v);
-  return `@font-face{font-family:"Space Mono";src:url(data:font/woff2;base64,${btoa(s)}) format("woff2")}`;
-}).catch(() => ""));
+  return `@font-face{font-family:"JetBrains Mono Variable";font-weight:100 800;unicode-range:${range};src:url(data:font/woff2;base64,${btoa(s)}) format("woff2")}`;
+}).catch(() => "")).get(url)!;
+const embedFonts = async (text: string) => (await Promise.all(FACES.filter((f) => f.used.test(text)).map(face))).join("");
 const INLINE = ["fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "fill-opacity", "stroke-opacity", "font-family", "font-size", "font-weight", "letter-spacing", "text-anchor", "dominant-baseline", "stop-color", "stop-opacity", "transform", "display", "visibility"];
 
 async function diagram(id: string): Promise<HTMLImageElement | null> {
@@ -37,7 +42,7 @@ async function diagram(id: string): Promise<HTMLImageElement | null> {
   copy.setAttribute("width", String(box.width * 2)); copy.setAttribute("height", String(box.height * 2));
   copy.style.display = "block";
   const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
-  style.textContent = await embedFont();
+  style.textContent = await embedFonts(src.textContent ?? "");
   copy.prepend(style);
   return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`);
 }
@@ -90,10 +95,10 @@ export async function cover(card: Card) {
     c.fillStyle = g; c.fillRect(0, Math.min(y0, y1), W, h);
   }
   c.textBaseline = "alphabetic";
-  c.fillStyle = gold; const end = line(c, `${card.index} / 09`, M, 62, 32, '%px "Space Mono"');
-  c.fillStyle = photo ? ink : soft; c.font = '32px "Space Mono"'; c.fillText(`· ${card.tag.toUpperCase()}`, end + 16, 62);
-  const SANS = '500 %px "Space Grotesk Variable"';
-  let size = 62;
+  c.fillStyle = gold; const end = line(c, `${card.index} / 09`, M, 62, 31, '400 %px "JetBrains Mono Variable"');
+  c.fillStyle = photo ? ink : soft; c.font = '500 33px "Plus Jakarta Sans Variable"'; c.fillText(`·  ${card.tag}`, end + 18, 62);
+  const SANS = '600 %px "Plus Jakarta Sans Variable"';
+  let size = 60;
   for (c.font = SANS.replace("%", String(size)); c.measureText(card.title).width > W - 2 * M && size > 30;) c.font = SANS.replace("%", String(--size));
   if (!photo) { c.fillStyle = paper ? "rgba(22,22,20,.18)" : "rgba(238,243,240,.18)"; c.fillRect(M, head, W - 2 * M, 2); c.fillRect(M, H - foot, W - 2 * M, 2); }
   c.fillStyle = ink; line(c, card.title, M, H - 71 + size * 0.34, size, SANS);

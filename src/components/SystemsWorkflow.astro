@@ -6,4 +6,11 @@ const cards = [
   { n: "4", t: "Production ship", d: "Small enough to load anywhere, documented well enough to hand over.", e: "Static build, no trackers, README included" },
 ];
 ---
-<ol class="flow">{cards.map((c) => <li><span class="flow-n display num">{c.n}</span><h3 class="title">{c.t}</h3><p>{c.d}</p><p class="mono mono-keep">{c.e}</p></li>)}</ol>
+<ol class="flow">{cards.map((c) => <li><span class="mono flow-n">{c.n}</span><strong class="title">{c.t}</strong><p>{c.d}</p><p class="flow-tools">{c.e}</p></li>)}</ol>
+
+<style is:global>
+  .flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .flow li { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: clamp(1.1rem, 2.2vw, 1.7rem); border-radius: 20px; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-line), var(--card-shadow); }
+  .flow-n, .flow-tools { color: var(--gold-ink); } .flow strong { font-size: 1.25rem; } .flow p { margin: 0; max-width: 33rem; } .flow .flow-tools { margin-top: auto; font-size: 0.92rem; font-weight: 500; }
+  @media (max-width: 47.99rem) { .flow { grid-template-columns: minmax(0, 1fr); } }
+</style>

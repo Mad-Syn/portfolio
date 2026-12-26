@@ -8,7 +8,7 @@ const { cert: c, brief } = Astro.props;
 <button type="button" class="cert-card" data-tilt={brief || undefined} data-zoom data-hint="Zoom" {...certZoom(c)} aria-label={`Inspect certificate: ${c.title}, ${c.year}`}>
   <span class="mat"><img src={asset(`media/certificates/${c.id}-640.webp`)} width={c.tw} height={c.th} alt="" loading="lazy" decoding="async" data-predecode={brief || undefined} /></span>
 </button>
-<p class="mono cert-row"><span class="num">{c.year}</span><span class="cert-badge">{c.badge}</span></p>
+<p class="label cert-row"><span class="mono">{c.year}</span><span class="cert-badge">{c.badge}</span></p>
 <h4 class="title cert-title">{brief ? (c.short ?? c.title) : c.title}</h4>
 {!brief && <p class="muted cert-note">{c.issuer}. {c.detail}</p>}
 

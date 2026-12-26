@@ -7,17 +7,17 @@ import RollText from "./RollText.astro";
 ---
 <div class="drawer-scrim" data-drawer-scrim></div>
 <nav id="menu" class="drawer dark-surface" data-menu data-lenis-prevent aria-label="Main" hidden>
-  <div class="drawer-top"><span class="mono muted">Menu</span><button type="button" class="icon-btn" data-menu-close aria-label="Close menu"><Icon name="close" size={22} /></button></div>
+  <div class="drawer-top"><span class="label muted">Menu</span><button type="button" class="icon-btn" data-menu-close aria-label="Close menu"><Icon name="close" size={22} /></button></div>
   <ul class="drawer-links">
     {drawerLinks.map((m, i) => <li><a href={`#${m.id}`} data-menu-link={m.id}><span>{m.label}</span><span class="mono num">{String(i + 1).padStart(2, "0")}</span></a></li>)}
   </ul>
   <div class="drawer-actions">
-    <a href={cvDefault} data-cv-open>Download CV <span class="mono muted">3 tracks</span></a>
+    <a href={cvDefault} data-cv-open>Download CV <span class="label muted">3 tracks</span></a>
     <a href="#archive" data-archive-open="story">Full archive &amp; credentials <Icon name="right" size={16} /></a>
     <button type="button" data-palette-open>Command palette <kbd class="mono muted">Ctrl+K</kbd></button>
   </div>
   <div class="drawer-foot">
-    <button type="button" class="link mono-keep" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>{profile.email}</button>
+    <button type="button" class="link" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>{profile.email}</button>
     <ul>{profiles.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer"><RollText text={s.label} /></a></li>)}</ul>
   </div>
 </nav>
@@ -29,7 +29,7 @@ import RollText from "./RollText.astro";
   @keyframes drawer { from { opacity: 0; transform: translate3d(48px, 0, 0) scale(0.985); } }
   .drawer-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: 4.6rem; padding-left: 0.6rem; }
   .drawer-links { margin-block: auto; }
-  .drawer-links a { position: relative; display: flex; align-items: center; justify-content: space-between; padding: clamp(0.5rem, 1.35vh, 0.95rem) 1rem clamp(0.5rem, 1.35vh, 0.95rem) 1.1rem; border-radius: 18px; font-size: clamp(1.9rem, 4.8vh, 2.6rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.035em; transition: color 0.25s, background-color 0.25s; }
+  .drawer-links a { position: relative; display: flex; align-items: center; justify-content: space-between; padding: clamp(0.5rem, 1.35vh, 0.95rem) 1rem clamp(0.5rem, 1.35vh, 0.95rem) 1.1rem; border-radius: 18px; font-size: clamp(1.8rem, 4.5vh, 2.4rem); font-weight: 600; line-height: 1.12; letter-spacing: -0.035em; transition: color 0.25s, background-color 0.25s; }
   .drawer-links .mono { color: var(--muted); }
   .drawer-links a > span:first-child { transition: transform 0.45s var(--spring); }
   .drawer-links a:hover { background: rgba(238, 243, 240, 0.05); } .drawer-links a:hover > span:first-child { transform: translateX(0.4rem); }

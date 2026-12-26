@@ -12,7 +12,7 @@ import Icon from "./Icon.astro";
       {services.items.map((s, i) => (
         <li data-reveal style={`--d:${i}`}>
           <a href={s.href} class="card" data-tilt target="_blank" rel="noopener noreferrer">
-            <span class="mono services-row"><span>0{i + 1}</span><span class="services-tag">{s.turnaround}</span></span>
+            <span class="services-row"><span class="mono">0{i + 1}</span><span class="services-tag">{s.turnaround}</span></span>
             <b class="display num">{s.price}</b>
             <strong class="title">{s.title}</strong>
             <span class="muted services-line">{s.line}</span>
@@ -32,7 +32,7 @@ import Icon from "./Icon.astro";
   .services-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: clamp(2rem, 6vh, 3.6rem); }
   .services-grid a { position: relative; contain: layout paint; display: flex; flex-direction: column; height: 100%; padding: 1.5rem; }
   .services-row { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
-  .services-tag { padding: 0.3rem 0.8rem; border-radius: var(--r-pill); background: rgba(212, 180, 117, 0.12); color: var(--accent-gold); }
+  .services-tag { padding: 0.32rem 0.85rem; font-size: 0.88rem; font-weight: 500; line-height: 1.4; border-radius: var(--r-pill); background: rgba(212, 180, 117, 0.12); color: var(--accent-gold); }
   .services-grid b { margin: clamp(1.8rem, 5.4vh, 3rem) 0 clamp(1.3rem, 3.6vh, 2rem); font-size: clamp(3.4rem, 1.4rem + 4.6vw, 6.2rem); letter-spacing: -0.05em; line-height: 0.9; color: var(--accent-gold); }
   .services-grid strong { font-size: 1.4rem; } .services-line { margin-top: 0.6rem; line-height: 1.5; }
   .services-go { align-self: flex-start; margin-top: auto; } .services-line { margin-bottom: 1.8rem; } .services-go svg { transition: transform 0.45s var(--spring); }

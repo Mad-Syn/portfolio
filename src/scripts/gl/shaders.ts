@@ -5,7 +5,6 @@ export const SKY = /* glsl */ `
 precision highp float;
 uniform sampler2D uSkyLut;
 uniform vec2 uRes; uniform float uRatio, uTime, uDeep, uLift, uCalm, uStill;
-uniform vec3 uGlow; /* where, in units of half the window's height, and how strong */
 uniform vec3 uMix; /* day, sunset, night */
 vec3 by(vec3 d, vec3 s, vec3 n) { return d * uMix.x + s * uMix.y + n * uMix.z; }
 float by(float d, float s, float n) { return d * uMix.x + s * uMix.y + n * uMix.z; }
@@ -64,10 +63,6 @@ void main() {
     /* The aurora sinks into plain obsidian. Once it has, nothing of it is worked out any more. */
     col = NIGHT;
     if (uStill < 1.0) col = mix(deepSky(uv, px, uTime, uCalm * (1.0 - uStill)), NIGHT, uStill);
-    if (uGlow.z > 0.0) {
-      vec2 g = uv - uGlow.xy;
-      col += uGlow.z * (vec3(0.040, 0.150, 0.112) * exp(-dot(g, g) * 1.15) + vec3(0.120, 0.088, 0.040) * exp(-dot(g, g) * 4.2));
-    }
   } else {
     float y = uv.y * 0.5 + 0.5;
     vec3 day = mix(vec3(0.905, 0.945, 0.978), vec3(0.478, 0.663, 0.839), smoothstep(0.42, 1.05, y));

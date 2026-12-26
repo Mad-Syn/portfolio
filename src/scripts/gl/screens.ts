@@ -2,7 +2,7 @@ import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace }
 import { G0 } from "../quantum-model";
 import type { Engine } from "../wasm";
 
-const MONO = '"Space Mono", monospace', SANS = '"Space Grotesk Variable", sans-serif';
+const MONO = '"JetBrains Mono Variable", monospace', SANS = '"Plus Jakarta Sans Variable", sans-serif';
 const GOLD = "#d4b475", BONE = "#eef3f0", MUTED = "#8fa09a", GREEN = "#45b48d";
 
 export function canvasTexture(w: number, h: number, flipY = true) {
@@ -78,7 +78,7 @@ export async function portalScreen(engine: Engine, src: string) {
     c.drawImage(still, 0, 0);
     const t = at(c, e);
     c.textAlign = "left";
-    c.font = `500 60px ${SANS}`; c.fillStyle = BONE; c.fillText(`${(t * G0).toFixed(3)} µS`, 26, 116);
+    c.font = `600 58px ${SANS}`; c.fillStyle = BONE; c.fillText(`${(t * G0).toFixed(3)} µS`, 26, 116);
     c.font = `18px ${MONO}`; c.fillStyle = MUTED;
     c.fillText(`E - EF ${e < 0 ? "-" : "+"}${Math.abs(e).toFixed(3)} eV`, 28, 408);
     c.textAlign = "right"; c.fillText(`T ${t.toFixed(3)}`, LW - 28, 408);

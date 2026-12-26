@@ -2,9 +2,8 @@
 import "../styles/global.css";
 import { profile } from "../data/profile";
 import { asset } from "../lib/links";
-import grotesk from "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url";
-import mono from "@fontsource/space-mono/files/space-mono-latin-400-normal.woff2?url";
-import serif from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff2?url";
+import sans from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
+import mono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 
 const { title, description, ogAlt } = profile.seo;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
@@ -37,7 +36,7 @@ const ogImageUrl = Astro.site ? new URL(asset("og-card.png"), Astro.site).href :
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={ogAlt} />
     {canonical && <link rel="canonical" href={canonical} />}
-    {[grotesk, mono, serif].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
+    {[sans, mono].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
     <link rel="icon" type="image/svg+xml" href={asset("favicon.svg")} />
     <script is:inline>
       // Before first paint: arm the reveals, and run the once-per-session preloader without waiting for the bundle.

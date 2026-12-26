@@ -6,8 +6,8 @@ import Formula from "./Formula.astro";
   <div class="sticky-stage portal-stage">
     <div class="studio portal-paper" data-portal-paper></div>
     <h2 class="portal-title display" data-portal-title>Step inside the machine</h2>
-    <p class="portal-hint mono muted" data-portal-title>Ryoku Noir, my daily Linux desktop</p>
-    <figure class="portal-flat"><img src={asset("media/ryoku/workspace-2.webp")} width="1400" height="788" alt="The Ryoku Noir desktop: dark glass widgets over an illustrated samurai dog at sunset" loading="lazy" decoding="async" /><figcaption class="mono"><Formula text="Ryoku Noir · Hyprland · 144 Hz" /></figcaption></figure>
+    <p class="portal-hint muted" data-portal-title>Ryoku Noir · my daily Linux desktop</p>
+    <figure class="portal-flat"><img src={asset("media/ryoku/workspace-2.webp")} width="1400" height="788" alt="The Ryoku Noir desktop: dark glass widgets over an illustrated samurai dog at sunset" loading="lazy" decoding="async" /><figcaption class="label"><Formula text="Ryoku Noir · Hyprland · 144 Hz" /></figcaption></figure>
   </div>
 </section>
 
@@ -15,8 +15,8 @@ import Formula from "./Formula.astro";
   .portal { position: relative; height: 200svh; }
   .portal-stage { display: flex; flex-direction: column; align-items: center; }
   .portal-paper { position: absolute; inset: 0; }
-  .portal-title { position: relative; margin: 0; padding-top: clamp(5.2rem, 12svh, 7.4rem); font-size: clamp(2.2rem, 1rem + 4.6vw, 5.6rem); text-align: center; text-transform: uppercase; letter-spacing: -0.045em; }
-  .portal-hint { position: relative; margin-top: 1rem; }
+  .portal-title { position: relative; margin: 0; padding-top: clamp(5.2rem, 12svh, 7.4rem); font-size: clamp(1.85rem, 0.75rem + 4.6vw, 5.4rem); text-align: center; letter-spacing: -0.04em; }
+  .portal-hint { position: relative; margin-top: 0.8rem; font-size: 1.05rem; }
   .portal-flat { display: none; }
   .is-flat .portal { height: auto; }
   /* Without the dive there is no glass to fall through, so the stone melts into the night the same way the sky melted into the stone. */

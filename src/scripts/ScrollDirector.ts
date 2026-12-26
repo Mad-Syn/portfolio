@@ -5,7 +5,7 @@ import { $, $$, clamp, motion, reducedMotion } from "./util";
 export { gsap };
 
 export type Sky = "day" | "sunset" | "night";
-type StageId = "depth" | "work" | "portal" | "prelude";
+type StageId = "work" | "portal";
 /** Where a chapter is on screen right now. Same objects all session, new numbers every frame. */
 export interface Box { top: number; bottom: number; height: number }
 /** Room the layout keeps free for something in 3D: pixels from the left of the window and from the top of its own stage. */
@@ -28,7 +28,7 @@ export const page = {
   sky: { day: 1, sunset: 0, night: 0 } as Record<Sky, number>,
   pointer: { x: 0, y: 0, px: -1, py: -1 },
   /** Progress through the sticky stages, 0..1, straight from the scroll position. */
-  p: { depth: 0, work: 0, portal: 0, prelude: 0 } as Record<StageId, number>,
+  p: { work: 0, portal: 0 } as Record<StageId, number>,
   rects: {} as Record<string, Box>,
   slots: {} as Record<string, Slot>,
   /** The laptop's frame has reached the header's corner: from here the header sits on glass, not on paper. */
@@ -106,7 +106,7 @@ export function setSky(next: Sky, instant = false) {
 }
 
 /** Header ink, the fade behind it and the marked entry follow whichever chapter sits under the header and across the upper third. */
-let ink = "", current = "", bare: boolean | null = null;
+let ink = "", current = "", bare: boolean | null = null, opening: boolean | null = null;
 const bar = $("[data-bar]"), root = document.documentElement, track = $("[data-bar-links]"), entries = track ? $$("[data-menu-link]", track).map((a) => a.dataset.menuLink) : [];
 const at = (y: number) => { for (const s of sections) if (s.box.top <= y && s.box.bottom > y) return s; };
 function probe() {
@@ -121,6 +121,9 @@ function probe() {
   const lid = page.p.portal > 0.62 && page.p.portal < 0.77;
   const open = kind === "sky" || (dive && page.p.portal > 0.02 && !lid);
   if (open !== bare) bar?.classList.toggle("is-bare", (bare = open));
+  // Over the hero the header is only his name and two buttons. The chapters glide in as the first one arrives.
+  const first = under ? under.id === "hero" : page.y < page.h * 0.45;
+  if (first !== opening) bar?.classList.toggle("is-hero", (opening = first));
 
   // A chapter is current once it has crossed the upper third, not while the one before still fills the window.
   const mid = at(page.h * 0.38);
@@ -130,7 +133,7 @@ function probe() {
   if (entry === current) return;
   current = entry;
   $$("[data-menu-link]").forEach((a) => (a.dataset.menuLink === entry ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
-  // The highlight in the header slides to the entry, and leaves with the first and the last chapter, which have none.
+  // The highlight in the header slides to the entry, and leaves in the chapters that have none there.
   const i = entries.indexOf(entry);
   if (i >= 0) track?.style.setProperty("--at", String(i));
   track?.toggleAttribute("data-on", i >= 0);

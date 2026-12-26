@@ -15,7 +15,7 @@ const items: Item[] = [
   { action: "cv", label: "Resume / CV", hint: "3 versions, PDF", keys: "download résumé resume curriculum vitae pdf data ai security oil gas engineering" },
   { action: "lab", value: "quantum", label: "Tune the MoS₂ simulator", hint: "Lab", keys: "quantum transport fermi landauer transistor simulation" },
   { action: "lab", value: "genie", label: "Play the Genie shader", hint: "Lab", keys: "window dock animation demo minimize" },
-  { action: "lab", value: "security", label: "Walk the disclosure process", hint: "Lab", keys: "security csirt vulnerability" },
+  { action: "archive", value: "process", label: "Walk the disclosure process", hint: "Archive", keys: "security csirt vulnerability systems workflow steps" },
   { action: "archive", value: "vault", label: "All 13 certificates", hint: "Archive", keys: "certificate vault hki copyright awards medals credentials full archive" },
   { action: "archive", value: "roles", label: "Leadership and teaching record", hint: "Archive", keys: "roles assistant coordinator organizations full archive credentials" },
   { action: "motion", label: "Pause or resume motion", hint: "Motion", keys: "animation stop reduce" },
@@ -29,7 +29,7 @@ const items: Item[] = [
     <button type="button" data-palette-close aria-label="Close command palette"><Icon name="close" /></button>
   </div>
   <ul id="palette-list" role="listbox" tabindex="-1" aria-label="Results" data-lenis-prevent>
-    {items.map((it, i) => <li id={`cmd-${i}`} role="option" aria-selected="false" data-action={it.action} data-value={it.value} data-label={it.label} data-keys={it.keys}><span>{it.label}</span><span class="mono mono-keep">{it.hint}</span></li>)}
+    {items.map((it, i) => <li id={`cmd-${i}`} role="option" aria-selected="false" data-action={it.action} data-value={it.value} data-label={it.label} data-keys={it.keys}><span>{it.label}</span><span>{it.hint}</span></li>)}
   </ul>
   <p data-palette-empty hidden>Nothing matches. Try “MoS₂”, “security” or “sky”.</p>
 </dialog>
@@ -43,7 +43,7 @@ const items: Item[] = [
   #palette-list { max-height: min(26rem, 56vh); overflow-y: auto; padding: 0.55rem; outline: none; scrollbar-width: thin; }
   #palette-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.9rem; padding: 0.3rem 0.95rem; border-radius: 14px; cursor: pointer; }
   #palette-list li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #palette-list li > span:last-child { flex: none; max-width: 45%; color: var(--ink-muted-light); }
+  #palette-list li > span:last-child { flex: none; max-width: 45%; color: var(--ink-muted-light); font-size: 0.9rem; }
   #palette-list li[aria-selected="true"] { background: var(--accent-gold); color: #0f0f0f; }
   #palette-list li[aria-selected="true"] > span:last-child { color: #3a2f17; }
   .palette > p { padding: 2rem 1.2rem; color: var(--ink-muted-light); }
