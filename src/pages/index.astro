@@ -5,6 +5,7 @@ import ArchiveModal from "../components/ArchiveModal.astro";
 import CaseSheet from "../components/CaseSheet.astro";
 import CommandPalette from "../components/CommandPalette.astro";
 import CVModal from "../components/CVModal.astro";
+import DepthStage from "../components/DepthStage.astro";
 import Footer from "../components/Footer.astro";
 import Hero from "../components/Hero.astro";
 import Honors from "../components/Honors.astro";
@@ -14,7 +15,6 @@ import Lightbox from "../components/Lightbox.astro";
 import MenuDrawer from "../components/MenuDrawer.astro";
 import Nav from "../components/Nav.astro";
 import Preloader from "../components/Preloader.astro";
-import Services from "../components/Services.astro";
 import Work from "../components/Work.astro";
 import { projects } from "../data/profile";
 ---
@@ -27,10 +27,10 @@ import { projects } from "../data/profile";
   <main id="main">
     <Hero />
     <About />
+    <DepthStage />
     <Work />
     <LaptopPortal />
     <Honors />
-    <Services />
     <Lab />
   </main>
   <Footer />

@@ -11,8 +11,13 @@ const tabs = [
 <section id="lab" class="dark-surface lab" data-chapter="lab" data-ink="light">
   <div class="lab-in pad">
     <div class="lab-top">
-      <div data-reveal><h2 class="display">Try it live</h2><p class="muted"><Formula text="Solved in your browser by a 40 KB Rust/WASM core and a live GLSL shader." /></p></div>
-      <a href="#archive" class="btn-line" data-archive-open="process" data-reveal>Security &amp; systems process <Icon name="right" size={16} /></a>
+      <div class="lab-copy">
+        <h2 class="display" data-rise>Try it live</h2>
+        <p class="muted" data-reveal><Formula text="Move a slider. A 40 KB Rust/WASM core solves it, and he conducts." /></p>
+        <a href="#archive" class="btn-line" data-archive-open="process" data-reveal>Security &amp; systems process <Icon name="right" size={16} /></a>
+      </div>
+      <!-- He stands on the console's upper edge, between the two rings. -->
+      <div class="lab-slot" data-slot="lab" data-hint="Click me"></div>
     </div>
     <div class="lab-console">
       <div class="lab-tabs" role="tablist" aria-label="Lab exhibits" data-lab-tabs>
@@ -28,17 +33,17 @@ const tabs = [
 </section>
 
 <style is:global>
-  /* The fade under the header ends 96 px down, so the title starts no higher than this. */
-  .lab { position: relative; color: var(--ink); padding-block: clamp(5.2rem, 9.2svh, 5.6rem) clamp(3rem, 7svh, 4.8rem); min-height: 100svh; }
+  .lab { position: relative; color: var(--ink); padding-block: calc(var(--nav-h) + clamp(0.4rem, 2svh, 1.4rem)) clamp(3rem, 7svh, 4.8rem); min-height: 100svh; }
   /* The title row and the console share one width, so their edges meet on both sides. */
-  .lab-in { --console-w: min(100%, max(58rem, calc((100svh - 14.5rem) * 16 / 9))); position: relative; display: flex; flex-direction: column; }
+  .lab-in { --console-w: min(100%, max(58rem, calc((100svh - 12rem) * 16 / 9))); position: relative; display: flex; flex-direction: column; }
   .lab-top, .lab-console { width: 100%; max-width: var(--console-w); margin-inline: auto; }
-  .lab-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.9rem 2rem; margin-bottom: 1.2rem; }
-  .lab-top h2 { margin: 0; font-size: clamp(2.2rem, 6svh, var(--fs-title)); } .lab-top p { margin-top: 0.35rem; font-size: 1rem; }
+  .lab-top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 0 2rem; }
+  .lab-copy { align-self: center; padding-block: 1.2rem 1.8rem; } .lab-copy h2 { margin: 0; font-size: var(--fs-title); } .lab-copy p { max-width: 21rem; margin: 0.7rem 0 1.3rem; font-size: 1.05rem; line-height: 1.5; }
+  .lab-slot { height: clamp(18rem, 43svh, 28rem); }
   /* The console: 28px outside, 10px of rim, 18px for what lies in it. One picture, 16:9 inside where the window is tall enough, and
-     never taller than what the title and the tabs leave of the screen. */
+     never taller than what the header and the tabs leave of the screen. */
   .lab-console { --pane: rgba(238, 243, 240, 0.035); --pane-line: rgba(238, 243, 240, 0.075); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px; border-radius: 28px; background: rgba(14, 20, 18, 0.85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 0 0 1px rgba(238, 243, 240, 0.09), 0 0 90px -20px rgba(31, 138, 104, 0.34), 0 30px 120px -40px rgba(212, 180, 117, 0.26); }
-  .lab-stage { position: relative; display: grid; width: 100%; min-height: clamp(27.6rem, 56svh, 34rem); max-height: calc(100svh - 17.8rem); aspect-ratio: 16 / 9; }
+  .lab-stage { position: relative; display: grid; width: 100%; min-height: clamp(27.6rem, 56svh, 34rem); max-height: calc(100svh - 12rem); aspect-ratio: 16 / 9; }
   .lab-stage > div { grid-area: 1 / 1; min-width: 0; min-height: 0; opacity: 0; visibility: hidden; transform: translate3d(0, 14px, 0); transition: opacity 0.4s ease, transform 0.6s var(--fluid), visibility 0.4s; }
   .lab-stage > div[data-on] { opacity: 1; visibility: visible; transform: none; }
   .no-js .lab-stage { display: block; max-height: none; aspect-ratio: auto; } .no-js .lab-stage > div { opacity: 1; visibility: visible; transform: none; }
@@ -76,10 +81,11 @@ const tabs = [
   /* Laptop heights: the controls tighten so the whole exhibit stays on one screen. */
   @media (min-width: 64rem) and (max-height: 54rem) { .lab-side { gap: 0.42rem; padding-block: 0.7rem; font-size: 0.9rem; } .lab-side h3 { font-size: 1.25rem; } .lab-side .range { height: 1.5rem; } .lab-seg button { min-height: 2.15rem; } .lab-btns { flex-wrap: nowrap; gap: 0.375rem; } .lab-btns .btn-line { flex: 1 1 auto; min-width: 0; padding-inline: 0; min-height: 2.3rem; font-size: 0.75rem; letter-spacing: -0.015em; white-space: nowrap; } .lab-fine { font-size: 0.76rem; line-height: 1.38; } .q-read .is-main dd { font-size: 1.5rem; } }
   /* 1280 x 720 and the like: tighter once more. Lower than that the page scrolls a little, but no control ever leaves its pane. */
-  @media (min-width: 64rem) and (max-height: 48rem) { .lab-top { margin-bottom: 0.7rem; } .lab-stage { max-height: calc(100svh - 16.6rem); } .lab-side { gap: 0.25rem; padding-block: 0.5rem; } .lab-side .range { height: 1.4rem; } .lab-seg button { min-height: 2rem; } }
+  @media (min-width: 64rem) and (max-height: 48rem) { .lab-stage { max-height: calc(100svh - 11rem); } .lab-side { gap: 0.25rem; padding-block: 0.5rem; } .lab-side .range { height: 1.4rem; } .lab-seg button { min-height: 2rem; } }
   @media (max-width: 63.99rem) {
-    .lab { padding-top: 5.6rem; } .lab-in { --console-w: 100%; } .lab-stage { min-height: 0; max-height: none; aspect-ratio: auto; } .lab-split { grid-template-columns: minmax(0, 1fr); height: auto; } .lab-plot { height: auto; aspect-ratio: 16 / 11; } .lab-side { padding: 1.2rem; } .genie-screen { max-height: none; }
+    .lab { padding-top: 5.6rem; } .lab-slot { height: 21rem; } .lab-in { --console-w: 100%; } .lab-stage { min-height: 0; max-height: none; aspect-ratio: auto; } .lab-split { grid-template-columns: minmax(0, 1fr); height: auto; } .lab-plot { height: auto; aspect-ratio: 16 / 11; } .lab-side { padding: 1.2rem; } .genie-screen { max-height: none; }
     .lab-side .range, .lab-seg button, .lab-btns .btn-line { min-height: 2.75rem; }
   }
-  @media (max-width: 47.99rem) { .lab-in.pad { padding-inline: 10px; } .lab-top { padding-inline: calc(var(--cell) - 10px); } .lab-tabs button { padding: 0 0.4rem; font-size: 0.92rem; } }
+  :is(.no-webgl, .no-js) .lab-top { grid-template-columns: minmax(0, 1fr); } :is(.no-webgl, .no-js) .lab-slot { display: none; }
+  @media (max-width: 47.99rem) { .lab-in.pad { padding-inline: 10px; } .lab-top { grid-template-columns: minmax(0, 1fr); padding-inline: calc(var(--cell) - 10px); } .lab-slot { display: none; } .lab-tabs button { padding: 0 0.4rem; font-size: 0.92rem; } }
 </style>

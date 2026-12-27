@@ -12,7 +12,7 @@ export async function mountStage(engine: Engine, onOpen: (id: string) => void) {
   await pause();
   let front: ForegroundCanvas;
   try { front = new ForegroundCanvas($("[data-foreground]")!, engine, back.noise); } catch (e) { back.dispose(); throw e; }
-  const stats: NonNullable<Window["__studio"]> = (window.__studio = { contexts: 2, lost: 0, fps: 0, ratio: 0, chapter: "hero", calls: 0, triangles: 0, ready: false, wasm: engine.wasm, wasmBytes: engine.bytes, get greets() { return front.avatar.greets; }, get eyes() { return front.avatar.eyes; }, companion: front.companion });
+  const stats: NonNullable<Window["__studio"]> = (window.__studio = { contexts: 2, lost: 0, fps: 0, ratio: 0, chapter: "hero", calls: 0, triangles: 0, ready: false, wasm: engine.wasm, wasmBytes: engine.bytes, get greets() { return front.avatar.greets; }, get tricks() { return front.avatar.tricks; }, get trick() { return front.avatar.trick; }, get overdrive() { return front.avatar.overdrive; }, get conduct() { return front.avatar.conduct; }, get react() { return front.avatar.react; }, get attention() { return front.avatar.attention; }, get brow() { return front.avatar.brow; }, get eyes() { return front.avatar.eyes; }, companion: front.companion });
   for (const r of [back.renderer, front.renderer]) r.domElement.addEventListener("webglcontextlost", () => stats.lost++);
 
   await pause();

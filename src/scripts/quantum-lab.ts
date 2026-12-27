@@ -164,6 +164,8 @@ export function initQuantumLab(engine: Engine) {
     state.n = n;
     widths.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qWidth === n)));
   };
+  /** Tells the figure beside the Lab that somebody is playing, and how hard. */
+  const stir = (by: number) => dispatchEvent(new CustomEvent("quantum:activity", { detail: by }));
   const setZoom = (on: boolean) => {
     state.zoom = on;
     zoomBtn.setAttribute("aria-pressed", String(on));
@@ -172,13 +174,13 @@ export function initQuantumLab(engine: Engine) {
     setE(state.e);
   };
 
-  energy.addEventListener("input", () => { setE(Number(energy.value)); tick("detent"); });
-  length.addEventListener("input", () => { state.cells = Number(length.value); reshape(); tick("detent"); });
-  widths.forEach((b) => b.addEventListener("click", () => { setN(b.dataset.qWidth as Width); reshape(); }));
-  zoomBtn.addEventListener("click", () => { setZoom(!state.zoom); reshape(); });
+  energy.addEventListener("input", () => { setE(Number(energy.value)); tick("detent"); stir(0.22); });
+  length.addEventListener("input", () => { state.cells = Number(length.value); reshape(); tick("detent"); stir(0.3); });
+  widths.forEach((b) => b.addEventListener("click", () => { setN(b.dataset.qWidth as Width); reshape(); stir(0.8); }));
+  zoomBtn.addEventListener("click", () => { setZoom(!state.zoom); reshape(); stir(0.6); });
   $("[data-q-reset]", root)!.addEventListener("click", () => {
     state.cells = 12; length.value = "12";
-    setN("12"); setE(0); reshape();
+    setN("12"); setE(0); reshape(); stir(0.6);
   });
 
   // Dragging across the plot moves the Fermi level. Vertical swipes still scroll the page.
@@ -187,7 +189,7 @@ export function initQuantumLab(engine: Engine) {
     setE((((ev.clientX - r.left) - L) / (R - L) * 2 - 1) * span());
   };
   canvas.addEventListener("pointerdown", (ev) => { if (ev.button) return; canvas.setPointerCapture(ev.pointerId); point(ev); });
-  canvas.addEventListener("pointermove", (ev) => { if (canvas.hasPointerCapture(ev.pointerId)) point(ev); });
+  canvas.addEventListener("pointermove", (ev) => { if (canvas.hasPointerCapture(ev.pointerId)) { point(ev); stir(0.2); } });
 
   new ResizeObserver(() => {
     const dpr = Math.min(devicePixelRatio || 1, 2);

@@ -2,7 +2,7 @@
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/jetbrains-mono";
 
-/* ── Tokens: live sky, matte stone, Ryoku obsidian ───────────────────────────── */
+/* ── Tokens: live sky, matte stone, obsidian ───────────────────────────── */
 :root {
   --bg-studio: #eae8e2;
   --bg-paper: #dfdcd4;
@@ -43,7 +43,7 @@
   --r-md: 18px;
   --r-lg: 24px;
   --r-xl: 30px;
-  --spring: cubic-bezier(0.32, 1.22, 0.42, 1);
+  --spring: cubic-bezier(0.32, 1.32, 0.42, 1);
   --fluid: cubic-bezier(0.22, 1, 0.36, 1);
   --glass-light: rgba(255, 255, 255, 0.54);
   --glass-light-border: rgba(22, 22, 20, 0.08);
@@ -121,6 +121,8 @@ a { color: inherit; text-decoration: none; }
 /* ── Layers ────────────────────────────────────────────────────────────── */
 .layer-backdrop, .layer-stage { position: fixed; inset: 0; width: 100vw; height: 100lvh; pointer-events: none; }
 .layer-backdrop { z-index: 0; background: linear-gradient(#8fb6dd, #d7e7f5 58%, #eae8e2); }
+/* Until the canvas has its first picture, the ground already has the colours of the chosen sky: no blue flash at night. */
+[data-sky="sunset"] .layer-backdrop { background-image: linear-gradient(#2e243c, #a85a4e 55%, #eab977); } [data-sky="night"] .layer-backdrop { background-image: linear-gradient(#050908, #0d201a); }
 .layer-backdrop canvas, .layer-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .layer-stage { z-index: 20; }
 /* Lies over the page while it races past a resting pointer. See the director. */
@@ -134,7 +136,7 @@ a { color: inherit; text-decoration: none; }
 .no-webgl[data-sky="night"] .layer-backdrop, .no-webgl.is-deep .layer-backdrop { background-image: radial-gradient(60% 40% at 30% 40%, rgba(31, 138, 104, 0.5), transparent 70%), radial-gradient(50% 30% at 72% 34%, rgba(212, 180, 117, 0.28), transparent 70%), linear-gradient(#050908, #0d201a); }
 /* Without the canvas the dark chapters bring their own night. */
 :is(.no-webgl, .no-js) :is(.lab, .colophon) { background: var(--bg-obsidian); }
-:is(.no-webgl, .no-js) :is(.honors, .services) { background: radial-gradient(70% 36rem at 24% 18rem, rgba(31, 138, 104, 0.42), transparent 70%), radial-gradient(50% 26rem at 80% 30rem, rgba(212, 180, 117, 0.16), transparent 70%), var(--bg-obsidian); }
+:is(.no-webgl, .no-js) .honors { background: radial-gradient(70% 36rem at 24% 18rem, rgba(31, 138, 104, 0.42), transparent 70%), radial-gradient(50% 26rem at 80% 30rem, rgba(212, 180, 117, 0.16), transparent 70%), var(--bg-obsidian); }
 @keyframes sky-drift { to { background-position: 0 100%; } }
 main, .colophon { position: relative; z-index: 10; }
 
@@ -145,7 +147,7 @@ main, .colophon { position: relative; z-index: 10; }
 /* Room kept free for something in 3D. The director reads its box, the canvas fills it. */
 [data-slot] { pointer-events: none; }
 /* Where he stands, he answers a click. */
-[data-slot]:is([data-slot="hero"], [data-slot="about"]) { pointer-events: auto; cursor: pointer; }
+[data-slot]:not([data-slot="rail"]) { pointer-events: auto; cursor: pointer; }
 :is(.no-webgl, .no-js) [data-slot] { pointer-events: none; }
 
 /* ── Cards ─────────────────────────────────────────────────────────────── */
@@ -194,11 +196,15 @@ main, .colophon { position: relative; z-index: 10; }
 @media (hover: hover) { :is(a, button):hover > .roll > span, :is(a, button):hover .roll-host .roll > span { transform: translateY(-100%); } }
 
 /* ── Reveals: armed only while JavaScript runs ─────────────────────────── */
-.js [data-reveal] { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.985); transition: opacity 0.75s var(--fluid), transform 0.75s var(--fluid); transition-delay: calc(var(--d, 0) * 70ms); }
+.js [data-reveal] { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.96); transition: opacity 0.75s var(--fluid), transform 0.9s var(--fluid); transition-delay: calc(var(--d, 0) * 90ms); }
 .js [data-reveal].in { opacity: 1; transform: none; }
+/* Headings rise out of a mask, word by word. The hero's own waits for the preloader, the others for their chapter. */
+.rise-word { display: inline-block; overflow: clip; vertical-align: top; padding: 0.1em 0.09em 0.24em; margin: -0.1em -0.09em -0.24em; }
+.rise-word > span { display: inline-block; transition: transform 1.05s var(--fluid) calc(0.08s + var(--i) * 0.075s); }
+.js [data-rise].is-split:not(.is-up) .rise-word > span { transform: translate3d(0, 118%, 0) rotate(2.5deg); }
 /* Gold light along the rim of a card that tips towards the pointer. */
 .sheen { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 1px rgba(212, 180, 117, 0.75); }
-.sheen i { position: absolute; inset: -30%; background: radial-gradient(closest-side, rgba(246, 228, 180, 0.2), transparent 72%); }
+.sheen i { position: absolute; inset: -30%; background: radial-gradient(closest-side, rgba(246, 224, 170, 0.30), transparent 62%); }
 
 /* ── Diagrams copied from V6 ───────────────────────────────────────────── */
 .viz { width: 100%; height: 100%; }

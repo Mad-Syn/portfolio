@@ -248,9 +248,9 @@ class Stance:
         # Carried on edge: the hinge down in the fingers, the lid against the leg.
         s = spec["hold"]
         hand, wrist = self.R[f"Hand{s}"], self.H[f"Hand{s}"]
-        lean = spin((0, 1, 0), math.radians(-9)) @ spin((1, 0, 0), math.radians(-14))
+        lean = spin((0, 1, 0), math.radians(-15)) @ spin((1, 0, 0), math.radians(-14))
         turn = lean @ np.stack([(0, 1, 0), (0, 0, 1), (1, 0, 0)], 1).astype(float)
-        grip = wrist + hand @ (D * 0.315 - UP * 0.085)
+        grip = wrist + hand @ (D * 0.315 - UP * 0.098)
         return grip + lean @ np.array([0, 0, 0.440]), turn, 0
 
 
@@ -348,6 +348,9 @@ def render(name, out, scale, draft=False):
     if "--around" in sys.argv:  # extra angles while working on a pose
         loc, target, lens = SHOTS[name]
         views.update({"-side": ((-5.4, -0.6, 1.0), target, lens), "-back": ((2.4, 4.8, 1.4), target, lens), "-left": ((4.6, -2.8, 1.0), target, lens)})
+    if "--close" in sys.argv:  # his head and chest from three sides, to judge seams, hair and patches
+        at = Vector(pose["bones"]["Head"]["H"]) * scale + Vector((0, 0, 0.02))
+        views.update({"-close": (tuple(at + Vector((-0.3, -4.6, 0.25))), tuple(at), 118), "-close-r": (tuple(at + Vector((-3.4, -3.1, 0.35))), tuple(at), 118), "-close-l": (tuple(at + Vector((3.3, -3.2, 0.35))), tuple(at), 118), "-close-b": (tuple(at + Vector((1.2, 4.4, 1.1))), tuple(at), 118)})
     for tag, (loc, target, lens) in views.items():
         k.shoot(os.path.join(out, f"{RENDERS[name]}{tag}.png"), loc, target, lens)
 

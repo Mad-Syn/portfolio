@@ -11,7 +11,7 @@ import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
 
 const LOCAL = `${homedir()}/.hermes/tools/chromium-1254/chrome-linux64/chrome`;
-const CHAPTERS = [["hero", "#top"], ["about", "#about"], ["work", "#work"], ["portal", ".portal"], ["honors", "#honors"], ["services", "#services"], ["lab", "#lab"]];
+const CHAPTERS = [["hero", "#top"], ["about", "#about"], ["depth", "#depth"], ["work", "#work"], ["portal", ".portal"], ["honors", "#honors"], ["lab", "#lab"], ["contact", "#contact"]];
 
 /** Runs before the page: marks animation frames and counts layout reads and hit tests made inside them. */
 const spy = () => {
@@ -33,8 +33,8 @@ export async function bench({ root = "dist", gl = "vulkan", w = 1440, h = 900, d
   try {
     const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
     await page.addInitScript(spy);
-    await page.addInitScript(() => sessionStorage.setItem("ryoku3d_intro", "1"));
-    await page.goto(server.url, { waitUntil: "load" });
+    await page.addInitScript(() => sessionStorage.setItem("portfolio3d_intro", "1"));
+    await page.goto(`${server.url}?sky=day`, { waitUntil: "load" });
     if (css) await page.addStyleTag({ content: css });
     await page.waitForFunction(() => window.__studio?.ready, null, { timeout: 30000 });
     // A pointer resting on the page is the normal case, and the expensive one for hit tests.

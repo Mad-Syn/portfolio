@@ -2,7 +2,7 @@
 // The desktop's genie.frag. It renders through the page's foreground context, so the lab adds no WebGL context of its own.
 import Icon from "./Icon.astro";
 const apps = [["#f0b27a", "#b8604a"], ["#8fb7ef", "#4a5fb0"], ["#8fd9bd", "#2f7f73"]];
-const presets = [{ label: "Ryoku", ms: 840 }, { label: "Snappy", ms: 320 }, { label: "Slow", ms: 1200 }];
+const presets = [{ label: "Default", ms: 840 }, { label: "Snappy", ms: 320 }, { label: "Slow", ms: 1200 }];
 ---
 <div class="lab-split" data-genie>
   <div class="genie-well"><div class="genie-screen">
@@ -19,6 +19,6 @@ const presets = [{ label: "Ryoku", ms: 840 }, { label: "Snappy", ms: 320 }, { la
     <label><span>Scrub it by hand <output class="mono" data-genie-phase>open</output></span><input type="range" min="0" max="1000" value="0" class="range" data-genie-range aria-label="Animation progress" /></label>
     <ul class="genie-tl" aria-label="When each part of the shader runs, as a share of the animation"><li style="--a:0;--b:.36">Pinch</li><li style="--a:0;--b:.4">Leading edge</li><li style="--a:.2;--b:1">Trailing edge</li><li style="--a:.8;--b:1">Fade</li></ul>
     <div class="lab-btns"><button type="button" class="btn-line is-gold" data-genie-toggle>Minimize</button></div>
-    <p class="lab-fine muted"><span>Funnel pinches at 36%, tip lands at 40%.</span> <button type="button" class="link" data-open="ryoku-noir">Read the case <Icon name="arrow" size={12} /></button></p>
+    <p class="lab-fine muted"><span>Funnel pinches at 36%, tip lands at 40%.</span> <button type="button" class="link" data-open="wayland-desktop">Read the case <Icon name="arrow" size={12} /></button></p>
   </div>
 </div>

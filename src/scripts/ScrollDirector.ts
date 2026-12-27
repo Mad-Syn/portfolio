@@ -5,7 +5,7 @@ import { $, $$, clamp, motion, reducedMotion } from "./util";
 export { gsap };
 
 export type Sky = "day" | "sunset" | "night";
-type StageId = "work" | "portal";
+type StageId = "depth" | "work" | "portal";
 /** Where a chapter is on screen right now. Same objects all session, new numbers every frame. */
 export interface Box { top: number; bottom: number; height: number }
 /** Room the layout keeps free for something in 3D: pixels from the left of the window and from the top of its own stage. */
@@ -28,9 +28,11 @@ export const page = {
   sky: { day: 1, sunset: 0, night: 0 } as Record<Sky, number>,
   pointer: { x: 0, y: 0, px: -1, py: -1 },
   /** Progress through the sticky stages, 0..1, straight from the scroll position. */
-  p: { work: 0, portal: 0 } as Record<StageId, number>,
+  p: { depth: 0, work: 0, portal: 0 } as Record<StageId, number>,
   rects: {} as Record<string, Box>,
   slots: {} as Record<string, Slot>,
+  /** 0..1 while he is in overdrive: the sky's own lights answer it. */
+  overdrive: 0,
   /** The laptop's frame has reached the header's corner: from here the header sits on glass, not on paper. */
   behindGlass: false,
 };
@@ -96,6 +98,8 @@ export function scrollToId(id: string, instant = false) {
 export const holdScroll = (on: boolean) => { if (on) lenis?.stop(); else lenis?.start(); };
 export const refreshScroll = () => { lenis?.resize(); measure(); };
 
+/** What intro.js has chosen before the first paint: the address, or else the visitor's own clock. */
+export const currentSky = (): Sky => { const s = document.documentElement.dataset.sky; return s === "sunset" || s === "night" ? s : "day"; };
 export function setSky(next: Sky, instant = false) {
   const root = document.documentElement;
   root.dataset.sky = next;
@@ -107,7 +111,7 @@ export function setSky(next: Sky, instant = false) {
 
 /** Header ink, the fade behind it and the marked entry follow whichever chapter sits under the header and across the upper third. */
 let ink = "", current = "", bare: boolean | null = null, opening: boolean | null = null;
-const bar = $("[data-bar]"), root = document.documentElement, track = $("[data-bar-links]"), entries = track ? $$("[data-menu-link]", track).map((a) => a.dataset.menuLink) : [];
+const bar = $("[data-bar]"), hairline = CSS.supports("animation-timeline: scroll()") ? null : $("[data-progress]"), root = document.documentElement, track = $("[data-bar-links]"), entries = track ? $$("[data-menu-link]", track).map((a) => a.dataset.menuLink) : [];
 const at = (y: number) => { for (const s of sections) if (s.box.top <= y && s.box.bottom > y) return s; };
 function probe() {
   const under = at(36), kind = under?.el.dataset.ink ?? "dark", dive = kind === "portal" && !page.flat;
@@ -139,8 +143,18 @@ function probe() {
   track?.toggleAttribute("data-on", i >= 0);
 }
 
+/** The gold line along the top edge, for browsers without scroll-driven animations. The length of the page comes from the cache. */
+let long = 1, drawn = -1;
+function progress() {
+  const p = clamp(page.y / long, 0, 1);
+  if (!hairline || Math.abs(p - drawn) < 0.0004) return;
+  hairline.style.transform = `scaleX(${(drawn = p).toFixed(4)})`;
+}
+
 export function startDirector() {
   page.flat = isFlat();
+  setSky(currentSky(), true);
+  onMeasure(() => { long = Math.max(1, document.documentElement.scrollHeight - innerHeight); });
   for (const el of $$("[data-chapter]")) {
     const id = el.dataset.chapter!, box = { top: 0, bottom: 0, height: 0 };
     sections.push({ id, el, box, top: 0, height: 0, stage: el.hasAttribute("data-stage") ? (id as StageId) : null });
@@ -160,6 +174,7 @@ export function startDirector() {
     place();
     guard(now);
     probe();
+    progress();
     for (const fn of tasks) fn();
   });
   document.addEventListener("visibilitychange", () => { last = performance.now(); if (document.hidden) gsap.ticker.sleep(); else gsap.ticker.wake(); });

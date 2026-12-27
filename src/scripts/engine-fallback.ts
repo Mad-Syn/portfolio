@@ -129,12 +129,12 @@ function orbit(): Engine["orbit"] {
         if (idle > 0.12 && Math.abs(velocity) < 1.1) { velocity = 0; offset = damp(offset, Math.round(offset + scroll) - scroll, 7, dt); }
       }
       const parts = Math.min(16, Math.max(1, Math.ceil(dt * 240))), h = dt / parts;
-      for (let i = 0; i < parts; i++) { speed += (620 * (offset + scroll - position) - 2 * Math.sqrt(620) * speed) * h; position += speed * h; }
+      for (let i = 0; i < parts; i++) { speed += (430 * (offset + scroll - position) - 1.36 * Math.sqrt(430) * speed) * h; position += speed * h; }
       for (let i = 0; i < PANELS; i++) {
         const p = panel[i], gap = away(p.slot), side = Math.sign(gap), far = Math.abs(gap), near = Math.min(far, 1), beyond = Math.max(far - 1, 0);
         p.lift = damp(p.lift, +(i === hover), 9, dt);
         const turn = smooth(0, 1, near), front = 1 - near, edge = 1 - smooth(1.18, 1.62, far), hidden = 1 - reveal, shown = reveal * p.fit * edge;
-        out.set([side * (near * first + beyond * next), p.lift * 0.035 - hidden * 0.14, -recede * (turn + beyond * 0.5) + p.lift * lerp(0.1, 0.55, turn) - hidden * 0.8, 0, -side * yaw * turn * (1 - p.lift * 0.45), shown, reveal * edge * Math.max(p.lift, front * front) * (p.fit < 1 ? 0.4 : 1), +(shown > 0.004)], i * 8);
+        out.set([side * (near * first + beyond * next), p.lift * 0.045 - hidden * 0.20, -recede * (turn + beyond * 0.5) + p.lift * lerp(0.12, 0.62, turn) + front * front * 0.05 - hidden * 1.1, 0, -side * yaw * turn * (1 - p.lift * 0.45), shown, reveal * edge * Math.max(p.lift, front * front) * (p.fit < 1 ? 0.4 : 1), +(shown > 0.004)], i * 8);
       }
     },
   };
@@ -143,7 +143,7 @@ function orbit(): Engine["orbit"] {
 /* ── portal.rs ── */
 function portal(): Engine["portal"] {
   type V3 = [number, number, number];
-  const out = new Float32Array(9), OPEN = (105 * Math.PI) / 180;
+  const out = new Float32Array(9), OPEN = (112 * Math.PI) / 180;
   let pivot: V3 = [0, 0, 0], glass: V3 = [0, 0, 0], normal: V3 = [0, -1, 0], width = 1.5, height = 0.94;
   const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], scale = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const mix = (a: V3, b: V3, t: number) => add(scale(a, 1 - t), scale(b, t)), norm = (a: V3) => scale(a, 1 / Math.max(1e-6, Math.sqrt(dot(a, a))));

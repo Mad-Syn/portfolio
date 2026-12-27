@@ -1,11 +1,11 @@
 ---
-// Mirrors the module map in the ryoku-noir-dotfiles README.
+// Mirrors the module map in the README of his dotfiles.
 const nodes = [
   { x: 2, y: 30, w: 166, t: "Keys & gestures", s: "Super + M, swipe" },
   { x: 212, y: 30, w: 166, t: "Hyprland", s: "compositor, Lua" },
-  { x: 422, y: 30, w: 166, t: "ryoku-genie", s: "Python, grim" },
+  { x: 422, y: 30, w: 166, t: "window-genie", s: "Python, grim" },
   { x: 632, y: 30, w: 166, t: "genie.frag", s: "GLSL on the GPU", hot: true },
-  { x: 2, y: 196, w: 166, t: "ryoku-panels", s: "Rust, six panels" },
+  { x: 2, y: 196, w: 166, t: "status-panels", s: "Rust, six panels" },
   { x: 212, y: 196, w: 166, t: "Companion", s: "scenes, metrics" },
   { x: 422, y: 196, w: 376, t: "Quickshell shell", s: "dock, widgets, lock screen, D-Bus Bluetooth" },
 ];
@@ -14,10 +14,10 @@ const arrows = [
   "M295 94v102", "M212 228h-44", "M378 228h44", "M505 94v102", "M715 196V94",
 ];
 ---
-<div class="dark-surface" style="overflow-x:auto;padding:1.25rem;background:#0b0e0d" data-lenis-prevent-horizontal tabindex="0" role="img" aria-label="Module map. Keys and gestures reach Hyprland, which calls ryoku-genie. It takes a snapshot and hands it to the Quickshell shell, which runs the genie.frag shader. A companion service feeds metrics to the shell and opens the Rust panels.">
+<div class="dark-surface" style="overflow-x:auto;padding:1.25rem;background:#0b0e0d" data-lenis-prevent-horizontal tabindex="0" role="img" aria-label="Module map. Keys and gestures reach Hyprland, which calls window-genie. It takes a snapshot and hands it to the Quickshell shell, which runs the genie.frag shader. A companion service feeds metrics to the shell and opens the Rust panels.">
   <svg class="viz block w-full min-w-[42rem]" viewBox="0 10 800 270" fill="none" aria-hidden="true">
-    {arrows.map((d) => <path d={d} stroke="var(--gold)" stroke-opacity=".75" marker-end="url(#ryoku-tip)" />)}
-    <defs><marker id="ryoku-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l8 4-8 4z" fill="var(--gold)" /></marker></defs>
+    {arrows.map((d) => <path d={d} stroke="var(--gold)" stroke-opacity=".75" marker-end="url(#flow-tip)" />)}
+    <defs><marker id="flow-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0l8 4-8 4z" fill="var(--gold)" /></marker></defs>
     {nodes.map((n) => (
       <g>
         <rect x={n.x} y={n.y} width={n.w} height="64" rx="0" fill="#151b19" stroke={n.hot ? "var(--gold)" : "var(--line-strong)"} />

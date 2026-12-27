@@ -97,9 +97,9 @@ def hand(q):
 hands = lambda p: hand(mirror(p))
 
 
-# ── hoodie ───────────────────────────────────────────────────────────────────
+# ── the Jahim HIMASIKA ITS: an open windbreaker with a teal facing, over a white polo ──
 def torso(p):
-    # Cut straight: the cloth hangs from the chest and keeps its width down to the band instead of tapering into it.
+    # Cut straight: the cloth hangs from the chest and keeps its width down to the hem instead of tapering into it.
     d = smin(ellipsoid(p, (0, 0.04, 0.66), (0.580, 0.462, 0.640)), ellipsoid(p, (0, 0.01, 1.18), (0.560, 0.430, 0.560)), 0.22)
     return smin(d, capsule(p, (-0.40, 0.03, 1.43), (0.40, 0.03, 1.43), 0.255, 0.255), 0.18)
 
@@ -123,46 +123,114 @@ def meet(a, b, k, own=None):
     return d if own is None else own[0] * d + (1 - own[0]) * np.where(own[1], a, b)
 
 
-HOOD = [(0.0, -0.375, 1.455), (0.17, -0.330, 1.600), (0.300, -0.155, 1.735), (0.345, 0.080, 1.810), (0.270, 0.300, 1.820), (0.0, 0.400, 1.800)]
-HOOD_R = [0.070, 0.092, 0.110, 0.130, 0.150, 0.160]
-
-
-def hood(q):
-    path = bezier(HOOD, 14)
-    radii = np.interp(np.linspace(0, 1, 14), np.linspace(0, 1, 6), HOOD_R)
-    roll = chain(q, path, radii)
-    # The empty hood hangs behind the neck and ends in a soft point.
-    pouch = smin(ellipsoid(q, (0, 0.42, 1.56), (0.345, 0.150, 0.270)), ellipsoid(q, (0, 0.47, 1.32), (0.165, 0.085, 0.170)), 0.14)
-    pouch = pouch + 0.012 * np.sin(q[:, 2] * 24 + q[:, 0] * 7) * np.exp(-((q[:, 2] - 1.46) ** 2) / 0.05)
-    return smin(roll, pouch, 0.10)
-
-
 def raised(st, side):
     """How far a thigh is up: 0 standing, 1 seated."""
     h, knee = rig.joints(st, side, "Leg", "Shin")
     return bend(h, knee, h + rig.turn(st, "Torso")[:, 2])[1]
 
 
-def bodice(st, p):
-    """Everything of the hoodie but its sleeves."""
+# Half the width of the open front, and how wide the teal facing beside it is, by height. The facing flares into a lapel at the top.
+OPEN = ([0.10, 0.32, 0.72, 1.12, 1.38, 1.62], [0.082, 0.088, 0.112, 0.146, 0.196, 0.230])
+FACE = ([0.10, 0.60, 1.05, 1.30, 1.42, 1.50], [0.052, 0.060, 0.076, 0.104, 0.128, 0.100])
+at_height = lambda table, z: np.interp(z, *table).astype(np.float32)
+
+
+def shell(st, p):
+    """The jacket's body before anything is cut into it: distance, the point in the torso's frame, and how far it is from the middle."""
     t, q = local(st, "Torso", p), mirror(local(st, "Torso", p))
     wob = 0.5 * np.sin(q[:, 0] * 9 + q[:, 2] * 7) + 0.5 * np.sin(q[:, 1] * 11 - q[:, 2] * 5)
     d = torso(t)
-    d = d + 0.016 * near(q, v3(0.44, -0.20, 1.22), 0.26) * np.sin((q[:, 0] * 0.8 + q[:, 2] * 0.7) * 30 + wob)
-    d = d + 0.017 * near(q, v3(0.0, -0.36, 0.56), 0.36) * np.sin(q[:, 2] * 30 + np.cos(q[:, 0] * 4.0) * 2.2 + wob * 0.8)
+    # Thin windbreaker cloth: a few long folds from the armpits and across the belly.
+    d = d + 0.015 * near(q, v3(0.47, -0.18, 1.14), 0.25) * np.sin((q[:, 0] * 0.8 + q[:, 2] * 0.7) * 27 + wob)
+    d = d + 0.017 * near(q, v3(0.40, -0.26, 0.50), 0.28) * np.sin(q[:, 2] * 25 + np.cos(q[:, 0] * 4.0) * 2.2 + wob * 0.8)
     d = d + 0.011 * near(q, v3(0.42, 0.12, 0.62), 0.30) * np.sin(q[:, 2] * 27 + q[:, 1] * 6 + wob)
-    # Kangaroo pocket: a raised panel with slanted openings.
-    panel = smax(np.abs(t[:, 0]) - 0.36 + (t[:, 2] - 0.62) * 0.45, np.abs(t[:, 2] - 0.62) - 0.20, 0.03)
-    d = d - 0.020 * (1 - smoothstep(-0.018, 0.018, panel)) * (t[:, 1] < 0)
-    d = smin(d, hood(q), 0.030)
-    # Ribbed hem: a flat band a touch tighter than the cloth above it, so the fabric rests on its edge and nothing rolls outwards. A raised
-    # thigh pushes it out on that side, as far as the hips need.
+    # A slanted welt pocket on either side: one pressed line.
+    welt = np.abs((q[:, 0] - 0.375) * 0.94 + (q[:, 2] - 0.60) * 0.34) + 0.35 * np.maximum(np.abs(q[:, 2] - 0.60) - 0.135, 0)
+    d = d + 0.013 * np.exp(-((welt / 0.013) ** 2)) * (t[:, 1] < 0)
+    # The hem: gathered on elastic, a touch tighter than the cloth above it. A raised thigh pushes it out on that side, as far as the hips need.
     h = local(st, "Pelvis", p)
     lap = np.interp(h[:, 0], [-0.25, 0.25], [raised(st, "R"), raised(st, "L")])
     wide, deep = 0.502 + 0.060 * lap, 0.402 + 0.050 * lap
     round_ = np.sqrt((h[:, 0] / wide) ** 2 + ((h[:, 1] - 0.036) / deep) ** 2)
-    hem = smax(np.abs(h[:, 2] - 0.215) - 0.078, (round_ - 1) * deep * 1.04 + 0.10 * np.maximum(0.25 - h[:, 2], 0) - 0.004 * np.cos(np.arctan2(h[:, 0], h[:, 1]) * 46), 0.030)
-    return smin(smax(d, 0.272 - h[:, 2], 0.035), hem - 0.026, 0.022)
+    hem = smax(np.abs(h[:, 2] - 0.215) - 0.078, (round_ - 1) * deep * 1.04 + 0.10 * np.maximum(0.25 - h[:, 2], 0) - 0.003 * np.cos(np.arctan2(h[:, 0], h[:, 1]) * 28), 0.030)
+    d = smin(smax(d, 0.272 - h[:, 2], 0.035), hem - 0.026, 0.022)
+    # Chest and hip may turn against each other: the front line follows the hip at the hem and the chest from the belt up.
+    up = smoothstep(0.18, 0.52, t[:, 2])
+    return d, t, np.abs(h[:, 0]) * (1 - up) + np.abs(t[:, 0]) * up
+
+
+def bodice(st, p):
+    """Everything of the jacket but its sleeves, open down the front. The cut is as deep as the shirt behind it needs."""
+    d, t, x = shell(st, p)
+    cut = np.maximum(np.maximum(x - at_height(OPEN, t[:, 2]), t[:, 1] + 0.02), -(d + 0.080))
+    return smax(d, -cut, 0.020)
+
+
+AZ = np.array([0.0, 0.5, 1.1, 1.6, 2.3, math.pi])  # round the neck: 0 is the throat, pi the nape
+NECK_Y = 0.045
+
+
+def leaf(top_r, top_z, slope, reach, off):
+    """A turned-down collar as three rings: its fold round the neck, its middle, and its outer edge, which comes to lie `off` above the
+    jacket. The middle is lifted wherever the shoulder would come through."""
+    r, z = np.array(top_r, dtype=np.float32), np.array(top_z, dtype=np.float32)
+    a = np.radians(slope)
+    low = np.stack([r + np.array(reach) * np.cos(a), z - np.array(reach) * np.sin(a)], 1).astype(np.float32)
+    put = lambda c: np.stack([np.sin(AZ) * c[:, 0], NECK_Y - np.cos(AZ) * c[:, 0], c[:, 1]], 1).astype(np.float32)
+    f = lambda c: shell(None, put(c))[0] - off
+
+    def rest(c, lift_only=False):
+        for _ in range(30):
+            e = 2e-3
+            g = np.stack([(f(c + np.float32([e, 0])) - f(c - np.float32([e, 0]))), (f(c + np.float32([0, e])) - f(c - np.float32([0, e])))], 1) / (2 * e)
+            gap = np.minimum(f(c), 0) if lift_only else f(c)
+            c = c - np.clip(gap / np.maximum((g * g).sum(1), 0.05), -0.05, 0.05)[:, None] * g * 0.8
+        return c
+    low = rest(low)
+    mid = rest((np.stack([r, z], 1) + low) / 2 + np.float32([0.018, 0.022]), True)
+    return r, z, mid[:, 0], mid[:, 1], low[:, 0], low[:, 1]
+
+
+TEAL = leaf([0.268, 0.268, 0.268, 0.262, 0.254, 0.250], [1.655, 1.690, 1.775, 1.835, 1.880, 1.895], [68, 62, 40, 24, 46, 62], [0.36, 0.36, 0.27, 0.235, 0.24, 0.25], 0.034)
+POLO = leaf([0.206, 0.206, 0.208, 0.208, 0.208, 0.208], [1.585, 1.620, 1.700, 1.755, 1.800, 1.815], [62, 60, 42, 40, 60, 66], [0.215, 0.215, 0.13, 0.09, 0.09, 0.09], 0.004)
+
+
+def sheet(q, rings, thick, open_top, open_low):
+    """Distance to such a collar. It is open at the throat: `open_top` and `open_low` say from which angle on it begins, at the fold and at
+    the outer edge, so the leaf ends in a point."""
+    a = np.arctan2(q[:, 0], -(q[:, 1] - NECK_Y))
+    r = np.sqrt(q[:, 0] ** 2 + (q[:, 1] - NECK_Y) ** 2)
+    r0, z0, r1, z1, r2, z2 = (np.interp(a, AZ, v).astype(np.float32) for v in rings)
+
+    def piece(ra, za, rb, zb):
+        dr, dz = rb - ra, zb - za
+        t = np.clip(((r - ra) * dr + (q[:, 2] - za) * dz) / np.maximum(dr * dr + dz * dz, 1e-6), 0, 1)
+        return np.sqrt((r - ra - dr * t) ** 2 + (q[:, 2] - za - dz * t) ** 2), t
+    (d0, t0), (d1, t1) = piece(r0, z0, r1, z1), piece(r1, z1, r2, z2)
+    t = np.where(d0 < d1, t0, 1 + t1) / 2
+    d = smin(d0, d1, 0.03) - thick
+    return smax(d, (open_top + (open_low - open_top) * t - a) * np.maximum(r, 0.1), 0.016)
+
+
+def facing(st, p):
+    """The teal lining, turned out along both edges of the front, and the collar that grows out of it."""
+    d, t, x = shell(st, p)
+    z = t[:, 2]
+    w, f = at_height(OPEN, z), at_height(FACE, z)
+    strip = smax(d - 0.022, np.maximum(x - w - f, w - 0.016 - x), 0.014)
+    strip = smax(smax(strip, z - 1.475 + (x - w) * 0.45, 0.014), np.maximum(t[:, 1] + 0.02, -(d + 0.050)), 0.012)
+    return np.minimum(strip, sheet(mirror(t), TEAL, 0.0155, 0.44, 0.62))
+
+
+def shirt(st, p):
+    """A white polo: the front that shows in the opening, its placket and its own small collar."""
+    d, t, x = shell(st, p)
+    q = mirror(t)
+    s = smax(smax(d + 0.030, x - at_height(OPEN, t[:, 2]) - 0.050, 0.020), t[:, 1] + 0.05, 0.020)
+    s = s - 0.007 * (1 - smoothstep(-0.004, 0.004, np.maximum(np.abs(t[:, 0]) - 0.040, 1.10 - t[:, 2])))
+    s = s + 0.006 * near(q, v3(0.02, -0.40, 0.62), 0.30) * np.sin(t[:, 2] * 24 + t[:, 0] * 9)
+    s = smax(s, -capsule(q, (0, -0.02, 1.56), (0, 0.05, 1.90), 0.190, 0.200), 0.020)
+    return np.minimum(s, sheet(q, POLO, 0.0130, 0.16, 0.46))
 
 
 def sleeve(st, p, side="L", own=None):
@@ -173,27 +241,97 @@ def sleeve(st, p, side="L", own=None):
     crook, much = bend(e, s, w)
     along_u = (a - v3(*SHOULDER)) @ norm(np.subtract(ELBOW, SHOULDER)).astype(np.float32)
     d = d + (0.004 + 0.016 * much) * near(p, e.astype(np.float32) + crook * 0.137, 0.24) * np.sin(along_u * 42 + wob * 1.6)
-    fw = norm(W - np.array(ELBOW)).astype(np.float32)
-    d = d + 0.013 * near(f, W.astype(np.float32) - fw * 0.193, 0.19) * np.sin((f - v3(*ELBOW)) @ fw * 55 + wob * 1.4)
-    return smin(d, capsule(f, W - fw * 0.145, W - fw * 0.045, 0.116, 0.110), 0.018)
+    # The cloth gathers above the rolled cuff.
+    d = d + 0.013 * near(f, (W - FW * 0.300).astype(np.float32), 0.17) * np.sin((f - v3(*ELBOW)) @ FW.astype(np.float32) * 50 + wob * 1.4)
+    return smax(d, (f - W.astype(np.float32)) @ FW.astype(np.float32) + 0.060, 0.030)  # it ends inside the cuff
 
 
-def hoodie_at(st, p, side, own=None):
+FW = norm(W - np.array(ELBOW))
+# The cuff's snap sits on the outside of the wrist, turned a little to the front.
+CUFF_AT, CUFF_OUT = W - FW * 0.105, norm(UP - FW * (UP @ FW) + np.array([0.0, -0.55, 0.0]))
+
+
+def cuffs(p):
+    """Rolled teal cuffs with a tab. They sit on the forearm alone, so no pose bends them."""
+    q = mirror(p)
+    v = q - CUFF_AT.astype(np.float32)
+    along_ = v @ FW.astype(np.float32)
+    r = length(v - along_[:, None] * FW.astype(np.float32))
+    # A sleeve end turned back over itself: a wide band, a rolled lip at the hand, and the dark of the sleeve inside it.
+    d = smax(r - 0.176 + 0.10 * along_, np.abs(along_) - 0.082, 0.030)
+    d = smin(d, np.sqrt((r - 0.150) ** 2 + (along_ - 0.070) ** 2) - 0.022, 0.018)
+    d = smax(d, -smax(r - 0.118, 0.045 - along_, 0.02), 0.014)
+    side = np.cross(FW, CUFF_OUT).astype(np.float32)
+    tab = np.maximum(np.abs(along_ + 0.012) - 0.040, np.abs(v @ side) - 0.085)
+    return np.where(v @ CUFF_OUT.astype(np.float32) > 0, d - 0.011 * (1 - smoothstep(-0.008, 0.008, tab)), d)
+
+
+def jacket_at(st, p, side, own=None):
     return meet(bodice(st, p), sleeve(st, p, side, own and own["elbow"]), 0.10, own and own["shoulder"])
 
 
-hoodie = lambda p: hoodie_at(None, mirror(p), "L")
+jacket = lambda p: jacket_at(None, mirror(p), "L")
+facing_at = lambda st, p, side, own=None: facing(st, p)
+shirt_at = lambda st, p, side, own=None: shirt(st, p)
+hip_part = lambda p: ellipsoid(p, (0, 0.03, 0.16), (0.56, 0.46, 0.26))
 
 
-def hoodie_weights(p):
+def jacket_weights(p):
     left, q = p[:, 0] >= 0, mirror(p)
     far = np.full(len(p), 9.0)
     arm, fore = upper_arm(q), forearm(q)
     side = lambda d, on: np.where(on, d, far)
     return soft_weights({
-        "Torso": np.minimum(torso(p), hood(q)) - 0.02, "Pelvis": ellipsoid(p, (0, 0.03, 0.16), (0.56, 0.46, 0.26)),
+        "Torso": torso(p) - 0.02, "Pelvis": hip_part(p),
         "ArmL": side(arm, left), "ForearmL": side(fore, left), "ArmR": side(arm, ~left), "ForearmR": side(fore, ~left),
     }, 0.055)
+
+
+trunk_weights = lambda p: soft_weights({"Torso": torso(p) - 0.02, "Pelvis": hip_part(p)}, 0.055)
+wrist_weights = lambda p: {"ForearmL": (p[:, 0] >= 0).astype(float), "ForearmR": (p[:, 0] < 0).astype(float)}
+
+# ── headphones, resting round the neck on the collar ─────────────────────────
+def lay(start, way, off):
+    """Slides a point along `way` until it lies `off` above the jacket; returns it with the normal there."""
+    p, way = np.float32([start]), np.float32(way)
+    f = lambda x: shell(None, x)[0]
+    for _ in range(50):
+        p = p + way * (f(p) - off)[:, None] * 0.8
+    n = k.gradient(f, p, 1.5e-2)[0]
+    return p[0].astype(np.float64), norm(n)
+
+
+CUP_AT, CUP_N = lay((0.355, -0.95, 1.515), (0, 1, 0), 0.080)
+CUP_N = norm(CUP_N + np.array([0.12, -0.12, 0.10]))
+CUP_R = 0.108
+
+
+def on_collar(a, share, high):
+    """A point over the turned-down collar: `share` of the way from its middle to its outer edge, `high` above it."""
+    r1, z1, r2, z2 = (float(np.interp(a, AZ, v)) for v in TEAL[2:])
+    dr, dz = r2 - r1, z2 - z1
+    n = np.array([-dz, dr]) / math.hypot(dr, dz)
+    r, z = r1 + dr * share + abs(n[0]) * high, z1 + dz * share + abs(n[1]) * high
+    return np.array([math.sin(a) * r, NECK_Y - math.cos(a) * r, z])
+
+
+# The band lies on the collar all the way round the nape.
+ROOT = CUP_AT + np.array([0.030, 0.045, 0.092])
+BAND = np.concatenate([bezier([ROOT, ROOT + np.array([0.030, 0.060, 0.070]), on_collar(1.35, 0.55, 0.075), on_collar(1.55, 0.45, 0.046)], 6), [on_collar(x, 0.40, 0.044) for x in (1.8, 2.1, 2.4, 2.7, 2.95, math.pi)]])
+
+
+def headphones(p):
+    q = mirror(p)
+    v = q - CUP_AT.astype(np.float32)
+    n = CUP_N.astype(np.float32)
+    h = v @ n
+    r = length(v - h[:, None] * n)
+    cup = smax(r - CUP_R, np.abs(h - 0.012) - 0.034, 0.026)
+    cup = smax(cup, -smax(np.abs(r - CUP_R * 0.70) - 0.006, 0.036 - h, 0.004), 0.006)
+    pad = smax(r - CUP_R * 0.95, np.abs(h + 0.040) - 0.020, 0.022)
+    d = np.minimum(cup, pad)
+    band = chain(q, BAND, [0.021] + [0.025] * 10 + [0.028])
+    return smin(d, band, 0.012)
 
 
 # ── trousers and sneakers ────────────────────────────────────────────────────
@@ -212,7 +350,7 @@ def trousers_at(st, p, side, own=None):
     z = local(st, "Pelvis", p)
     d = meet(hips(z), d, 0.09, own and own["hip"])
     lap, sat = bend(h, k_, h + rig.turn(st, "Torso")[:, 2])
-    # Upright, the trousers slip in under the hoodie's hem band. Sitting, the thighs push it up, as cloth does.
+    # Upright, the trousers slip in under the jacket's hem. Sitting, the thighs push it up, as cloth does.
     d = d + 0.085 * (1 - sat) * smoothstep(0.02, 0.19, z[:, 2])
     wob = np.sin(t[:, 0] * 10 + t[:, 2] * 6)
     crook, much = bend(k_, h, a_)
@@ -327,46 +465,53 @@ def lock(az, z_end, *, sweep=0.0, lift=0.10, flick=0.05, width=0.13, crown=CROWN
     return np.array(pts), np.array(rad), nrm, np.interp(np.linspace(0, 1, 17), [0, 0.6, 1], [flat, flat, 1.25])
 
 
-TOP = norm(CROWN + norm((0.070, -0.02, 1.0)))  # between the whorl and the parting
+# The hair falls from a parting high on his right side and is swept across the forehead to his left.
+PART = norm((-0.200, -0.060, 0.985))
+TOP = norm(CROWN + PART)  # between the whorl and the parting
 
 LOCKS = []
-# Underlayer: long, to the ears and the nape.
-for az, z, w in [(1.22, 2.250, 0.125), (1.52, 2.205, 0.135), (1.86, 2.120, 0.140), (2.22, 2.030, 0.140), (2.58, 1.965, 0.140), (2.95, 1.930, 0.140)]:
+# Underlayer: close to the head, short over the ears, tapered at the nape.
+for az, z, w in [(1.24, 2.285, 0.104), (1.54, 2.235, 0.112), (1.88, 2.140, 0.124), (2.24, 2.050, 0.128), (2.60, 1.990, 0.130), (2.96, 1.960, 0.130)]:
     for s in (1, -1):
-        LOCKS.append(lock(s * (az + rng.uniform(-0.04, 0.04)), z + rng.uniform(-0.03, 0.02), sweep=-s * rng.uniform(0.15, 0.45), lift=0.115, flick=rng.uniform(0.02, 0.07), width=w))
-# Top layer: fewer, wider and longer sweeps with loose tips.
-for az, z, sw, fl in [(1.42, 2.335, -0.70, 0.10), (2.00, 2.260, -0.60, 0.12), (2.62, 2.190, -0.45, 0.10), (-1.40, 2.345, 0.75, 0.12), (-1.98, 2.255, 0.65, 0.10), (-2.60, 2.200, 0.50, 0.12), (3.12, 2.150, 0.35, 0.10)]:
-    LOCKS.append(lock(az, z, sweep=sw, lift=0.185, flick=fl, width=0.150))
-# Fringe: parted a little off-center and swept to both sides, the forehead showing in between.
-PART = norm((0.070, -0.02, 1.0))
+        LOCKS.append(lock(s * (az + rng.uniform(-0.04, 0.04)), z + rng.uniform(-0.02, 0.03), sweep=-s * rng.uniform(0.15, 0.40), lift=0.070, flick=rng.uniform(0.00, 0.03), width=w))
+# Top layer: long loose sweeps over the crown. They stand up more than the sides, and more on his left, where the wind takes them.
+for az, z, sw, fl, w, li in [(1.30, 2.400, -0.95, 0.10, 0.104, 0.165), (1.62, 2.350, -0.85, 0.12, 0.110, 0.150), (2.02, 2.290, -0.70, 0.10, 0.122, 0.150), (2.52, 2.210, -0.50, 0.08, 0.130, 0.155),
+                             (-1.34, 2.360, 0.30, 0.02, 0.108, 0.125), (-1.70, 2.300, 0.40, 0.03, 0.116, 0.130), (-2.16, 2.235, 0.50, 0.06, 0.128, 0.140), (-2.66, 2.180, 0.40, 0.07, 0.132, 0.150), (3.10, 2.170, 0.30, 0.06, 0.134, 0.155)]:
+    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w))
+# The fringe. On his right of the parting three strands fall straight down; the others all run to his left, long and short in turn, so the
+# forehead shows between their points.
 for az, z, sw, w, li, fl in [
-    (-1.02, 2.265, 0.62, 0.130, 0.165, 0.06), (-0.76, 2.345, 0.62, 0.128, 0.180, 0.04), (-0.50, 2.395, 0.58, 0.118, 0.190, 0.03), (-0.26, 2.440, 0.50, 0.098, 0.195, 0.02),
-    (1.04, 2.265, -0.58, 0.128, 0.165, 0.06), (0.79, 2.345, -0.58, 0.126, 0.180, 0.04), (0.54, 2.405, -0.52, 0.112, 0.190, 0.03), (0.33, 2.465, -0.42, 0.088, 0.195, 0.02),
+    (-1.14, 2.275, 0.14, 0.094, 0.125, 0.00), (-0.92, 2.365, 0.10, 0.086, 0.150, 0.00), (-0.72, 2.455, 0.02, 0.072, 0.170, 0.00),
+    (-0.36, 2.560, -0.30, 0.074, 0.205, 0.00), (-0.12, 2.480, -0.60, 0.086, 0.212, 0.00), (0.13, 2.520, -0.78, 0.074, 0.222, 0.01), (0.34, 2.440, -0.90, 0.090, 0.214, 0.02),
+    (0.58, 2.476, -0.95, 0.078, 0.216, 0.03), (0.78, 2.385, -0.92, 0.092, 0.200, 0.05), (1.02, 2.315, -0.80, 0.092, 0.180, 0.08),
 ]:
-    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=PART))
-# Loose thin strands that break the outline.
-for az, z, sw, w, li, fl, c in [(-0.10, 2.500, 0.34, 0.046, 0.215, 0.02, PART), (-0.62, 2.350, 0.60, 0.050, 0.215, 0.05, PART), (0.66, 2.360, -0.55, 0.050, 0.215, 0.05, PART), (1.25, 2.320, -0.5, 0.055, 0.21, 0.16, PART),
-                                (-1.22, 2.300, 0.5, 0.055, 0.21, 0.17, PART), (2.4, 2.32, -0.9, 0.060, 0.24, 0.20, CROWN), (-2.3, 2.34, 0.9, 0.060, 0.24, 0.20, CROWN)]:
-    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=c, flat=1.7))
+    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=PART, flat=2.1, tip=0.10))
+# Thin strands over it: they cross the others at a flatter angle and fall into the gaps.
+for az, z, sw, w, li, fl, c in [(-0.54, 2.500, -0.10, 0.028, 0.200, 0.02, PART), (-0.25, 2.455, -0.45, 0.030, 0.225, 0.02, PART), (0.02, 2.440, -0.80, 0.030, 0.235, 0.02, PART), (0.24, 2.415, -0.98, 0.032, 0.236, 0.03, PART),
+                                (0.47, 2.400, -1.05, 0.034, 0.236, 0.04, PART), (0.69, 2.360, -1.02, 0.036, 0.226, 0.06, PART),
+                                # and these stand out from the outline on his left, and a few from the crown
+                                (1.10, 2.430, -0.95, 0.044, 0.205, 0.34, PART), (1.30, 2.480, -0.95, 0.046, 0.205, 0.46, PART), (1.52, 2.440, -0.85, 0.044, 0.190, 0.38, PART), (1.78, 2.400, -0.75, 0.046, 0.180, 0.30, CROWN),
+                                (-1.26, 2.330, 0.20, 0.036, 0.140, 0.08, PART), (2.34, 2.36, -0.8, 0.050, 0.195, 0.24, CROWN), (-2.3, 2.36, 0.8, 0.050, 0.180, 0.18, CROWN)]:
+    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=c, flat=1.6, tip=0.10))
 
 
 def hair(p):
     a = np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05))
-    line = np.interp(a, [0, 0.5, 0.9, 1.25, 1.75, 2.3, math.pi], [2.700, 2.640, 2.480, 2.350, 2.215, 2.030, 1.975])
+    line = np.interp(a, [0, 0.5, 0.9, 1.25, 1.75, 2.3, math.pi], [2.700, 2.640, 2.490, 2.360, 2.225, 2.050, 1.995])
     d = smax(ellipsoid(p, HC, HR * 1.050), line - p[:, 2], 0.05)
     # Every lock starts on the crown. A smooth cap fills the whorl between their roots, so the top of the head is one clean curve.
     out = (p - HC.astype(np.float32)) / HR.astype(np.float32)
     away = np.arccos(np.clip(out @ TOP.astype(np.float32) / np.maximum(length(out), 1e-4), -1, 1))
-    cap = ellipsoid(p, HC, HR * 1.165) + 0.34 * smoothstep(0.16, 0.95, away)
+    cap = ellipsoid(p, HC, HR * 1.150) + 0.34 * smoothstep(0.16, 0.85, away)
     for pts, rad, nrm, flat in LOCKS:
         lo, hi = pts.min(0) - 0.24, pts.max(0) + 0.24
         near = np.all((p > lo) & (p < hi), 1)
         if near.any():
-            d[near] = smin(d[near], ribbon(p[near], pts, rad, nrm, flat, 0.0042, 2.6), 0.014)
+            d[near] = smin(d[near], ribbon(p[near], pts, rad, nrm, flat, 0.0062, 2.6), 0.008)
     return smin(d, cap, 0.070)
 
 
-hair_proxy = lambda p: smax(ellipsoid(p, HC, HR * 1.13), np.interp(np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05)), [0, 0.6, 1.1, 1.6, math.pi], [2.56, 2.47, 2.33, 2.20, 1.95]) - p[:, 2], 0.05)
+hair_proxy = lambda p: smax(ellipsoid(p, HC, HR * 1.10), np.interp(np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05)), [0, 0.6, 1.1, 1.6, math.pi], [2.56, 2.47, 2.33, 2.20, 1.95]) - p[:, 2], 0.05)
 
 
 # ── occlusion scenes and colors ──────────────────────────────────────────────
@@ -378,7 +523,8 @@ STEP_A, STEP_B, STEP_C, STEP_Y = 1.020, 1.270, 0.350, -0.620
 seat = lambda p: round_box(p, (0, SEAT_Y, FLOOR / 2), (SEAT_A - 0.03, SEAT_B - 0.01, -FLOOR / 2), 0.03)
 GROUND = float(FOOT[2]) + FLOOR
 # He is shaded standing, without the laptop or the seat, so no pose inherits the shadow of another one.
-figure = lambda p: union([hoodie(p), trousers(p), head(p), hair_proxy(p), hands(p)])
+dressed = lambda p: union([jacket(p), facing(None, p), shirt(None, p)])
+figure = lambda p: union([dressed(p), trousers(p), head(p), hair_proxy(p), hands(p)])
 feet = lambda p: union([sneaker_(p), midsole_(p), tongue_(p), trousers(p), p[:, 2] - GROUND])
 
 
@@ -431,25 +577,30 @@ def hand_weights(p):
 
 # ── materials ────────────────────────────────────────────────────────────────
 M = {
-    "skin": k.material("Skin", "#c89674", 0.58), "hoodie": k.material("Hoodie", "#16191d", 0.82), "trousers": k.material("Trousers", "#1f2328", 0.88),
-    "sneaker": k.material("Sneaker", "#efece4", 0.60), "sole": k.material("Sole", "#191a1b", 0.74), "midsole": k.material("Midsole", "#c3bcab", 0.70),
-    "tongue": k.material("Tongue", "#8f8a7e", 0.85), "lace": k.material("Lace", "#f7f5ef", 0.70), "tab": k.material("HeelTab", "#2a2e31", 0.70), "hair": k.material("Hair", "#18181b", 0.55),
+    "skin": k.material("Skin", "#c89674", 0.58), "jacket": k.material("Jacket", "#1a1d21", 0.72), "facing": k.material("Facing", "#1f9ab8", 0.68), "shirt": k.material("Shirt", "#f0eee9", 0.85), "trousers": k.material("Trousers", "#1d2126", 0.88),
+    "sneaker": k.material("Sneaker", "#ece9e0", 0.60), "sole": k.material("Sole", "#191a1b", 0.74), "midsole": k.material("Midsole", "#c3bcab", 0.70),
+    "tongue": k.material("Tongue", "#8f8a7e", 0.85), "lace": k.material("Lace", "#f7f5ef", 0.70), "tab": k.material("HeelTab", "#2a2e31", 0.70), "hair": k.material("Hair", "#181a1f", 0.78),
     "gold": k.material("Gold", "#d4b475", 0.28, 1.0), "detail": k.material("FaceDetail", "#ffffff", 0.55),
-    "eye": k.material("Eye", "#0d0b0a", 0.12), "glint": k.material("Glint", "#ffffff", 0.3, 0, "#ffffff", 0.7, vertex_color=False),
+    "eye": k.material("Eye", "#120d0b", 0.12), "white": k.material("EyeWhite", "#f3eee4", 0.35), "brow": k.material("Brow", "#17120f", 0.75),
+    "phones": k.material("Headphones", "#14171a", 0.55), "trim": k.material("Trims", "#ffffff", 0.42), "patch": k.material("Patches", "#ffffff", 0.80, vertex_color=False), "glint": k.material("Glint", "#ffffff", 0.3, 0, "#ffffff", 0.7, vertex_color=False),
 }
 
 only = lambda bone: (lambda p: {bone: np.ones(len(p))})
 parts = [
     Part("Face", head, (-0.62, -0.60, 1.42), (0.62, 0.56, 2.92), 0.0165, 5000, M["skin"], scene=figure, color=tinted("#8a4a38", 0.12, blush), weights=head_weights, reach=0.30),
     Part("Hands", hands, (-1.78, -0.62, -0.30), (1.78, 0.14, 0.42), 0.0125, 4600, M["skin"], scene=figure, color=tinted("#8a4a38", 0.30, blush), weights=hand_weights, reach=0.12),
-    Part("Hoodie", hoodie, (-1.62, -0.66, 0.08), (1.62, 0.72, 2.04), 0.0220, 9600, M["hoodie"], scene=figure, color=tinted("#3a3d44", 0.10), weights=hoodie_weights),
+    Part("Jacket", jacket, (-1.62, -0.66, 0.08), (1.62, 0.66, 1.86), 0.0200, 10400, M["jacket"], scene=figure, color=tinted("#3a3d44", 0.10), weights=jacket_weights),
+    Part("Facing", lambda p: facing(None, p), (-0.64, -0.66, 0.08), (0.64, 0.60, 2.04), 0.0115, 6400, M["facing"], scene=figure, color=tinted("#3f5a66", 0.16), weights=trunk_weights, reach=0.24),
+    Part("Shirt", lambda p: shirt(None, p), (-0.44, -0.60, 0.08), (0.44, 0.44, 1.92), 0.0130, 3600, M["shirt"], scene=figure, color=tinted("#77736a", 0.12), weights=trunk_weights, reach=0.26),
+    Part("Cuffs", cuffs, (-1.62, -0.46, 0.02), (1.62, 0.12, 0.62), 0.0105, 2400, M["facing"], scene=lambda p: union([cuffs(p), hands(p), jacket(p)]), color=tinted("#3f5a66", 0.20), weights=wrist_weights, reach=0.16),
+    Part("Headphones", headphones, (-0.74, -0.74, 1.30), (0.74, 0.66, 2.06), 0.0120, 3800, M["phones"], scene=lambda p: np.minimum(headphones(p), dressed(p)), color=tinted("#4a4d52", 0.25), weights=only("Torso"), reach=0.14),
     Part("Trousers", trousers, (-0.70, -0.52, -2.28), (0.70, 0.60, 0.64), 0.0230, 5400, M["trousers"], scene=figure, color=tinted("#2c2f36", 0.10), weights=trousers_weights),
     Part("Sneakers", sneaker_, (-0.62, -0.92, -2.52), (0.62, 0.34, -1.90), 0.0105, 5600, M["sneaker"], scene=feet, color=tinted("#6d675c", 0.10), weights=foot_weights, reach=0.22),
     Part("Midsoles", midsole_, (-0.62, -0.92, -2.54), (0.62, 0.34, -2.30), 0.0095, 3000, M["midsole"], scene=feet, color=tinted("#5a5346", 0.25), weights=foot_weights, reach=0.2),
     Part("Soles", sole_, (-0.62, -0.92, -2.54), (0.62, 0.34, -2.40), 0.0120, 500, M["sole"], weights=foot_weights),
     Part("Tongues", tongue_, (-0.52, -0.66, -2.34), (0.52, 0.00, -1.74), 0.0110, 900, M["tongue"], scene=feet, color=tinted("#3b382f", 0.10), weights=foot_weights, reach=0.12),
     Part("Socks", sock_, (-0.52, -0.40, -2.36), (0.52, 0.22, -1.86), 0.0240, 400, M["trousers"], weights=foot_weights),
-    Part("Hair", hair, (-0.74, -0.74, 1.78), (0.74, 0.84, 3.16), 0.0150, 11600, M["hair"], scene=lambda p: np.minimum(hair(p), head(p)), color=tinted("#050506", 0.0, sheen), weights=only("Head"), reach=0.16),
+    Part("Hair", hair, (-0.74, -0.74, 1.78), (0.84, 0.84, 3.16), 0.0135, 13800, M["hair"], scene=lambda p: np.minimum(hair(p), head(p)), color=tinted("#050506", 0.0, sheen), weights=only("Head"), reach=0.16),
 ]
 DRAFT = "--draft" in ARGS
 if "--only" in ARGS:  # look at a few parts without paying for the rest; nothing is exported
@@ -510,7 +661,7 @@ def merge(name, chunks, mat, bone):
     me.from_pydata((v * S).tolist(), [], faces)
     ob = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(ob)
-    k.dress(ob, v * S, np.concatenate(normals), np.concatenate(colors), mat, {bone: np.ones(len(v))})
+    k.dress(ob, v * S, np.concatenate(normals), np.concatenate(colors), mat, bone if isinstance(bone, dict) or bone is None else {bone: np.ones(len(v))})
     return ob
 
 
@@ -518,13 +669,11 @@ EYE_X, EYE_Z = 0.166, 2.292
 INK, LIP = srgb("#17120f"), srgb("#7d3f35")
 
 
-def features(lift=0.0, grin=0.0):
-    """Brows, lashes and mouth. `lift` raises the brows, `grin` widens the smile; the mesh stays the same."""
+def features(grin=0.0):
+    """Lashes and mouth. `grin` widens the smile; the mesh stays the same. The brows are pieces of their own, the page moves them."""
     chunks = []
     for s in (1, -1):
-        row = on_front(s * np.linspace(0.082, 0.268, 9), 2.432 + lift + np.array([-0.004, 0.005, 0.012, 0.018, 0.021, 0.021, 0.016, 0.005, -0.012]) * (1 + lift * 14), 0.004)
-        chunks.append((tube([r[0] for r in row], [0.008, 0.018, 0.022, 0.023, 0.022, 0.020, 0.016, 0.011, 0.004], 8, [(r[1], 0.55) for r in row]), INK))
-        lash = on_front(s * (EYE_X + np.linspace(-0.062, 0.074, 9)), EYE_Z + np.array([0.040, 0.063, 0.077, 0.084, 0.085, 0.080, 0.068, 0.050, 0.034]), 0.007)
+        lash = on_front(s * (EYE_X + np.linspace(-0.066, 0.078, 9)), EYE_Z + np.array([0.040, 0.064, 0.079, 0.087, 0.088, 0.083, 0.070, 0.050, 0.032]), 0.007)
         chunks.append((tube([r[0] for r in lash], [0.004, 0.009, 0.011, 0.012, 0.0125, 0.0125, 0.012, 0.010, 0.004], 7, [(r[1], 0.8) for r in lash]), INK))
     t = np.linspace(-1, 1, 13)
     smile = on_front((0.096 + grin * 0.034) * t, 2.068 + (0.027 + grin * 0.030) * t ** 2 - grin * 0.008 + 0.004 * t, 0.001 + grin * 0.002)
@@ -533,29 +682,102 @@ def features(lift=0.0, grin=0.0):
     return chunks
 
 
-chunks, bright = features(), features(0.022, 1.0)
+chunks, bright = features(), features(1.0)
 obs["FaceDetails"] = merge("FaceDetails", chunks, M["detail"], "Head")
 
-gold, cords = [], []
-shell = lambda p: hoodie(p)
-for s, drop in ((1, 0.415), (-1, 0.455)):
-    line, ts = [], np.linspace(0, 1, 12)
-    for i, (at, n) in enumerate(on_front(s * (0.085 + 0.030 * np.sin(ts * 2.2) + 0.014 * ts), 1.505 - drop * ts, 0.0, shell)):
-        at = at + n * (0.015 if i else -0.01)
-        if i > 1:  # below the hood the cord hangs free instead of following the cloth inward
-            at[1] = min(at[1], line[-1][1] + 0.0045)
-        line.append(at)
-    cords.append((tube(line, [0.0125] * 12, 7), srgb("#2a2e33") / srgb("#16191d").max()))
-    e, d = line[-1], norm(line[-1] - line[-2])
-    gold.append((tube([e - d * 0.010, e - d * 0.006, e + d * 0.050, e + d * 0.056], [0.012, 0.0175, 0.0165, 0.010], 9), (1, 1, 1)))
-    eyelet, n = on_face(s * 0.085, 1.512, 0.004, shell)
-    gold.append((tube([eyelet - n * 0.006, eyelet + n * 0.006], [0.026, 0.024], 12), (1, 1, 1)))
-# One MoS2 cell, embroidered on the chest.
-for r in (0.062, 0.028):
-    corners = [(0.262 + r * math.cos(math.radians(30 + 60 * i)), 1.235 + r * math.sin(math.radians(30 + 60 * i))) for i in range(7)]
-    path = np.array([np.array(corners[i]) * (1 - t) + np.array(corners[i + 1]) * t for i in range(6) for t in (0, 0.08, 0.5, 0.92)] + [corners[6]])
-    ring = [q[0] for q in on_front(path[:, 0], path[:, 1], 0.005, shell)]
-    gold.append((tube(ring, [0.0068] * len(ring), 5), (1, 1, 1)))
+# A brow is thick at its root and thin at its tail. Its origin lies in its own middle, so it can lift, sink and tilt.
+brows = []
+for s, side in ((1, "L"), (-1, "R")):
+    row = on_front(s * np.linspace(0.078, 0.272, 11), 2.436 + np.array([-0.006, 0.003, 0.010, 0.016, 0.020, 0.022, 0.021, 0.017, 0.010, 0.000, -0.012]), 0.006)
+    mid = np.mean([r[0] for r in row], 0)
+    v, n, f = tube([r[0] - mid for r in row], [0.009, 0.018, 0.022, 0.024, 0.0235, 0.022, 0.020, 0.0175, 0.0145, 0.010, 0.004], 8, [(r[1], 0.60) for r in row])
+    brow = merge(f"Brow{side}", [((v, n, f), (1, 1, 1))], M["brow"], None)
+    brow.location = mid * S
+    brows.append(brow)
+
+# ── small things that ride on the cloth: snaps, zip, buttons, patches ────────
+patch_file = os.path.join(TMP, "patches.png")
+os.makedirs(TMP, exist_ok=True)
+subprocess.run(["python3", os.path.join(HERE, "patch_art.py"), patch_file], check=True)
+SNAP, ZIP, BUTTON = srgb("#141619"), srgb("#0d0f11"), srgb("#cfcabd")
+front_of = lambda p: np.minimum(jacket(p), facing(None, p))
+riders = {}  # name -> (host, anchor) per vertex, in rest space
+
+
+def stud(c, n, r, high=1.0):
+    """A snap: a flat dome with a smaller one on it."""
+    v0, n0, f0 = tube([c - n * 0.010, c + n * 0.005 * high, c + n * 0.010 * high], [r, r, r * 0.74], 14)
+    v1, n1, f1 = tube([c + n * 0.008 * high, c + n * 0.0125 * high], [r * 0.50, r * 0.40], 10)
+    return np.concatenate([v0, v1]), np.concatenate([n0, n1]), list(f0) + [tuple(i + len(v0) for i in q) for q in f1]
+
+
+trims, hosts, anchors = [], [], []
+
+
+def trim(chunk, color, host, anchor=None):
+    trims.append((chunk, color))
+    v = chunk[0]
+    hosts.extend([host] * len(v))
+    anchors.append(np.repeat(np.asarray(anchor)[None], len(v), 0) if anchor is not None and np.ndim(anchor) == 1 else anchor)
+
+
+if "Facing" in obs and "Jacket" in obs:
+    lead = lambda z, share: float(np.interp(z, *OPEN) + np.interp(z, *FACE) * share)
+    for s in (1, -1):
+        for z in (1.385, 1.205, 0.985, 0.745, 0.505, 0.275):
+            c, n = on_face(s * lead(z, 0.46), z, 0.0, front_of)
+            trim(stud(c, n, 0.0215), SNAP, "Facing", c)
+        # The zip runs along the outer edge of the facing. Its teeth are a tube that swells and thins.
+        zs = np.linspace(1.395, 0.170, 62)
+        row = on_front([s * (lead(z, 1.0) + 0.006) for z in zs], zs, 0.003, front_of)
+        pts = [r[0] for r in row]
+        trim(tube(pts, [0.0068 if i % 2 else 0.0108 for i in range(len(pts))], 6), ZIP, "Jacket", np.repeat(np.array(pts), 6, 0))
+        c = CUFF_AT - FW * 0.012 + CUFF_OUT * 0.186
+        put = np.array([s, 1, 1])
+        v, n, f = stud(c, CUFF_OUT, 0.0225)
+        trim((v * put, n * put, f if s > 0 else [q[::-1] for q in f]), SNAP, "Cuffs", c * put)
+    if "Shirt" in obs:
+        for z in (1.370, 1.225):
+            c, n = on_face(0.0, z, 0.0, lambda p: shirt(None, p))
+            trim(stud(c, n, 0.0135, 0.7), BUTTON, "Shirt", c)
+    obs["Trims"] = merge("Trims", trims, M["trim"], None)
+    riders["Trims"] = (np.array(hosts), np.concatenate(anchors))
+
+
+def patch(c, n, up, cells, place, uv_of):
+    """A sheet of cloth laid on the jacket: a grid round `c`, slid along -n onto it. Its rim goes down to the cloth, so no edge floats."""
+    up = norm(up - n * (up @ n))
+    across = np.cross(up, n)
+    pts, uv, rim = place(cells)
+    start = np.array([c + n * 0.30 + across * a + up * b for a, b in pts])
+    out = onto(start, -n, jacket, np.where(rim, 0.0015, 0.0105))
+    return [q[0] for q in out], [q[1] for q in out], [uv_of(*u) for u in uv]
+
+
+def oblong(half_w, half_h, corner=0.012):
+    def place(cells):
+        nx, ny = cells
+        xs = np.concatenate([[-1.0], np.linspace(-0.955, 0.955, nx - 1), [1.0]])
+        ys = np.concatenate([[-1.0], np.linspace(-0.955, 0.955, ny - 1), [1.0]])
+        pts, uv, rim = [], [], []
+        for b in ys:
+            for a in xs:
+                pts.append((a * half_w, b * half_h)); uv.append((a * 0.5 + 0.5, b * 0.5 + 0.5)); rim.append(max(abs(a), abs(b)) > 0.99)
+        return pts, uv, np.array(rim)
+    return place
+
+
+def round_(radius):
+    def place(cells):
+        rings, sides = cells
+        pts, uv, rim = [(0, 0)], [(0.5, 0.5)], [False]
+        for i in range(1, rings + 1):
+            r = 0.955 * i / (rings - 1) if i < rings else 1.0
+            for j in range(sides):
+                a = 2 * math.pi * j / sides
+                pts.append((r * radius * math.sin(a), r * radius * math.cos(a))); uv.append((0.5 + 0.5 * r * math.sin(a), 0.5 + 0.5 * r * math.cos(a))); rim.append(i == rings)
+        return pts, uv, np.array(rim)
+    return place
 
 
 def onto(starts, way, f, off):
@@ -567,6 +789,76 @@ def onto(starts, way, f, off):
     n = n / length(n)[:, None]
     return [(a.astype(np.float64) + b * o, b.astype(np.float64)) for a, b, o in zip(p, n, np.broadcast_to(off, len(p)))]
 
+
+if "Jacket" in obs:
+    CHEST, ARM_MID = (0.352, 1.135), (np.array(SHOULDER) + (np.array(ELBOW) - np.array(SHOULDER)) * 0.40)
+    c0, n0 = lay((CHEST[0], -0.95, CHEST[1]), (0, 1, 0), 0.0)
+    cp, cn, cu = patch(c0, n0, np.array([0.05, 0, 1.0]), (9, 9), oblong(0.106, 0.108), lambda u, v: (0.5 * u, v))
+    nx, ny = 10, 10
+    cf = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(ny - 1) for i in range(nx - 1)]
+    # The crest, on the outside of his right upper arm, turned to the front.
+    arm = norm(np.subtract(ELBOW, SHOULDER)) * np.array([-1, 1, 1])
+    out = norm(np.array([-0.62, -0.62, 0.36]))
+    out = norm(out - arm * (out @ arm))
+    ap, an, au = patch(np.array(ARM_MID) * np.array([-1, 1, 1]) + out * 0.20, out, -arm, (5, 28), round_(0.104), lambda u, v: (0.5 + 0.5 * u, v))
+    base_ = len(cp)
+    af = [(base_, base_ + 1 + (j + 1) % 28, base_ + 1 + j) for j in range(28)]
+    af += [(base_ + 1 + i * 28 + j, base_ + 1 + i * 28 + (j + 1) % 28, base_ + 1 + (i + 1) * 28 + (j + 1) % 28, base_ + 1 + (i + 1) * 28 + j) for i in range(4) for j in range(28)]
+    v, n = np.array(cp + ap), np.array(cn + an)
+    faces = []
+    for q in cf + af:  # every face looks out of the cloth, whichever way its sheet was laid out
+        g = np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]])
+        faces.append(q if g @ n[q[0]] > 0 else q[::-1])
+    obs["Patches"] = merge("Patches", [((v, n, faces), (1, 1, 1))], M["patch"], None)
+    me = obs["Patches"].data
+    layer = me.uv_layers.new(name="UVMap")
+    for loop in me.loops:
+        layer.data[loop.index].uv = (cu + au)[loop.vertex_index]
+    nt = M["patch"].node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(patch_file)
+    nt.links.new(tex.outputs["Color"], next(q for q in nt.nodes if q.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+    riders["Patches"] = (np.array(["Jacket"] * len(v)), v)
+
+
+def rest_of(ob):
+    p = np.empty(len(ob.data.vertices) * 3, dtype=np.float32); ob.data.vertices.foreach_get("co", p)
+    return p.reshape(-1, 3) / S
+
+
+def weights_of(ob):
+    w = {g.name: np.zeros(len(ob.data.vertices)) for g in ob.vertex_groups}
+    names = [g.name for g in ob.vertex_groups]
+    for v in ob.data.vertices:
+        for g in v.groups:
+            w[names[g.group]][v.index] = g.weight
+    total = np.maximum(sum(w.values()), 1e-9)
+    return {b: x / total for b, x in w.items()}
+
+
+# Every rider takes its bones, and later its corrections, from the six vertices of its host nearest to its anchor.
+hold = {}
+for name, (host_of, anchor) in riders.items():
+    ob, grips, bones = obs[name], [], {}
+    for host in np.unique(host_of):
+        me_, w_ = rest_of(obs[host]), weights_of(obs[host])
+        ids = np.nonzero(host_of == host)[0]
+        gap = np.linalg.norm(anchor[ids][:, None].astype(np.float32) - me_[None], axis=2)
+        idx = np.argsort(gap, 1)[:, :6]
+        share = 1 / (np.take_along_axis(gap, idx, 1) + 0.004) ** 2
+        share /= share.sum(1, keepdims=True)
+        grips.append((host, ids, idx, share))
+        for b, x in w_.items():
+            bones.setdefault(b, np.zeros(len(host_of)))[ids] = (x[idx] * share).sum(1)
+    hold[name] = grips
+    kept = np.stack(list(bones.values()), 1)
+    if kept.shape[1] > 4:
+        kept[kept < np.sort(kept, 1)[:, -4][:, None]] = 0
+    kept /= kept.sum(1, keepdims=True)
+    for i, b in enumerate(bones):
+        group = ob.vertex_groups.new(name=b)
+        for j in np.nonzero(kept[:, i] > 0.004)[0]:
+            group.add([int(j)], float(kept[j, i]), "REPLACE")
 
 # Three lace bars across the throat, their ends let into the upper, and a tab down the back of the heel. Both are measured on the
 # finished shoe, the way the brows are measured on the face.
@@ -593,9 +885,19 @@ def pair(name, strips, mat, sides):
 
 pair("Laces", bars, M["lace"], 8)
 pair("HeelTab", tabs, M["tab"], 10)
-cord_mat = k.material("Cord", "#3a3f46", 0.8)
-obs["Cords"] = merge("Cords", [(c, (1, 1, 1)) for c, _ in cords], cord_mat, "Torso")
-obs["GoldTrim"] = merge("GoldTrim", gold, M["gold"], "Torso")
+# A gold ring let into each earcup, and a gold pin where the band meets it.
+rings = []
+for s in (1, -1):
+    put = np.array([s, 1, 1])
+    e1 = norm(np.cross(CUP_N, (0, 0, 1)))
+    e2 = np.cross(CUP_N, e1)
+    a = np.linspace(0, 2 * math.pi, 33)
+    loop_ = [(CUP_AT + CUP_N * 0.0455 + (e1 * math.cos(x) + e2 * math.sin(x)) * CUP_R * 0.70) * put for x in a]
+    rings.append((tube(loop_, [0.0085] * 33, 8), (1, 1, 1)))
+    pin = ROOT * put
+    rings.append((tube([pin + CUP_N * put * 0.018, pin + CUP_N * put * 0.030], [0.014, 0.011], 10), (1, 1, 1)))
+if "Headphones" in obs:
+    obs["GoldTrim"] = merge("GoldTrim", rings, M["gold"], "Torso")
 
 
 def ball(name, center, normal, size, mat, seg=20):
@@ -622,11 +924,12 @@ eyes = []
 for s, side in ((1, "L"), (-1, "R")):
     c, n = on_face(s * EYE_X, EYE_Z, -0.004)
     n = norm(n * np.array([0.8, 1, 0.5]))
-    eye = ball(f"Eye{side}", c, n, (0.050, 0.024, 0.073), M["eye"])
-    glint_at = c + n * 0.0215 + np.array([-0.017, 0, 0.028])
-    glint = ball(f"Glint{side}", glint_at, n, (0.0125, 0.006, 0.0155), M["glint"], 10)
-    low = ball(f"GlintLow{side}", c + n * 0.0205 + np.array([0.018, 0, -0.030]), n, (0.007, 0.004, 0.008), M["glint"], 8)
-    eyes.append((eye, [glint, low]))
+    # The dark of the eye lies on a slightly larger white, with room for a glance to every side.
+    white = ball(f"EyeWhite{side}", c - n * 0.003, n, (0.0685, 0.0215, 0.0800), M["white"])
+    eye = ball(f"Eye{side}", c + n * 0.0035, n, (0.0500, 0.0245, 0.0665), M["eye"])
+    glint = ball(f"Glint{side}", c + n * 0.0255 + np.array([-0.016, 0, 0.026]), n, (0.0125, 0.006, 0.0155), M["glint"], 10)
+    low = ball(f"GlintLow{side}", c + n * 0.0245 + np.array([0.017, 0, -0.027]), n, (0.007, 0.004, 0.008), M["glint"], 8)
+    eyes.append((eye, [glint, low, white]))
 
 # ── plinth ───────────────────────────────────────────────────────────────────
 stone, inlay, dark = plinth_kit.materials("#33393b")  # a shade lighter than under the laptop, so dark trousers stand clear of it
@@ -692,6 +995,8 @@ def to_bone(ob, name):
 
 
 bpy.context.view_layer.update()
+for brow in brows:
+    to_bone(brow, "Head")
 for eye, glints in eyes:
     to_bone(eye, "Head")
     for g in glints:
@@ -701,7 +1006,7 @@ for eye, glints in eyes:
 lap, base, pivot, lid, screen = laptop_kit.build(LAP_W * S, ("HeroLaptop", "LaptopBase", "LidPivot", "Lid", "ScreenMesh"), detail=False)
 lap.parent = root
 
-everything = [root, *obs.values(), *(e for e, _ in eyes), *(g for _, gs in eyes for g in gs), lap, base, pivot, lid, screen, *plinth]
+everything = [root, *obs.values(), *(e for e, _ in eyes), *(g for _, gs in eyes for g in gs), *brows, lap, base, pivot, lid, screen, *plinth]
 
 
 # ── the four poses: fit the cloth to the bent body, measure, store ───────────
@@ -709,7 +1014,9 @@ def members(name, p):
     """For every cloth vertex: its side, its limb, and how much of each joint's soft blend it takes part in."""
     q, left = mirror(p), p[:, 0] >= 0
     fade = lambda c, r0, r1: 1 - smoothstep(r0, r1, length(q - v3(*c)))
-    if name == "Hoodie":
+    if name in ("Facing", "Shirt"):
+        return left, None
+    if name == "Jacket":
         arm = np.minimum(upper_arm(q), forearm(q))
         return left, dict(shoulder=(fade(SHOULDER, 0.36, 0.62), torso(p) < arm), elbow=(fade(ELBOW, 0.24, 0.44), upper_arm(q) < forearm(q)))
     leg = np.minimum(thigh(q), shin(q))
@@ -773,12 +1080,40 @@ for n, (base_pose, arm_spec) in rig.GESTURES.items():
     spec["arms"] = {**spec["arms"], "R": arm_spec}
     stances[n] = rig.Stance(spec)
 
+
+def follow(name, moves):
+    """What the hosts' corrections mean for the things that ride on them."""
+    dp = np.zeros((len(obs[name].data.vertices), 3))
+    for host, ids, idx, share in hold[name]:
+        if host in moves:
+            dp[ids] = (moves[host][idx] * share[..., None]).sum(1)
+    return dp
+
+
 morphs, shown, frames = {}, {}, {}
 if "--only" not in ARGS:
-    cloth = {"Hoodie": hoodie_at, "Trousers": trousers_at}
+    cloth = {"Jacket": jacket_at, "Facing": facing_at, "Shirt": shirt_at, "Trousers": trousers_at, "Trims": None, "Patches": None}
     for n in rig.POSES:
+        moves = {}
         for name, field in cloth.items():
-            dp, dn, left = fit(obs[name], field, stances[n])
+            if field:
+                dp, dn, left = fit(obs[name], field, stances[n])
+                moves[name] = dp
+            else:
+                p = rest_of(obs[name])
+                dp, dn, left = follow(name, moves), np.zeros((len(p), 3)), p[:, 0] >= 0
+                if name == "Patches":  # they keep exactly their height above the cloth
+                    w, st = weights_of(obs[name]), stances[n]
+                    f = lambda x: np.where(left, jacket_at(st, x, "L"), jacket_at(st, x, "R"))
+                    high = jacket(p)
+                    for _ in range(4):
+                        x, M_ = rig.skin(st, w, p + dp)
+                        x = x.astype(np.float32)
+                        k4 = np.array([[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]], dtype=np.float32)
+                        g = sum(ki * f(x + ki * 3e-3)[:, None] for ki in k4) / 1.2e-2
+                        step = np.clip((high - f(x)) / np.maximum((g * g).sum(1), 0.2), -0.03, 0.03)[:, None] * g
+                        dp = dp + np.einsum("nij,nj->ni", np.linalg.inv(M_), step)
+                    print(f"  {name:9s} height off by {np.abs(f(rig.skin(st, w, p + dp)[0].astype(np.float32)) - high).max():.4f}")
             for side, on in (("L", left), ("R", ~left)):
                 # Below a third of a millimetre on a 2 m figure nothing is worth storing.
                 keep = on & (length(dp) > 0.0022)
@@ -832,7 +1167,7 @@ tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in everything
 print(f"AVATAR {os.path.getsize(OUT) / 1048576:.2f} MB, {tris} tris, {time.time() - t0:.1f}s")
 
 wanted = [v for v in RENDERS if v in ARGS] or list(RENDERS)
-extra = (["--draft"] if "--draft" in ARGS or "--quick" in ARGS else []) + (["--around"] if "--around" in ARGS else [])
+extra = (["--draft"] if "--draft" in ARGS or "--quick" in ARGS else []) + [f for f in ("--around", "--close") if f in ARGS]
 jobs = [subprocess.Popen([bpy.app.binary_path, "--background", "--python", os.path.abspath(__file__), "--", "--view", v, *extra], stdout=subprocess.DEVNULL) for v in wanted]
 codes = [j.wait() for j in jobs]
 print(f"RENDERS {dict(zip(wanted, codes))} {time.time() - t0:.1f}s")

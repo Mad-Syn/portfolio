@@ -7,7 +7,6 @@ export const menu = [
   { id: "about", label: "About" },
   { id: "work", label: "Work" },
   { id: "honors", label: "Honors" },
-  { id: "services", label: "Services" },
   { id: "lab", label: "Lab" },
   { id: "contact", label: "Contact" },
 ] as const;

@@ -21,12 +21,12 @@ k.clear_scene()
 root, base, pivot, lid, screen = laptop_kit.build(W, ("LaptopPortal", "Base", "LidPivot", "Lid", "ScreenPlane"), detail=True)
 
 # ── plinth: three octagonal tiers, cut to the millimetre ─────────────────────
-TOP = -0.034
+TOP = -W * 0.0205
 
 
 def under_laptop(x, y):
     """Baked shade on the top face: dark where the machine rests, clear a hand's width away."""
-    dx, dy = max(abs(x) - W / 2, 0), max(abs(y) - W * 0.33, 0)
+    dx, dy = max(abs(x) - W / 2, 0), max(abs(y) - W * 0.352, 0)
     return 0.30 + 0.70 * float(k.smoothstep(0.0, 0.20, np.array(math.hypot(dx, dy))))
 
 
@@ -57,6 +57,11 @@ nt.links.new(noise.outputs[0], bump.inputs["Height"])
 nt.links.new(bump.outputs["Normal"], next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED").inputs["Normal"])
 k.studio(960, 32)
 floor = laptop_kit.plane("floor", 12, 12, TOP - 0.690, k.material("Floor", "#e9e6df", 0.9, vertex_color=False))
-pivot.rotation_euler.x = -math.radians(105)
-k.shoot(os.path.join(HERE, ".tmp", "laptop-open.png"), (-2.6, -4.6, 2.1), (0, 0, 0.04), 56)
-k.shoot(os.path.join(HERE, ".tmp", "laptop-edge.png"), (-1.9, -2.1, 0.42), (-0.86, -0.72, -0.24), 80)
+pivot.rotation_euler.x = -math.radians(112)
+# One look per process, side by side: the open machine, the V on the lid with the hinge and the exhaust, the keys, and an edge of the plinth.
+SHOTS = {
+    "laptop-open": ((-2.6, -4.6, 2.1), (0, 0, 0.04), 56), "laptop-lid": ((2.3, 4.5, 1.7), (0, 0.10, 0.18), 62),
+    "laptop-keys": ((-0.9, -1.9, 1.35), (0, -0.05, 0.0), 58), "laptop-edge": ((-1.9, -2.1, 0.42), (-0.86, -0.72, -0.24), 80),
+}
+for name, shot in SHOTS.items():
+    k.shoot(os.path.join(HERE, ".tmp", f"{name}.png"), *shot)

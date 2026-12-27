@@ -10,7 +10,7 @@ import { canvasTexture, loadImage } from "./screens";
 /** Every poster has the corners of the cards on the page. The plate it hangs on is cut to the same radius. */
 export const COVER = { w: 1280, h: 800, r: 30 };
 /** Photographs, with how far to zoom in and the point (0..1) that should sit in the middle of the poster. */
-const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> = { "mos2-thesis": ["media/mos2/ldos-n12-l12.webp", 1, 0.5, 0.5], "ryoku-noir": ["media/ryoku/workspace-2.webp", 1, 0.5, 0.46] };
+const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> = { "mos2-thesis": ["media/mos2/ldos-n12-l12.webp", 1, 0.5, 0.5], "wayland-desktop": ["media/ryoku/workspace-2.webp", 1, 0.5, 0.46] };
 
 /** Product screens. They are bright, so they sit in an obsidian browser frame between the two bars, a stop darker than the app itself,
  *  and keep their top edge, where the figures are. */

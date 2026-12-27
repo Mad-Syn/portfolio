@@ -55,7 +55,7 @@ export function lapScreen(engine: Engine) {
 /** Where the live window sits on the 1600 by 1000 desktop. */
 export const LIVE = { x: 880, y: 470, w: 640, h: 440 };
 
-/** Ryoku Noir on the portal laptop. The desktop uploads once; the small window running the thesis model refreshes on its own. */
+/** His own desktop on the portal laptop. The desktop uploads once; the small window running the thesis model refreshes on its own. */
 export async function portalScreen(engine: Engine, src: string) {
   const W = 1600, H = 1000, desk = canvasTexture(W, H, false), live = canvasTexture(LIVE.w, LIVE.h, false), s = desk.ctx;
   const shot = await image(src);
@@ -70,7 +70,7 @@ export async function portalScreen(engine: Engine, src: string) {
   const b = still.getContext("2d")!;
   b.fillStyle = "#080d0b"; b.fillRect(0, 0, LW, LH);
   b.strokeStyle = "rgba(212,180,117,.75)"; b.lineWidth = 4; b.strokeRect(0, 0, LW, LH);
-  b.font = `700 19px ${MONO}`; b.fillStyle = GOLD; b.fillText("MoS2 1T/2H/1T · live transport", 28, 42);
+  b.font = `700 19px ${MONO}`; b.fillStyle = GOLD; b.fillText("MoS2", 28, 42); const sub = 28 + b.measureText("MoS2").width; b.fillStyle = MUTED; b.fillText("· live", sub + 12, 42); b.textAlign = "right"; b.fillText("68.057 µS peak", LW - 28, 42); b.textAlign = "left";
   const at = curve(engine, b, 28, 150, LW - 56, 218, 4);
 
   const draw = (time: number) => {

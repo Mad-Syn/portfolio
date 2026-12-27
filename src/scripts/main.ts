@@ -12,9 +12,9 @@ import { initQuantumLab } from "./quantum-lab";
 import { initClock, initReveals } from "./reveal";
 import { holdScroll, refreshScroll, scrollToId, setSky, type Sky, startDirector } from "./ScrollDirector";
 import { initSheets, openProject } from "./sheets";
-import { initSound, tick } from "./SoundEngine";
+import { initSound } from "./SoundEngine";
 import { initMoments } from "./moments";
-import { $, $$, copyText } from "./util";
+import { $, $$ } from "./util";
 import { engine } from "./wasm";
 
 window.__engine = true;
@@ -27,7 +27,6 @@ void engine.then(initQuantumLab);
 glide($("[data-lens-group]"), "aria-pressed"); glide($("[data-vault-filters]"), "aria-pressed"); glide($("[data-archive-nav]"), "aria-current");
 
 $$("[data-sky-set]").forEach((b) => b.addEventListener("click", () => setSky(b.dataset.skySet as Sky)));
-$$("[data-copy]").forEach((b) => b.addEventListener("click", () => { void copyText(b.dataset.copy!); tick("copy"); }));
 
 // Any open dialog holds the page still and closes the menu, so two overlays never stack.
 new MutationObserver(() => {

@@ -13,6 +13,19 @@ export const THROUGH = 0.785;
 /** Half the width of the lid, in the model's units. */
 const LID = 0.8;
 
+/** Light under the keys: it comes up with the lid, and while the lid opens a ripple of white and emerald runs over the keyboard from the hinge. */
+function lightKeys(m: MeshStandardMaterial, keys: { uKeys: { value: number }; uWave: { value: number } }) {
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, keys);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vKey;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvKey = position;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vKey; uniform float uKeys, uWave;").replace("#include <emissivemap_fragment>", `
+      float away = length((vKey.xz - vec2(0.0, -0.48)) * vec2(1.0, 1.35)), front = away - uWave * 1.75, trail = away - uWave * 1.75 + 0.30;
+      float ripple = exp(-front * front * 70.0) + 0.55 * exp(-trail * trail * 60.0);
+      totalEmissiveRadiance *= uKeys * (1.0 + 0.5 * ripple);
+      totalEmissiveRadiance += mix(vec3(0.10, 0.95, 0.62), vec3(0.92, 1.0, 0.98), exp(-front * front * 260.0)) * ripple * uKeys * 1.5 * smoothstep(0.0, 0.06, uWave) * (1.0 - smoothstep(0.86, 1.0, uWave));`);
+  };
+}
+
 const MOTES = 48;
 /** Gold and emerald dust over the plinth. One draw call: every mote's whole path is worked out in the vertex shader. */
 function dust() {
@@ -68,6 +81,7 @@ export class PortalRig {
   private lid?: Object3D;
   private screen?: Awaited<ReturnType<typeof portalScreen>>;
   private lastDraw = 0;
+  private readonly keys = { uKeys: { value: 0 }, uWave: { value: 0 } };
   private readonly material = new ShaderMaterial({
     uniforms: { uMap: { value: null }, uLive: { value: null }, uOn: { value: 0 }, uShut: { value: 0 }, uAlpha: { value: 1 } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -104,6 +118,8 @@ export class PortalRig {
       this.around.push(o);
       const m = o.material as MeshStandardMaterial;
       dressStone(m, this.grain);
+      if (m.name === "KeyGlow" || m.name === "KeyLegend") lightKeys(m, this.keys);
+      if (m.name === "LaptopBody" || m.name === "LaptopMark") m.envMapIntensity = 1.35;
       if (m.name === "PlinthBasalt") { o.geometry.computeBoundingBox(); low = Math.min(low, o.geometry.boundingBox!.min.y); }
     });
     plane.material = this.material;
@@ -146,6 +162,7 @@ export class PortalRig {
     u.uOn.value = smooth(0.16, 0.36, p);
     u.uShut.value = smooth(0.66, 0.82, p);
     u.uAlpha.value = 1 - smooth(THROUGH, 0.94, p);
+    this.keys.uKeys.value = smooth(0.07, 0.24, p); this.keys.uWave.value = Math.min(1, Math.max(0, (p - 0.13) / 0.33));
     // Dust rises with the lid, streaks past on the way down, and is gone before the glass clears.
     const m = this.motes.material.uniforms;
     m.uShow.value = smooth(0.06, 0.30, p) * (1 - smooth(0.70, THROUGH, p));

@@ -110,9 +110,10 @@ pub unsafe extern "C" fn orbit_step(dt: f32, scroll: f32, dragging: u32, hover: 
             o.offset = damp(o.offset, (o.offset + scroll).round() - scroll, 7.0, dt);
         }
     }
-    // Critically damped spring, semi-implicit Euler in steps of at most 1/240 s so a slow frame cannot blow it up.
-    const STIFF: f32 = 620.0;
-    let brake = 2.0 * STIFF.sqrt();
+    // A spring with a little life left in it: it runs past its place once and settles. Semi-implicit Euler in steps of at most 1/240 s, so
+    // a slow frame cannot blow it up.
+    const STIFF: f32 = 430.0;
+    let brake = 1.36 * STIFF.sqrt();
     let parts = (dt * 240.0).ceil().clamp(1.0, 16.0);
     let h = dt / parts;
     for _ in 0..parts as u32 {
@@ -132,8 +133,8 @@ pub unsafe extern "C" fn orbit_step(dt: f32, scroll: f32, dragging: u32, hover: 
         let edge = 1.0 - smooth(1.18, 1.62, far);
         let shown = o.reveal * p.fit * edge;
         t[0] = side * (near * first + beyond * next);
-        t[1] = p.lift * 0.035 - hidden * 0.14;
-        t[2] = -recede * (turn + beyond * 0.5) + p.lift * lerp(0.10, 0.55, turn) - hidden * 0.8;
+        t[1] = p.lift * 0.045 - hidden * 0.20;
+        t[2] = -recede * (turn + beyond * 0.5) + p.lift * lerp(0.12, 0.62, turn) + front * front * 0.05 - hidden * 1.1;
         t[3] = 0.0;
         t[4] = -side * yaw * turn * (1.0 - p.lift * 0.45);
         t[5] = shown;

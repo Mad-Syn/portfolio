@@ -1,6 +1,6 @@
 ---
 import { profile } from "../data/profile";
-import { asset, cvDefault } from "../lib/links";
+import { cvDefault } from "../lib/links";
 import Formula from "./Formula.astro";
 import Icon from "./Icon.astro";
 import Rich from "./Rich.astro";
@@ -12,17 +12,14 @@ import Rich from "./Rich.astro";
        No entrance of its own: a box that still slides when it is measured would leave him beside his place. -->
   <div class="about-left">
     <div class="sticky-stage about-pin">
-      <button type="button" class="about-stage" data-slot="about" data-hint="Click to wave" aria-label="Say hi to Muhammad’s 3D figure. He waves back."></button>
+      <button type="button" class="about-stage" data-slot="about" data-hint="Click me" aria-label="Say hi to Muhammad’s 3D figure. He answers with a trick."></button>
     </div>
   </div>
 
   <div class="about-right">
-    <div class="about-id" data-about-badge data-reveal>
-      <img src={asset("media/portrait/avatar-badge.webp")} width="64" height="64" alt="Portrait of Muhammad" loading="lazy" decoding="async" class="object-cover" />
-      <p class="label" data-idle><span class="seal"></span><span>Muhammad · ITS Surabaya (Physics)&nbsp;· <span class="about-open">Open to 2027 roles</span></span></p>
-    </div>
+    <p class="about-id label" data-about-badge data-reveal data-idle><span class="seal"></span>ITS Surabaya · Open to 2027 roles</p>
     <h2 class="about-statement"><Rich text={profile.statement} /></h2>
-    <ul class="about-stats">{profile.milestones.map((m, i) => <li class="card" data-reveal style={`--d:${i}`}><strong class="display num" data-count>{m.value}</strong><b>{m.domain}</b><span class="muted"><Formula text={m.label.replace(" ·", "\u00a0·")} /></span></li>)}</ul>
+    <ul class="about-stats">{profile.milestones.map((m, i) => <li data-reveal style={`--d:${i}`}><div class="card" data-tilt data-card-react={i}><strong class="display num" data-count>{m.value}</strong><b>{m.domain}</b><span class="muted"><Formula text={m.label.replace(" ·", "\u00a0·")} /></span></div></li>)}</ul>
     <div class="about-act" data-reveal>
       <a href={cvDefault} class="cta" data-cv-open data-magnetic><span>Download CV (3 Tracks)</span><span class="badge"><Icon name="arrow" size={18} /></span></a>
       <a href="#archive" class="btn-line" data-archive-open="story">Full bio &amp; education <Icon name="right" size={16} /></a>
@@ -42,24 +39,22 @@ import Rich from "./Rich.astro";
   .about-stage { position: absolute; inset: calc(var(--nav-h) + 2svh) calc(var(--cell) * 0.6) clamp(2rem, 6svh, 4rem) var(--cell); padding: 0; background: none; border: 0; border-radius: var(--r-xl); }
   /* Everything there is to read stands in the middle of the first window, with air above and below it. */
   .about-right { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100svh; min-height: 40rem; padding: var(--nav-h) var(--cell) 1svh calc(var(--cell) * 0.8); }
-  .about-id { display: flex; align-items: center; gap: 1rem; }
-  .about-id img { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--bg-paper); box-shadow: 0 0 0 3px var(--bg-studio), 0 0 0 4.5px var(--accent-gold); }
-  .about-id p { display: flex; align-items: center; gap: 0.75rem; margin: 0; font-size: 1rem; } .about-open { white-space: nowrap; }
+  .about-id { display: inline-flex; align-self: flex-start; align-items: center; gap: 0.75rem; min-height: 2.5rem; margin: 0; padding: 0 1.2rem 0 1.05rem; border-radius: var(--r-pill); background: var(--fill); box-shadow: inset 0 0 0 1px var(--ring); font-size: 0.98rem; white-space: nowrap; } .about-id .seal { background: #1e9a6d; }
   /* A layer of its own: while the words ink in, only this box is painted again and not the page around it. */
   .about-statement { will-change: transform; contain: layout; margin: clamp(1.5rem, 4.4svh, 2.8rem) 0 0; max-width: 16.5em; font-size: var(--fs-statement); font-weight: 500; letter-spacing: -0.032em; word-spacing: 0.06em; line-height: 1.2; }
   .about-statement em { letter-spacing: inherit; } .about-statement span { white-space: nowrap; }
   .about-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: clamp(1.8rem, 5.4svh, 3.4rem); }
   /* Three cards of one build: number, field, and one line below it on every desktop. */
-  .about-stats li { display: flex; flex-direction: column; padding: 1.3rem clamp(0.9rem, 5vw - 3.1rem, 1.4rem) 1.35rem; border-radius: 20px; }
+  .about-stats .card { position: relative; display: flex; flex-direction: column; height: 100%; padding: 1.3rem clamp(0.9rem, 5vw - 3.1rem, 1.4rem) 1.35rem; border-radius: 20px; }
   .about-stats strong { display: block; font-size: clamp(1.8rem, 1.1rem + 1.5vw, 2.8rem); letter-spacing: -0.045em; line-height: 1.1; white-space: nowrap; }
-  .about-stats b { display: block; margin-top: 0.7rem; font-weight: 600; letter-spacing: -0.014em; line-height: 1.35; } .about-stats li > span { display: block; margin-top: 0.15rem; font-size: clamp(0.8rem, 0.3rem + 0.625vw, 0.92rem); letter-spacing: -0.018em; line-height: 1.45; text-wrap: balance; }
+  .about-stats b { display: block; margin-top: 0.7rem; font-weight: 600; letter-spacing: -0.014em; line-height: 1.35; } .about-stats .card > span { display: block; margin-top: 0.15rem; font-size: clamp(0.8rem, 0.3rem + 0.625vw, 0.92rem); letter-spacing: -0.018em; line-height: 1.45; text-wrap: balance; }
   .about-act { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: clamp(1.6rem, 4.2svh, 2.6rem); }
   .about-act .btn-line { min-height: 3.375rem; padding-inline: 1.5rem; }
-  @media (max-width: 63.99rem) { .about-stats { gap: 10px; } .about-stats li { padding: 1rem; } }
+  @media (max-width: 63.99rem) { .about-stats { gap: 10px; } .about-stats .card { padding: 1rem; } }
   @media (max-width: 47.99rem) {
     .about { display: block; min-height: 0; } .about-left { display: none; } .about-right { height: auto; min-height: 0; padding: 6rem var(--cell) 2.6rem; }
-    .about-statement { font-size: min(var(--fs-statement), 6.5vw); } .about-id { gap: 0.8rem; } .about-id img { width: 56px; height: 56px; } .about-id p { gap: 0.6rem; font-size: 0.88rem; }
-    .about-stats { grid-template-columns: minmax(0, 1fr); } .about-stats li { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); align-items: baseline; column-gap: 0.8rem; padding: 0.95rem 1.1rem; border-radius: 16px; } .about-stats strong { grid-row: 1 / 3; align-self: center; font-size: 1.55rem; } .about-stats li > span { font-size: 0.92rem; } .about-stats b { margin: 0; } .about-act > * { width: 100%; }
+    .about-statement { font-size: min(var(--fs-statement), 6.5vw); } .about-id { font-size: 0.92rem; }
+    .about-stats { grid-template-columns: minmax(0, 1fr); } .about-stats .card { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); align-items: baseline; column-gap: 0.8rem; padding: 0.95rem 1.1rem; border-radius: 16px; } .about-stats strong { grid-row: 1 / 3; align-self: center; font-size: 1.55rem; } .about-stats .card > span { font-size: 0.92rem; } .about-stats b { margin: 0; } .about-act > * { width: 100%; }
   }
   /* Without the canvas there is nobody on the stage, so the words take the page. */
   :is(.no-webgl, .no-js) .about { display: block; min-height: 0; } :is(.no-webgl, .no-js) .about-left { display: none; }

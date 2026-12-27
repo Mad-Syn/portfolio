@@ -2,6 +2,7 @@
 import { profile } from "../data/profile";
 import { cvDefault } from "../lib/links";
 import { menu, profiles } from "../lib/nav";
+import CopyButton from "./CopyButton.astro";
 import Icon from "./Icon.astro";
 import RollText from "./RollText.astro";
 /** A narrow phone may break the address at the @, and nowhere better. */
@@ -12,20 +13,21 @@ const pages = menu.filter((m) => m.id !== "contact");
   <footer class="colophon-in dark-surface pad">
     <div class="mono-top">
       <div>
-        <p class="label muted">Contact · Available 2027</p>
-        <h2 class="display">Let’s build something <em class="accent">rigorous.</em></h2>
-        <p class="mono-scope muted">Open to 2027 full-time roles (Japan&nbsp;/&nbsp;Remote) and freelance builds.</p>
+        <p class="label muted" data-reveal>Still scrolling? Good sign.</p>
+        <h2 class="display" data-rise>Got a role or project <em class="accent">in mind?</em></h2>
+        <p class="mono-scope muted" data-reveal>Open to 2027 roles (Japan&nbsp;/&nbsp;Remote) &amp; freelance builds.</p>
       </div>
       <div class="mono-act">
         <div class="mono-email">
           <a href={`mailto:${profile.email}`} class="link"><span>{user}<wbr />@{host}</span></a>
-          <button type="button" class="btn-line mono-copy" data-copy={profile.email} aria-label={`Copy email address ${profile.email}`}>Copy</button>
+          <CopyButton text={profile.email} />
         </div>
         <a href={cvDefault} class="cta" data-cv-open data-magnetic><span>Download CV (3 Tracks)</span><span class="badge"><Icon name="arrow" size={18} /></span></a>
+        <a href="#archive" class="link mono-services" data-archive-open="services">Freelance services <Icon name="right" size={15} /></a>
       </div>
     </div>
     <div class="mono-mid">
-      <span class="mono-mark" data-word="RYOKU" aria-hidden="true"></span>
+      <span class="mono-mark" data-word="Hello." aria-hidden="true"></span>
       <nav aria-label="Pages"><h3 class="label muted">Pages</h3><ul class="label">{pages.map((m) => <li><a href={`#${m.id}`}><RollText text={m.label} /></a></li>)}</ul></nav>
       <nav aria-label="Social"><h3 class="label muted">Social</h3><ul class="label">{profiles.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer"><RollText text={s.label} />{s.label === "GitHub" && <span class="muted">Mad-Syn</span>}</a></li>)}</ul></nav>
     </div>
@@ -39,22 +41,22 @@ const pages = menu.filter((m) => m.id !== "contact");
 </div>
 
 <style is:global>
-  /* The page simply gets darker and ends. A faint horizon of emerald and gold marks where the last chapter begins; the canvas behind is
-     the same night as in the Lab, so there is no frame and nothing to look past. */
-  .colophon-in { position: relative; display: flex; flex-direction: column; min-height: clamp(42rem, 84svh, 54rem); padding-top: clamp(4.8rem, 10svh, 7rem); overflow: hidden; color: var(--ink); border-top: 1px solid rgba(238, 243, 240, 0.08); background: radial-gradient(52rem 17rem at 36% 0, rgba(31, 138, 104, 0.20), transparent 72%), radial-gradient(40rem 13rem at 70% 0, rgba(212, 180, 117, 0.13), transparent 72%), var(--bg-colophon); }
+  /* The last card: obsidian, set into the aurora, which shows along all four of its edges. */
+  .colophon { --inset: clamp(12px, 2.2vw, 28px); display: flex; min-height: min(100svh, 58rem); padding: calc(var(--nav-h) + 0.5rem) var(--inset) var(--inset); }
+  .colophon-in { position: relative; flex: 1; display: flex; flex-direction: column; padding-top: clamp(2.6rem, 6.5svh, 5rem); padding-inline: calc(var(--cell) - var(--inset)); overflow: hidden; color: var(--ink); border: 1px solid rgba(238, 243, 240, 0.09); border-radius: 32px; background: radial-gradient(52rem 17rem at 30% 0, rgba(31, 138, 104, 0.17), transparent 72%), radial-gradient(40rem 13rem at 74% 0, rgba(212, 180, 117, 0.11), transparent 72%), var(--bg-colophon); box-shadow: 0 0 80px -10px rgba(31, 138, 104, 0.34); }
   .mono-top { position: relative; z-index: 1; display: grid; grid-template-columns: 3fr 2fr; gap: 2rem; align-items: end; }
-  .mono-top h2 { margin: 1.25rem 0 0; font-size: clamp(2.6rem, 0.8rem + 4.6vw, 6.4rem); max-width: 9.5em; line-height: 1; letter-spacing: -0.045em; }
+  .mono-top h2 { margin: 1rem 0 0; font-size: clamp(2.4rem, 0.6rem + 4.1vw, 5.6rem); max-width: 11em; line-height: 1; letter-spacing: -0.045em; }
   .mono-top em { letter-spacing: inherit; }
-  .mono-act { display: grid; justify-items: start; gap: 1.6rem; }
+  .mono-top em { display: block; } .mono-act { display: grid; justify-items: start; gap: 1.3rem; } .mono-services { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2rem; font-weight: 500; }
   .mono-scope { margin: 1.55rem 0 0; font-size: clamp(1rem, 0.94rem + 0.3vw, 1.2rem); line-height: 1.5; text-wrap: balance; }
   .mono-email { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; max-width: 100%; }
   .mono-email a { display: inline-flex; align-items: center; max-width: 100%; min-height: 2.75rem; background-image: linear-gradient(var(--accent-gold), var(--accent-gold)); background-size: 100% 2px; font-size: clamp(1.05rem, 0.35rem + 1.2vw, 1.55rem); letter-spacing: -0.02em; overflow-wrap: anywhere; }
-  .mono-mid { position: relative; flex: 1; display: grid; grid-template-columns: 3fr 1fr 1fr; align-items: end; gap: 2rem; min-height: clamp(13rem, 24svh, 16rem); padding-block: 2.5rem 1.6rem; }
+  .mono-mid { position: relative; flex: 1; display: grid; grid-template-columns: 3fr 1fr 1fr; align-items: end; gap: 2rem; min-height: clamp(12rem, 24svh, 16rem); padding-block: 2rem 1.2rem; }
   .mono-mid > nav:first-of-type { grid-column: 2; }
-  /* In the open field at the lower left, short of the two lists. */
-  .mono-mark { will-change: transform; position: absolute; left: -0.05em; bottom: -0.04em; font-size: clamp(5.6rem, 15.6vw, 17.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.065em; color: rgba(255, 255, 255, 0.038); white-space: nowrap; pointer-events: none; user-select: none; }
+  /* In the open field at the lower left, short of the two lists. It slides in as the card arrives. */
+  .mono-mark { will-change: transform; position: absolute; left: -0.05em; bottom: -0.04em; font-size: clamp(5.6rem, 15.6vw, 17.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.065em; color: rgba(255, 255, 255, 0.042); white-space: nowrap; pointer-events: none; user-select: none; }
   .mono-mark::before { content: attr(data-word); }
-  .mono-mid nav { position: relative; } .mono-mid ul { min-height: 12rem; } .mono-mid h3 { margin: 0 0 0.7rem; } .mono-mid a { display: inline-flex; align-items: center; gap: 0.7rem; min-height: 2rem; } .mono-mid a:hover { color: var(--accent-gold); }
+  .mono-mid nav { position: relative; } .mono-mid ul { min-height: 10rem; } .mono-mid h3 { margin: 0 0 0.7rem; } .mono-mid a { display: inline-flex; align-items: center; gap: 0.7rem; min-height: 2rem; } .mono-mid a:hover { color: var(--accent-gold); }
   .mono-base { position: relative; display: grid; grid-template-columns: repeat(4, auto); align-items: center; justify-content: space-between; gap: 0 1.5rem; min-height: 4.4rem; border-top: 1px solid rgba(238, 243, 240, 0.08); }
   .mono-base a, .mono-status { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; } .mono-base a:hover { color: var(--accent-gold); }
   @media (max-width: 63.99rem) { .mono-top { grid-template-columns: minmax(0, 1fr); } .mono-mid { grid-template-columns: 1fr 1fr; } .mono-mid > nav:first-of-type { grid-column: 1; } .mono-base { grid-template-columns: 1fr 1fr; padding-block: 0.7rem; } }

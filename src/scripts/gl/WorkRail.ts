@@ -1,4 +1,4 @@
-import { BufferAttribute, type BufferGeometry, Color, Float32BufferAttribute, Group, type Intersection, Mesh, MeshBasicMaterial, type Object3D, Path, PerspectiveCamera, Raycaster, Scene, Shape, ShaderChunk, ShapeGeometry, type Texture, Vector2 } from "three";
+import { BufferAttribute, type BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, type Intersection, Mesh, MeshBasicMaterial, type Object3D, Path, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Shape, ShaderChunk, ShapeGeometry, SRGBColorSpace, type Texture, Vector2 } from "three";
 import { cards } from "./cards";
 import { gsap, inView, page } from "../ScrollDirector";
 import { tick } from "../SoundEngine";
@@ -9,8 +9,8 @@ import { COVER, cover } from "./covers";
 import { damp, pause, smooth } from "./kit";
 
 const CARD = { w: 2, h: 2 / 1.6 }, FOV = 26, VIEW = 4;
-/** Four degrees: how far a plate banks at full speed. */
-const BANK = 0.07;
+/** Six and a half degrees: how far a plate banks at full speed. */
+const BANK = 0.115;
 const N = cards.length, YAW = 0.42, CONTROLS = "button, a, .chips";
 /** Covers carry small type, so they sample a slightly sharper mip level than the default. */
 const CRISP = ShaderChunk.map_fragment.replace("texture2D( map, vMapUv )", "texture2D( map, vMapUv, -0.75 )");
@@ -29,13 +29,25 @@ function plateShape() {
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / CARD.w + 0.5, p.getY(i) / CARD.h + 0.5);
   return g;
 }
-/** Two pixels of brushed gold along the inside of that edge: the light runs across the metal, so it is brighter at two corners. */
+/** Brushed gold along the inside of that edge: the light runs across the metal, so it is brighter at two corners. */
 function rimShape() {
   const s = outline(new Shape(), 0.004);
-  s.holes.push(outline(new Path(), 0.0105));
-  const g = new ShapeGeometry(s, 10), p = g.attributes.position, tone: number[] = [], a = new Color("#a8813f"), b = new Color("#f3dca6"), c = new Color();
+  s.holes.push(outline(new Path(), 0.0125));
+  const g = new ShapeGeometry(s, 10), p = g.attributes.position, tone: number[] = [], a = new Color("#c0944a"), b = new Color("#ffeab8"), c = new Color();
   for (let i = 0; i < p.count; i++) c.copy(a).lerp(b, 0.5 + 0.5 * Math.sin((p.getX(i) / CARD.w) * 5 - (p.getY(i) / CARD.h) * 4 + 0.9)).toArray(tone, i * 3);
   return g.setAttribute("color", new Float32BufferAttribute(tone, 3) as BufferAttribute);
+}
+
+/** Warm light round the plate in front: a blurred rounded frame, drawn once and shared by all nine. */
+function goldGlow() {
+  const c = document.createElement("canvas"), W = 488, H = 338, m = 44;
+  c.width = W; c.height = H;
+  const g = c.getContext("2d")!;
+  g.shadowColor = "rgba(214,164,74,.95)"; g.shadowBlur = 30; g.fillStyle = "rgba(214,164,74,.9)";
+  g.beginPath(); g.roundRect(m, m, W - 2 * m, H - 2 * m, 12); g.fill();
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  return new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
 }
 
 /** Nine plates on one rail: the middle one faces the visitor, its neighbours stand back and turn in. The engine moves them; this class draws them and listens. */
@@ -47,6 +59,7 @@ export class WorkRail {
   private readonly plates: Group[] = [];
   private readonly faces: Sheet[] = [];
   private readonly rims: Sheet[] = [];
+  private readonly halos: Sheet[] = [];
   private readonly shades: ReturnType<typeof softDisc>[] = [];
   private readonly ray = new Raycaster();
   private readonly aim = new Vector2();
@@ -68,18 +81,20 @@ export class WorkRail {
 
   constructor(private readonly core: OrbitCore) {
     this.scene.add(this.rail);
-    const face = plateShape(), rim = rimShape();
+    const face = plateShape(), rim = rimShape(), glowPlane = new PlaneGeometry(CARD.w + 0.44, CARD.h + 0.44), glowInk = goldGlow();
     for (let i = 0; i < N; i++) {
-      const plate = new Group(), a: Sheet = new Mesh(face, new MeshBasicMaterial({ color: "#0a100e", transparent: true, toneMapped: false })), c: Sheet = new Mesh(rim, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })), shade = softDisc(CARD.w * 1.16, 0.30, 0.62);
+      const plate = new Group(), a: Sheet = new Mesh(face, new MeshBasicMaterial({ color: "#0a100e", transparent: true, toneMapped: false })), c: Sheet = new Mesh(rim, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })), shade = softDisc(CARD.w * 1.16, 0.30, 0.62), halo: Sheet = new Mesh(glowPlane, glowInk.clone());
       a.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", CRISP); };
       a.userData.i = i;
       c.position.z = 0.002;
       c.renderOrder = 1;
       shade.position.set(0, -CARD.h / 2 - 0.10, -0.02);
       shade.visible = true;
-      plate.add(shade, a, c);
+      halo.position.z = -0.012;
+      halo.renderOrder = -1;
+      plate.add(shade, halo, a, c);
       this.rail.add(plate);
-      this.plates.push(plate); this.faces.push(a); this.rims.push(c); this.shades.push(shade);
+      this.plates.push(plate); this.faces.push(a); this.rims.push(c); this.halos.push(halo); this.shades.push(shade);
       core.panel(i, i, 1);
     }
     this.listen();
@@ -109,7 +124,7 @@ export class WorkRail {
     };
     if (instant || reducedMotion()) return apply();
     const reveal = () => this.core.reveal(this.fade.value);
-    gsap.timeline({ overwrite: true }).to(this.fade, { value: 0, duration: 0.24, ease: "power2.in", onUpdate: reveal }).add(apply).to(this.fade, { value: 1, duration: 0.7, ease: "power3.out", onUpdate: reveal });
+    gsap.timeline({ overwrite: true }).to(this.fade, { value: 0, duration: 0.22, ease: "power2.in", onUpdate: reveal }).add(() => { apply(); this.fan.fill(0); this.fanned = 0; }).to(this.fade, { value: 1, duration: 0.5, ease: "power3.out", onUpdate: reveal });
   }
 
   /** Scrolling adds a slight glide, no more: the hand is what moves the rail. */
@@ -184,7 +199,7 @@ export class WorkRail {
     // Two half steps keep the spring stable when a frame takes long.
     for (let half = 0; half < 2; half++) for (let i = 0; i < N; i++) {
       if (this.fanned < Math.min(3, Math.abs(this.core.away(i))) * 0.09) continue;
-      fan[N + i] += ((1 - fan[i]) * 95 - fan[N + i] * 12.5) * page.dt * 0.5;
+      fan[N + i] += ((1 - fan[i]) * 88 - fan[N + i] * 10.5) * page.dt * 0.5;
       fan[i] += fan[N + i] * page.dt * 0.5;
     }
     if (this.fanned > 3) fan.fill(1, 0, N);
@@ -194,7 +209,7 @@ export class WorkRail {
   update(y: number, room: number, w: number, h: number, eye: number) {
     const o = this.core.out, cam = this.camera, half = ((w / h) * VIEW) / 2, unit = VIEW / h;
     // The middle plate takes the height it is given, up to just under half the window's width.
-    const wide = Math.min(room * 1.6 * unit * 0.94, half * 0.94), scale = wide / CARD.w, gap = 0.035 * wide;
+    const wide = Math.min(room * 1.6 * unit * 0.915, half * 0.94), scale = wide / CARD.w, gap = 0.035 * wide;
     // Each neighbour stands back just far enough to be whole inside the window.
     const side = half - wide / 2 - gap - 0.05 * half, k = clamp(side / (wide * Math.cos(YAW)), 0.42, 0.8);
     const first = (wide / 2 + gap + (wide * Math.cos(YAW) * k) / 2) / k, recede = eye / k - eye;
@@ -204,7 +219,7 @@ export class WorkRail {
     // Plates bank into the movement, whether a hand, a flick or the page causes it.
     const at = this.position, speed = clamp((at - this.was) / Math.max(page.dt, 0.004), -8, 8);
     this.was = at;
-    this.bank = damp(this.bank, clamp(speed * 0.022 + page.velocity * 0.0011, -BANK, BANK), 8, page.dt);
+    this.bank = damp(this.bank, clamp(speed * 0.030 + page.velocity * 0.0014, -BANK, BANK), 9, page.dt);
     // 1/9 to 9/9, and back to the start while the ninth plate hands over to the first.
     const f = ((at % N) + N) % N, share = (f > N - 1 ? N - (f - N + 1) * (N - 1) : f + 1) / N;
     if (this.line && Math.abs(share - this.drawn) > 0.0004) this.line.style.transform = `scaleX(${(this.drawn = share).toFixed(4)})`;
@@ -220,6 +235,7 @@ export class WorkRail {
       plate.rotation.set(o[n + 3], o[n + 4] * s + this.bank, shut * dir * -0.22 - this.bank * 0.55);
       this.faces[i].material.opacity = o[n + 5] * clamp(s * 2.2, 0, 1);
       this.rims[i].visible = (this.rims[i].material.opacity = o[n + 6] * smooth(0.7, 1, s)) > 0.01;
+      this.halos[i].visible = (this.halos[i].material.opacity = o[n + 6] * smooth(0.6, 1, s) * (0.62 + 0.10 * Math.sin(page.time * 1.6))) > 0.01;
       this.shades[i].material.opacity = o[n + 5] * clamp(s, 0, 1);
     }
     const front = ((Math.round(this.position) % N) + N) % N;
@@ -233,5 +249,5 @@ export class WorkRail {
     title!.replaceChildren(...c.title.split("₂").flatMap((t, i) => { if (!i) return [t]; const s = document.createElement("span"); s.className = "sub2"; s.textContent = "2"; return [s, t]; }));
     if (!first && inView("work")) tick("snap");
   }
-  dispose() { for (const m of [...this.faces, ...this.rims, ...this.shades]) { m.material.map?.dispose(); m.material.dispose(); m.geometry.dispose(); } }
+  dispose() { for (const m of [...this.faces, ...this.rims, ...this.halos, ...this.shades]) { m.material.map?.dispose(); m.material.dispose(); m.geometry.dispose(); } }
 }

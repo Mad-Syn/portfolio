@@ -7,8 +7,7 @@
  *      CV_Muhammad_OilGas_MT.pdf  (CV Variants/)
  *    • Strategi Karir 2027.md
  *    • Freelance & Remote AI Kit 2027.md (Contra service packages)
- *    • Ryoku Noir: ~/.config/hypr/config/mojave.lua, ambxst/modules/effects/,
- *      ryoku-panels and the ryoku-noir-dotfiles README
+ *    • The Wayland desktop: its own Hyprland config, shader sources and dotfiles README
  *    • MoS₂ figure values: labels printed on the thesis-defense figures
  *
  *  A link that must not go live yet carries the `PLACEHOLDER` prefix below.
@@ -52,7 +51,7 @@ export const profile = {
     { value: "99 TAs", domain: "Teaching & Lead", label: "158 classes · ~450+ students" },
   ],
   seo: {
-    ogAlt: "3D figure of Muhammad with a laptop on a stepped basalt-and-gold plinth over sunlit clouds, beside his title: Computational physics, cybersecurity, AI engineering.",
+    ogAlt: "3D figure of Muhammad in his HIMASIKA ITS jacket, typing on a laptop on a stepped basalt-and-gold plinth over sunlit clouds, beside his title: Computational physics, cybersecurity, AI engineering.",
     jobTitle: "Computational Physics, Cybersecurity & AI Systems Engineer",
     knowsAbout: ["Computational Physics", "Quantum Transport", "Density Functional Theory", "Cybersecurity", "Coordinated Vulnerability Disclosure", "Linux Systems", "AI Engineering"],
     title: "Muhammad — Computational Physics · Cybersecurity · AI Engineering",
@@ -96,16 +95,15 @@ export const education = {
 export type Category = "quantum" | "security" | "systems";
 
 /**
- * Recruiter lenses. Each one lifts its projects to the top of #work, preselects a CV and opens a skills tab.
+ * Four filters over the work. Each one lifts its projects to the front of the rail and preselects the CV that goes with them.
  * Share a view with ?lens=<id>, for example /?lens=security.
  */
-export type LensId = "all" | "japan" | "security" | "research" | "freelance";
-export const lenses: { id: LensId; label: string; picks: string[]; cv: "data" | "security" | "engineering"; pillar: Category; note: string }[] = [
-  { id: "all", label: "All", picks: [], cv: "data", pillar: "quantum", note: "" },
-  { id: "japan", label: "Systems & Japan", picks: ["ryoku-noir", "urbanpulse", "mos2-thesis"], cv: "data", pillar: "systems", note: "Systems work first, with the Data & AI CV." },
-  { id: "security", label: "Cybersecurity", picks: ["cvd", "thm-lab", "urbanpulse"], cv: "security", pillar: "security", note: "Security work first, with the Cybersecurity CV." },
-  { id: "research", label: "Research & Physics", picks: ["mos2-thesis", "brin-andreev", "weak-lensing", "pemfc"], cv: "data", pillar: "quantum", note: "Research first, with the Data & AI CV." },
-  { id: "freelance", label: "Freelance", picks: ["urbanpulse", "ryoku-noir", "biosensor"], cv: "data", pillar: "systems", note: "Web and automation first. Prices are under Services." },
+export type LensId = "all" | "physics" | "security" | "systems";
+export const lenses: { id: LensId; label: string; picks: string[]; cv: "data" | "security" | "engineering" }[] = [
+  { id: "all", label: "All", picks: [], cv: "data" },
+  { id: "physics", label: "Physics", picks: ["mos2-thesis", "brin-andreev", "weak-lensing", "pemfc", "biosensor"], cv: "data" },
+  { id: "security", label: "Security", picks: ["cvd", "thm-lab", "urbanpulse"], cv: "security" },
+  { id: "systems", label: "Systems", picks: ["wayland-desktop", "urbanpulse", "mos2-thesis"], cv: "data" },
 ];
 
 export interface Figure {
@@ -231,9 +229,9 @@ export const projects: Project[] = [
     credits: "Advisors: Retno Asih, M.Si., Ph.D. (ITS) & Dr. Edi Suprayoga, M.Si. (BRIN)",
   },
   {
-    id: "ryoku-noir",
+    id: "wayland-desktop",
     index: "02",
-    title: "Ryoku Noir: a 144 Hz GPU Wayland Desktop",
+    title: "144 Hz GPU Wayland Desktop",
     kicker: "Personal Systems Project",
     period: "2026",
     role: "Design & systems integration",
@@ -245,7 +243,7 @@ export const projects: Project[] = [
       small: "media/ryoku/workspace-2-800.webp",
       figure: {
         src: "media/ryoku/workspace-2.webp", w: 1400, h: 788,
-        alt: "Ryoku Noir desktop: dark glass widgets with gold and crimson corner brackets over an illustrated samurai dog at sunset.",
+        alt: "Hyprland desktop: dark glass widgets with gold and crimson corner brackets over an illustrated samurai dog at sunset.",
         caption: "Workspace 2, captured live. Agenda and media titles are blurred. Wallpaper art belongs to its artist.",
       },
     },
@@ -263,7 +261,7 @@ export const projects: Project[] = [
     ],
     exhibits: ["genie", "compositor"],
     context:
-      "Ryoku Noir is my daily Linux desktop on CachyOS, built on Hyprland and a customized Ambxst / Quickshell shell. I wanted macOS-grade window motion on Wayland without keeping the discrete GPU awake.",
+      "My daily Linux desktop on CachyOS, built on Hyprland and a customized Quickshell shell. I wanted macOS-grade window motion on Wayland without keeping the discrete GPU awake.",
     approach: [
       "Genie minimize: one GLSL fragment shader pours a window snapshot into the dock along an S-curve, 840 ms down and 760 ms back, on Super + M or a three-finger swipe.",
       "Snapshot decoding runs off the GUI thread at 960 px or less, and the texture uploads once, so the source is never redrawn per frame.",
@@ -592,8 +590,6 @@ export const certGroups: { id: "all" | CertGroup; label: string }[] = [
 ];
 
 export interface Certificate {
-  /** The title under the four on the page. The archive shows the full one. */
-  short?: string;
   /** File name in public/media/certificates/ (see CERTIFICATES in scripts/build_media.py) */
   id: string;
   group: CertGroup;
@@ -609,13 +605,12 @@ export interface Certificate {
   th: number;
 }
 
-/** Titles follow the wording printed on each document. The first `topCertificates` show before "Show all". */
-export const topCertificates = 4;
+/** Titles follow the wording printed on each document. */
 export const certificates: Certificate[] = [
-  { id: "gyiif-2026", short: "4th GYIIF, Physics", group: "award", badge: "Gold", title: "Gold Medal, 4th GYIIF, Physics", issuer: "IYSA / IPB University", year: "2026", detail: "Weak-lensing tomographic binning. 364 teams from 9 countries.", w: 1400, h: 991, tw: 640, th: 453 },
-  { id: "pimnas-2024", short: "37th PIMNAS", group: "award", badge: "Silver", title: "Silver Medal, 37th PIMNAS", issuer: "Puspresnas, Ministry of Education", year: "2024", detail: "PKM-RE, presentation category. 525+ teams from 118 universities.", w: 1400, h: 990, tw: 640, th: 453 },
-  { id: "hki-urbanpulse", short: "UrbanPulse", group: "hki", badge: "IP · HKI", title: "UrbanPulse, No. 000998616", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Open CCTV and AI navigation for Surabaya. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
-  { id: "hki-nano-graphene", short: "Nano-Graphene Fertilizer", group: "hki", badge: "IP · HKI", title: "Nano-Graphene Fertilizer, No. 001065030", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Video work from the 72-day ITS–UMM field trial. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
+  { id: "gyiif-2026", group: "award", badge: "Gold", title: "Gold Medal, 4th GYIIF, Physics", issuer: "IYSA / IPB University", year: "2026", detail: "Weak-lensing tomographic binning. 364 teams from 9 countries.", w: 1400, h: 991, tw: 640, th: 453 },
+  { id: "pimnas-2024", group: "award", badge: "Silver", title: "Silver Medal, 37th PIMNAS", issuer: "Puspresnas, Ministry of Education", year: "2024", detail: "PKM-RE, presentation category. 525+ teams from 118 universities.", w: 1400, h: 990, tw: 640, th: 453 },
+  { id: "hki-urbanpulse", group: "hki", badge: "IP · HKI", title: "UrbanPulse, No. 000998616", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Open CCTV and AI navigation for Surabaya. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
+  { id: "hki-nano-graphene", group: "hki", badge: "IP · HKI", title: "Nano-Graphene Fertilizer, No. 001065030", issuer: "DJKI, Ministry of Law", year: "2025", detail: "Video work from the 72-day ITS–UMM field trial. Creator; rights held by ITS.", w: 1100, h: 1556, tw: 480, th: 679 },
   { id: "gemastik-2025", group: "award", badge: "Finalist", title: "GEMASTIK 18, Smart City Finalist", issuer: "Ministry of Higher Education", year: "2025", detail: "Finalist announcement letter; UrbanPulse’s team is no. 2 on the list. Top 20 of 210.", w: 1400, h: 713, tw: 480, th: 679 },
   { id: "isopa-2024", group: "academic", badge: "Presenter", title: "Presenter, 1st ISoPA", issuer: "Universitas Negeri Surabaya", year: "2024", detail: "International Seminar on Physics and Its Application. Duck-feather keratin membranes for fuel cells.", w: 1400, h: 989, tw: 640, th: 452 },
   { id: "gyiif-2023", group: "award", badge: "Gold", title: "Gold Medal, 1st GYIIF, Environmental Science", issuer: "IYSA / IPB University", year: "2023", detail: "Flavonoids in native wild plants around SMAN 1 Bengkulu.", w: 1400, h: 991, tw: 640, th: 453 },

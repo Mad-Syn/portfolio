@@ -56,7 +56,7 @@ pub extern "C" fn portal_setup() {
 pub unsafe extern "C" fn portal_camera_step(p: f32, entry: f32, aspect: f32, tan_half_fov: f32, out: *mut f32) {
     let out = core::slice::from_raw_parts_mut(out, FIELDS);
     let l = LAPTOP.get();
-    const OPEN: f32 = 105.0 * core::f32::consts::PI / 180.0;
+    const OPEN: f32 = 112.0 * core::f32::consts::PI / 180.0;
     let (open, dive, settle) = (smooth(0.08, 0.40, p), smooth(0.42, 0.84, p), smooth(0.0, 0.20, p));
     let lid = -OPEN * open;
     let rig_y = lerp(-0.42, 0.0, entry) - 0.02;

@@ -1,26 +1,26 @@
 ---
-// Visible only while <html> carries .intro (first visit in a session, motion allowed). Logic lives inline in Base.astro.
-// The page waits behind paper-white fog. It thins out as the count runs, and the sky that is being built comes through.
+// Visible only while <html> carries .intro (first visit in a session, motion allowed). Its logic is in public/js/intro.js.
+// A thin mist in the colour of the sky that is being built behind it. One word, a count, and it lifts.
 ---
 <div class="veil" aria-hidden="true">
-  <b data-intro-fog></b>
-  <div class="veil-name"><strong>Muhammad</strong><span class="label">Physics · Security · Systems</span></div>
-  <span class="veil-count mono num" data-intro-count>000</span>
+  <strong>Hello.</strong>
+  <span class="veil-count mono num" data-intro-count>00</span>
   <i data-intro-bar></i>
 </div>
 
 <style is:global>
   .veil { display: none; }
-  .intro .veil { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; color: var(--ink-dark); }
-  .veil b { position: absolute; inset: 0; background: #fdfbf6; }
+  .intro { --veil: rgba(243, 240, 231, 0.62); --veil-ink: var(--ink-dark); }
+  .intro[data-sky="sunset"] { --veil: rgba(74, 40, 52, 0.60); --veil-ink: #f9eedb; } .intro[data-sky="night"] { --veil: rgba(8, 19, 16, 0.64); --veil-ink: #e6efe9; }
+  .intro .veil { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--veil); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: var(--veil-ink); }
   .intro body { overflow: hidden; }
   .intro :is(main, .bar, .layer-stage) { opacity: 0; }
   .intro-lift body { overflow: visible; }
-  .intro-lift .veil { opacity: 0; transition: opacity 0.45s ease; }
-  .intro-lift :is(main, .bar, .layer-stage) { opacity: 1; transition: opacity 0.8s 0.1s ease; }
-  .veil-name { position: relative; text-align: center; }
-  .veil-name strong { display: block; font-size: clamp(2.6rem, 8vw, 6.5rem); font-weight: 600; letter-spacing: -0.05em; line-height: 1.1; }
-  .veil-name .label { display: block; margin-top: 1rem; }
+  .intro-lift .veil { opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
+  .intro-lift .veil strong { transform: translate3d(0, -26px, 0); transition: transform 0.45s var(--fluid); }
+  .intro-lift :is(main, .bar, .layer-stage) { opacity: 1; transition: opacity 0.6s ease; }
+  .veil strong { font-size: clamp(3.4rem, 10vw, 8.5rem); font-weight: 600; letter-spacing: -0.055em; line-height: 1.1; animation: hello 0.6s var(--fluid) backwards; }
+  @keyframes hello { from { opacity: 0; transform: translate3d(0, 26px, 0); } }
   .veil-count { position: absolute; right: var(--cell); bottom: 1.5rem; font-size: 1rem; }
-  .veil i { position: absolute; inset: auto 0 0; height: 3px; background: var(--accent-gold-deep); transform: scaleX(0); transform-origin: 0 50%; }
+  .veil i { position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg, var(--accent-gold-deep), var(--accent-gold)); transform: scaleX(0); transform-origin: 0 50%; }
 </style>

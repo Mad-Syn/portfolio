@@ -22,9 +22,6 @@ def arg(name, default=None):
 
 PICTURES = Path(arg("--pictures", Path.home() / "Pictures")).expanduser()
 
-# Square in fractions of the width: left edge, top edge, side.
-BADGE = ("Mamad/6100334766151373772.jpg", 0.300, 0.190, 0.430)
-
 MOMENTS = {"gyiif-2026": "GYIIF 2026.jpg", "gemastik-18": "Gemastik 2.jpg", "gyiif-2023": "GYIIF 2023.jpg"}
 
 # Cards are 4:3. The number says how far down the crop sits: 0 is the top of the photo, 1 the bottom. The third value trims the width.
@@ -65,12 +62,6 @@ def four_three(im, down, keep):
 
 
 def main():
-    name, x, y, side = BADGE
-    im = load(name)
-    w = im.width
-    box = [round(v * w) for v in (x, y, x + side, y + side)]
-    save(im.crop(box).resize((512, 512), Image.LANCZOS), MEDIA / "portrait" / "avatar-badge.webp")
-
     # The list Honors.astro reads: sizes come from the files, so width and height in the page are always right.
     shots = []
     stage = MEDIA / "moments" / "pimnas-37.webp"

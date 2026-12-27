@@ -1,18 +1,21 @@
 ---
 // Everything the page itself only hints at: the whole story, all certificates, every role, how the work is done. Opened from About, Honors,
 // the Lab, the menu and the palette.
-import { certGroups, certificates, education, honors, leadership, moments, profile, story } from "../data/profile";
-import { cvDefault, resolveLink } from "../lib/links";
+import { certGroups, certificates, education, honors, leadership, leadershipPhotos, moments, profile, story } from "../data/profile";
+import sizes from "../data/leadership.generated.json";
+import { asset, cvDefault, resolveLink } from "../lib/links";
 import CertCard from "./CertCard.astro";
 import Icon from "./Icon.astro";
 import Rich from "./Rich.astro";
 import SecurityProcess from "./SecurityProcess.astro";
+import Services from "./Services.astro";
 import SystemsWorkflow from "./SystemsWorkflow.astro";
-const parts = [["story", "Bio & education"], ["vault", "Certificates"], ["record", "Awards & record"], ["roles", "Leadership"], ["process", "Process"]];
+const parts = [["story", "Bio & education"], ["vault", "Certificates"], ["record", "Awards & record"], ["roles", "Leadership"], ["services", "Services"], ["process", "Process"]];
 const count = (id: string) => (id === "all" ? certificates.length : certificates.filter((c) => c.group === id).length);
 const base = [["Base", profile.location], ["Status", "Available 2027 · Tokyo / Remote"], ["Focus", "Quantum · VAPT · AI"]];
 const school = [["GPA", "3.48 / 4.00"], ["Credits", "126"], ["Graduation", "Expected Apr 2027"], ["Thesis", "Completed"], ["English", "EFL 510"]];
 const numbers = [["99 TAs", "158 classes coordinated"], ["~450+", "students taught in 7 classes"], ["65 pages", "exam solution book, authored"], ["Rp 27M", "Perpusnas / ITS grant managed"]];
+const photos = leadershipPhotos.map((p) => ({ ...p, ...sizes.find((s) => s.slug === p.id)! }));
 const plain = (s: string) => s.replace("—", "·");
 ---
 <dialog id="archive" class="archive" aria-labelledby="archive-title" data-archive>
@@ -70,8 +73,23 @@ const plain = (s: string) => s.replace("—", "·");
     <section data-archive-part="roles">
       <h3 class="display">Leadership and teaching</h3>
       <dl class="archive-nums">{numbers.map(([v, k]) => <div><dt class="muted">{k}</dt><dd class="display num">{v}</dd></div>)}</dl>
+      <ul class="archive-photos" data-proof data-zoom-group>
+        {photos.map((p) => (
+          <li>
+            <button type="button" data-tilt data-zoom data-hint="Zoom" data-src={asset(`media/leadership/${p.id}.webp`)} data-w={p.w} data-h={p.h} data-alt={p.alt} data-caption={`${p.title} · ${p.note}`} aria-label={`Enlarge photo: ${p.alt}`}>
+              <img src={asset(`media/leadership/${p.id}-720.webp`)} width="720" height="540" alt={p.alt} loading="lazy" decoding="async" class="object-cover" />
+            </button>
+            <p><strong>{p.title}</strong> <span class="muted">· {p.note}</span></p>
+          </li>
+        ))}
+      </ul>
       <ul class="archive-list is-wide" data-roles>{leadership.map((l) => <li><span class="mono num muted">{l.period}</span><div><strong>{plain(l.title)}</strong><span class="muted">{l.detail}</span></div></li>)}</ul>
       <a href={cvDefault} class="cta" data-cv-open><span>Download CV (3 Tracks)</span><span class="badge"><Icon name="arrow" size={18} /></span></a>
+    </section>
+
+    <section data-archive-part="services">
+      <h3 class="display">Freelance services</h3>
+      <Services />
     </section>
 
     <section data-archive-part="process" class="archive-process">
@@ -112,9 +130,12 @@ const plain = (s: string) => s.replace("—", "·");
   .archive-list .mono { padding-top: 0.22rem; } .archive-list :is(strong, .link) { font-weight: 600; } .archive-list .link { display: inline-block; min-height: 1.75rem; }
   .archive-list div > .muted { display: block; margin-top: 0.2rem; font-size: 0.95rem; } .archive-list p { max-width: 38em; margin: 0.5rem 0 0; font-size: 0.98rem; }
   .archive-nums { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1.8rem 0 2rem; } .archive-nums > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.35rem; padding-right: 1rem; } .archive-nums dt { font-size: 0.92rem; line-height: 1.35; } .archive-nums dd { margin: 0; font-size: clamp(1.4rem, 1rem + 1.4vw, 2.3rem); color: var(--gold-ink); white-space: nowrap; }
+  .archive-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; margin-bottom: 2rem; }
+  .archive-photos button { position: relative; contain: layout paint; display: block; width: 100%; padding: 0; overflow: hidden; background: var(--bg-paper); border: 0; border-radius: var(--r-md); cursor: zoom-in; } .archive-photos img { width: 100%; aspect-ratio: 4 / 3; }
+  .archive-photos p { margin: 0.65rem 0 0; font-size: 0.95rem; line-height: 1.35; } .archive-photos strong { font-weight: 600; }
   .archive section > .cta { margin-top: 2rem; }
   .archive-process h4 { margin: 2rem 0 1rem; font-size: 1.3rem; }
-  @media (max-width: 63.99rem) { .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .archive-story, .archive-two { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 63.99rem) { :is(.archive-grid, .archive-photos) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .archive-story, .archive-two { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 47.99rem) {
     .archive { width: 100vw; height: calc(100dvh - 1.75rem); margin: auto 0 0; border-radius: 28px 28px 0 0; } .archive-bar { flex-wrap: wrap; } .archive-bar nav { order: 3; width: 100%; margin: -0.4rem 0 0; padding-right: 1rem; } .archive-bar .btn-line { margin-left: auto; }
     .archive-grid { gap: 1.8rem 1rem; } .archive-list li, .archive-list.is-wide li { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } .archive-nums, .archive-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 1rem; } .archive-edu { padding: 1.1rem; } .archive section > .cta { width: 100%; }

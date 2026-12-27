@@ -3,8 +3,8 @@
 import { writeFileSync } from "node:fs"; import { homedir } from "node:os"; import { chromium } from "playwright"; import { serve } from "./serve.mjs";
 const srv = await serve(), b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || `${homedir()}/.hermes/tools/chromium-1254/chrome-linux64/chrome`, args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=vulkan"] });
 const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.75 });
-await p.addInitScript(() => { sessionStorage.setItem("ryoku3d_intro", "1"); const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return g.call(this, t, /webgl/.test(t) ? { ...o, preserveDrawingBuffer: true } : o); }; });
-await p.goto(srv.url); await p.waitForFunction(() => window.__studio?.ready); await p.waitForTimeout(1800);
+await p.addInitScript(() => { sessionStorage.setItem("portfolio3d_intro", "1"); const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return g.call(this, t, /webgl/.test(t) ? { ...o, preserveDrawingBuffer: true } : o); }; });
+await p.goto(`${srv.url}?sky=day`); await p.waitForFunction(() => window.__studio?.ready); await p.waitForTimeout(1800);
 const url = await p.evaluate(() => {
   const c = document.querySelector("[data-foreground] canvas"), s = document.createElement("canvas"); s.width = 720; s.height = 450;
   const g = s.getContext("2d"); g.drawImage(c, 0, 0, 720, 450); const d = g.getImageData(0, 0, 720, 450).data;

@@ -1,0 +1,20 @@
+---
+// Three words and him in front of them, weightless. The script slides the words past each other, the canvas brings the figure.
+---
+<section id="depth" class="studio depth" data-chapter="depth" data-stage data-ink="dark" data-menu-as="about">
+  <div class="sticky-stage depth-stage">
+    <h2 class="depth-words"><span data-depth-word="1">Quantum.</span> <span class="accent" data-depth-word="-1">Security.</span> <span data-depth-word="1">Systems.</span></h2>
+    <div class="depth-slot" data-slot="depth" data-hint="Click me"></div>
+  </div>
+</section>
+
+<style is:global>
+  .depth { height: 132svh; color: var(--ink); }
+  .depth-stage { display: grid; place-items: center; padding-top: 3.2rem; }
+  .depth-words { display: grid; justify-items: center; margin: 0; font-size: min(18.4vw, 29.4svh); font-weight: 700; letter-spacing: -0.062em; line-height: 0.93; white-space: nowrap; user-select: none; }
+  .depth-words span { display: block; will-change: transform; } .depth-words .accent { font-weight: 700; letter-spacing: inherit; }
+  .depth-slot { position: absolute; inset: calc(var(--nav-h) + 1svh) 0 5svh; width: min(44rem, 70vw); margin-inline: auto; }
+  .is-flat .depth { height: auto; } .is-flat .depth-stage { position: relative; height: auto; padding-block: clamp(4rem, 12svh, 7rem); }
+  /* Without the walk there is nobody in front of the words on a phone, so they stand alone. */
+  @media (max-width: 47.99rem) { .depth-slot { display: none; } .depth-words { font-size: 20.5vw; justify-items: start; width: 100%; padding-inline: var(--cell); } .is-flat .depth-stage { padding-block: 3rem 2.4rem; } }
+</style>

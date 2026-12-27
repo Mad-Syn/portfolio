@@ -10,7 +10,7 @@ export const setLens = (id: string) => apply(id);
 export function connectRail(fn: typeof rail) { rail = fn; if (picks.length) fn!(picks, true); }
 
 export function initLens() {
-  const pills = $$<HTMLButtonElement>("[data-lens]"), list = $("[data-snap]")!, items = $$("[data-card]", list), note = $("[data-lens-note]")!;
+  const pills = $$<HTMLButtonElement>("[data-lens]"), list = $("[data-snap]")!, items = $$("[data-card]", list);
   const rows = $("[data-index] tbody")!, lines = $$("[data-row]", rows);
   apply = (id, instant = false) => {
     const pill = pills.find((p) => p.dataset.lens === id);
@@ -19,7 +19,6 @@ export function initLens() {
     picks = pill.dataset.picks!.split(" ").filter(Boolean);
     pills.forEach((p) => p.setAttribute("aria-pressed", String(p === pill)));
     pill.scrollIntoView({ block: "nearest", inline: "center" });
-    note.textContent = pill.dataset.note!;
     recommendCv(pill.dataset.cv!);
     const url = new URL(location.href);
     id === "all" ? url.searchParams.delete("lens") : url.searchParams.set("lens", id);
@@ -43,7 +42,7 @@ export function initLens() {
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
     toggle.setAttribute("aria-expanded", String(open));
-    label.textContent = open ? "All nine projects" : "Browse full 9-project index";
+    label.textContent = open ? "Show fewer" : "Browse all 9 projects";
     fold.inert = !open;
     fold.classList.toggle("is-open", open);
   });
