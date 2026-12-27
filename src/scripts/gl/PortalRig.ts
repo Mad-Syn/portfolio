@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, CustomBlending, DirectionalLight, Group, HemisphereLight, Mesh, type MeshStandardMaterial, type Object3D, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PointLight, Points, Scene, ShaderMaterial, type Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { asset } from "../../lib/links";
+import { asset } from "../../lib/asset";
 import { page } from "../ScrollDirector";
 import type { Engine } from "../wasm";
 import { dressStone, softDisc } from "./Avatar";

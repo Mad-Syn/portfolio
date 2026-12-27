@@ -1,4 +1,4 @@
-import { cards } from "../../lib/work";
+import { cards } from "./cards";
 import { onFrame, page } from "../ScrollDirector";
 import { $, reducedMotion } from "../util";
 import type { Engine } from "../wasm";

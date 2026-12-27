@@ -12,7 +12,7 @@ export const onlyOverlay = () => $$<HTMLDialogElement>("dialog[open]").forEach((
 /** Case sheets are non-modal dialogs over a scrim. The page behind goes inert, header included. */
 export function openProject(id: string) {
   const sheet = document.getElementById(`case-${id}`) as HTMLDialogElement | null;
-  if (!sheet || sheet.open) return;
+  if (!sheet?.matches("[data-sheet]") || sheet.open) return;
   // The card's artwork is cloned on first open, so the page never ships the same SVG twice.
   const slot = $("[data-visual-clone]", sheet), source = $(`[data-visual="${id}"]`);
   if (slot && source && !slot.childElementCount) {

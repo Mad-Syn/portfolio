@@ -1,15 +1,13 @@
 import { type Certificate, cvTracks, isPlaceholder } from "../data/profile";
+import { asset } from "./asset";
+
+export { asset };
 
 export interface ResolvedLink {
   href: string | undefined;
   pending: boolean;
   external: boolean;
 }
-
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-
-/** Prefixes a file in /public with the site base, so images survive a GitHub Pages sub-path. */
-export const asset = (path: string) => `${base}/${path.replace(/^\//, "")}`;
 
 /** Resolves a profile link: placeholders have no href, relative paths get the site base. */
 export function resolveLink(href: string): ResolvedLink {

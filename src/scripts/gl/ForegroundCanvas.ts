@@ -1,6 +1,6 @@
 import { type Camera, NeutralToneMapping, type Object3D, PerspectiveCamera, PMREMGenerator, type Scene, type Texture, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { asset } from "../../lib/links";
+import { asset } from "../../lib/asset";
 import { type Box, inView, page } from "../ScrollDirector";
 import { chime } from "../SoundEngine";
 import { $$, clamp, motion, reducedMotion } from "../util";

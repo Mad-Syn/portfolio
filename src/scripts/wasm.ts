@@ -1,4 +1,4 @@
-import { asset } from "../lib/links";
+import { asset } from "../lib/asset";
 import { model, REGIMES, type Solution, type Width, WIDTHS } from "./quantum-model";
 
 export const PANELS = 9, SKY_SIZE = 256;

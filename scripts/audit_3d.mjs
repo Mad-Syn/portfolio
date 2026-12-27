@@ -19,9 +19,10 @@ mkdirSync(OUT, { recursive: true });
 const results = [], check = (name, ok, info = "") => { results.push({ name, ok: !!ok, info: String(info) }); if (!ok) console.log(`  FAIL  ${name}  ${info}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Runs in the page before any script: counts contexts and records losses. */
+/** Runs in the page before any script: counts contexts, records losses, and captures any CSP violation. */
 const probe = () => {
-  const seen = new Set(); window.__gl = { made: 0, lost: 0 };
+  const seen = new Set(); window.__gl = { made: 0, lost: 0 }; window.__csp = [];
+  document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(`${e.violatedDirective}:${e.blockedURI || e.disposition}`));
   for (const C of [HTMLCanvasElement, typeof OffscreenCanvas === "undefined" ? null : OffscreenCanvas]) {
     if (!C) continue;
     const get = C.prototype.getContext;
@@ -49,9 +50,10 @@ async function open(browser, { w = 1440, h = 900, path = "", intro = false, touc
   await page.goto(URL_ + path, { waitUntil: "load" });
   if (ready) await page.waitForFunction(() => window.__studio?.ready, null, { timeout: 45000 });
   return { page, log, done: async (name) => {
-    const gl = await page.evaluate(() => window.__gl);
+    const { gl, csp } = await page.evaluate(() => ({ gl: window.__gl, csp: window.__csp ?? [] }));
     const bad = block ? log.filter((l) => !l.includes("ERR_FAILED")) : log;
     check(`${name}: console and page errors`, bad.length === 0, bad.slice(0, 4).join(" | "));
+    check(`${name}: 0 CSP violations`, csp.length === 0, csp.slice(0, 4).join(" | "));
     check(`${name}: WebGL contexts <= 2`, gl.made <= 2, gl.made);
     check(`${name}: WebGL contexts lost`, gl.lost === 0, gl.lost);
     await ctx.close();
@@ -191,14 +193,20 @@ const fit = (w, h) => async (b) => {
   { const v = await page.evaluate(() => { const h = document.querySelector(".hud-hint"), r = h.getBoundingClientRect(), t = document.querySelector(".hud-metric").getBoundingClientRect(); return { on: h.checkVisibility(), text: h.textContent, gap: Math.round((h.checkVisibility() ? r.left : document.querySelector(".hud-ctl").getBoundingClientRect().left) - t.right), tall: Math.round(r.height), snap: getComputedStyle(document.querySelector(".snap-hint")).display }; }); check(`${at} work: ${w < 1344 ? "no hint where the row is short, and air around the figure" : "one small line says that the cards can be dragged or clicked"}`, v.on === w >= 1344 && v.text === "Drag or click card" && v.gap >= 28 && v.tall < 32 && v.snap === "none", JSON.stringify(v)); }
   check(`${at} work: exhibits clear the heading and the label row`, head >= 8 && foot >= 8, `${head} px above, ${foot} px below`);
   check(`${at} work: only exhibits on the rail, no figure`, tris > 0 && tris < 4000, `${tris} triangles`);
+  // The line under the rail adds to the poster instead of repeating it. A screen reader still hears the title.
+  { const v = await page.evaluate(() => { const h = document.querySelector("[data-hud]"), t = h.querySelector("[data-hud-title]"); return { read: t.textContent, hidden: !!t.closest(".sr-only"), seen: h.querySelector(".hud-kind").innerText.replace(/\s+/g, " ").trim() }; }); check(`${at} work: the line below the rail does not repeat the poster`, v.hidden && v.read.length > 8 && v.seen.length > 8 && !v.seen.includes(v.read), JSON.stringify(v)); }
   for (const s of ["#work", ".portal", "#honors", "#services", "#lab", "#contact"]) { await go(page, s, 0.2, 350); await overflow(page, `${at} ${s}`); if (extra && s === "#contact") { await go(page, s, 1, 700); await shot(page, `13-${w}-footer`); } }
   await go(page, "#lab", 0, 900); if (extra) await shot(page, `13-${w}-lab`);
+  // One margin for the whole page, and one size for every chapter heading.
+  { const v = await page.evaluate(() => { const at = (q) => { const e = document.querySelector(q), s = getComputedStyle(e), r = e.getBoundingClientRect(); return [Math.round(r.left + parseFloat(s.paddingLeft)), Math.round(innerWidth - r.right + parseFloat(s.paddingRight))]; }; return Object.fromEntries(["[data-bar]", ".work-head", ".index-card", ".moment", ".flagship", ".services-grid", ".colophon-in"].map((q) => [q, at(q)])); }), all = Object.values(v).flat(); check(`${at} page: header, chapters and footer share one margin of 3 % or more`, Math.max(...all) - Math.min(...all) <= 1 && Math.min(...all) >= w * 0.03, JSON.stringify(v)); }
+  { const v = await page.evaluate(() => { const px = (q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize); return [px(".work-head h2"), px(".services-head h2")]; }); check(`${at} page: chapter headings have one size`, v[0] === v[1], v.join(" / ")); }
+  { const v = await page.evaluate(() => [...document.querySelectorAll(".services-grid a")].map((a) => { const r = (q) => a.querySelector(q).getBoundingClientRect(), t = a.querySelector("strong"), p = r(".services-end b"), g = r(".services-go"); return { lines: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)), gap: Math.round(g.left - p.right), off: Math.round(Math.abs((p.top + p.bottom - g.top - g.bottom) / 2)) }; })); check(`${at} services: titles take one line, price and button share one`, v.every((c) => c.lines === 1 && c.gap >= 12 && c.off <= 2), JSON.stringify(v)); }
   { const t = await box(page, ".lab-top"), c = await box(page, ".lab-console"), off = [Math.abs(t.left - c.left), Math.abs(t.right - c.right)]; check(`${at} lab: the title row and the console share both edges`, off.every((v) => v <= 2), off.join(" / ")); check(`${at} lab: the whole console fits one screen, the title clear of the header`, c.bottom <= h && t.top >= 80, `${Math.round(t.top)} to ${Math.round(c.bottom)} / ${h}`); }
   for (const tab of ["genie", "quantum"]) { await page.click(`[data-lab-tab=${tab}]`); await sleep(700); const v = await page.evaluate((tab) => { const s = document.querySelector(`#lab-${tab} .lab-side`).getBoundingClientRect(), stage = document.querySelector(".lab-stage").getBoundingClientRect(), k = [...document.querySelectorAll(`#lab-${tab} .lab-side > *`)].map((e) => e.getBoundingClientRect()); return { above: Math.round(k[0].top - s.top), below: Math.round(s.bottom - k.at(-1).bottom), pane: Math.round(stage.bottom - s.bottom), wide: k.every((r) => r.left >= s.left && r.right <= s.right + 1) }; }, tab); check(`${at} lab: every control of ${tab} stays inside its pane`, v.above >= 6 && v.below >= 6 && v.pane >= -1 && v.wide, JSON.stringify(v)); }
   // The award stage is one picture: heading, photo, all four tabs, story and the way to the certificate, in one window.
   await go(page, "#honors", 0, 1500); if (extra) await shot(page, `13-${w}-honors`);
   { const v = await page.evaluate(() => Object.fromEntries([".honors-title", ".moment figure", ".moment-tabs", ".moment-panel.is-on h3", ".moment-panel.is-on .cta"].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [q, [Math.round(r.top), Math.round(r.bottom)]]; }))); check(`${at} honors: heading, photo, tabs, story and certificate stand in the first window`, Object.values(v).every(([a, b]) => a >= 72 && b <= h), JSON.stringify(v)); }
-  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" })); await sleep(700); { const v = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { gap: Math.round(r(".mono-mid nav").top - r(".mono-top").bottom), tall: Math.round(r(".colophon-in").height), on: document.querySelector(".bar-links [aria-current]")?.dataset.menuLink }; }); check(`${at} footer: no empty band in the middle, and Contact is marked`, v.gap >= 24 && v.gap <= 130 && v.tall <= h && v.on === "contact", JSON.stringify(v)); }
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" })); await sleep(700); { const v = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { gap: Math.round(r(".mono-mid nav").top - r(".mono-top").bottom), tall: Math.round(r(".colophon-in").height), on: document.querySelector(".bar-links [aria-current]")?.dataset.menuLink }; }); check(`${at} footer: no empty band in the middle, and Contact is marked`, v.gap >= 24 && v.gap <= 130 && v.tall <= h && v.on === "contact", JSON.stringify(v)); const lines = await page.evaluate(() => { const h2 = document.querySelector(".mono-top h2"); return Math.round(h2.getBoundingClientRect().height / parseFloat(getComputedStyle(h2).lineHeight)); }); check(`${at} footer: the headline takes two lines`, lines === 2, lines); }
   await done(at);
 };
 
@@ -583,8 +591,39 @@ const jobs = {
   },
   /** What a search engine, a phone's home screen and a wrong address get, and what a slow line does to the preloader. */
   async launch(b) {
-    for (const f of ["robots.txt", "apple-touch-icon.png", "og-card.png", "404.html"]) check(`launch: ${f} is in the build`, existsSync(`${ROOT}/${f}`) && statSync(`${ROOT}/${f}`).size > 20);
+    for (const f of ["robots.txt", "apple-touch-icon.png", "og-card.png", "404.html", "_headers", "js/intro.js", ".well-known/security.txt"]) check(`launch: ${f} is in the build`, existsSync(`${ROOT}/${f}`) && statSync(`${ROOT}/${f}`).size > 20);
     check("launch: robots.txt lets everybody in", /^User-agent: \*\nAllow: \/\n$/.test(readFileSync(`${ROOT}/robots.txt`, "utf8")));
+    { // Security hardening: headers parity, zero source maps, zero inline scripts, zero leaks across every built text/JS/CSS file.
+      const hdr = readFileSync(`${ROOT}/_headers`, "utf8"), vcl = JSON.parse(readFileSync("vercel.json", "utf8")), sec = readFileSync(`${ROOT}/.well-known/security.txt`, "utf8");
+      const csp = hdr.match(/Content-Security-Policy:\s*([^\n]+)/)?.[1]?.trim() ?? "";
+      const vcsp = vcl.headers?.find((r) => r.source === "/(.*)")?.headers?.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+      check("security: _headers and vercel.json enforce identical strict CSP without unsafe-inline scripts", !!csp && csp === vcsp && csp.includes("script-src 'self' 'wasm-unsafe-eval'") && !/script-src[^;]*unsafe-inline/.test(csp) && csp.includes("frame-ancestors 'none'"), csp);
+      check("security: RFC 9116 security.txt has valid Contact and Expires", /^Contact: mailto:[^@\s]+@[^@\s]+\.\w+/m.test(sec) && /^Expires: \d{4}-\d{2}-\d{2}T/m.test(sec));
+      const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+      const files = walk(ROOT), maps = files.filter((f) => f.endsWith(".map"));
+      const leaks = [];
+      for (const f of files) {
+        if (!/\.(html|js|css|json|txt|svg)$/.test(f)) continue;
+        const s = readFileSync(f, "utf8");
+        if (/PLACEHOLDER:|\/home\/[a-z0-9_-]+|\+62[\s-]?\d{2,4}[\s-]?\d{3,4}|(?<![0-9a-zA-Z])08[1-9]\d[\s-]?\d{3,4}[\s-]?\d{3,5}(?!\d)/i.test(s)) leaks.push(f);
+      }
+      check("security: 0 source maps and 0 PLACEHOLDER/path/phone leaks across all dist files", maps.length === 0 && leaks.length === 0, JSON.stringify({ maps, leaks }));
+      const inlineJs = ["index.html", "404.html"].flatMap((f) => {
+        const s = readFileSync(`${ROOT}/${f}`, "utf8");
+        const scripts = [...s.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/(?:ld\+)?json)[^>]*>/gi)];
+        const handlers = [...s.matchAll(/\bon[a-z]+\s*=/gi)];
+        return scripts.length || handlers.length ? [`${f}:scripts=${scripts.length},handlers=${handlers.length}`] : [];
+      });
+      check("security: 0 executable inline scripts and 0 inline on*= handlers", inlineJs.length === 0, inlineJs.join(" "));
+      // Adversarial query/hash input: must not execute, open a sheet, or corrupt lens state.
+      const xss = await open(b, { path: "?lens=%3Cimg%20src=x%20onerror=alert(1)%3E#case-__proto__", ready: true });
+      const xv = await xss.page.evaluate(() => ({ all: document.querySelector('[data-lens="all"]').getAttribute("aria-pressed"), openDialogs: document.querySelectorAll("dialog[open]").length, note: document.querySelector("[data-lens-note]").textContent }));
+      check("security: malicious ?lens & #case hash ignored cleanly", xv.all === "true" && xv.openDialogs === 0 && xv.note === "", JSON.stringify(xv));
+      await xss.done("xss-payload");
+      // PDF preview route keeps nosniff + DENY framing + object-src 'self' so native PDF viewer works.
+      const pdfRes = await fetch(`${URL_}cv/Muhammad_CV_Data_AI_Research.pdf`);
+      check("security: /cv/*.pdf serves with application/pdf, nosniff, and PDF-safe CSP", pdfRes.status === 200 && pdfRes.headers.get("content-type") === "application/pdf" && pdfRes.headers.get("x-content-type-options") === "nosniff" && (pdfRes.headers.get("content-security-policy") ?? "").includes("object-src 'self'"), pdfRes.headers.get("content-security-policy") ?? "");
+    }
     const html = readFileSync(`${ROOT}/index.html`, "utf8"), mailto = `mailto:${html.match(/data-copy="([^"]+)"/)[1]}`;
     { const i = readFileSync(`${ROOT}/apple-touch-icon.png`); check("launch: the home-screen icon is 180 x 180 and linked", i.readUInt32BE(16) === 180 && i.readUInt32BE(20) === 180 && /<link rel="apple-touch-icon" sizes="180x180" href="[^"]*apple-touch-icon\.png"/.test(html));
       const raw = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)?.[1] ?? "{}", p = JSON.parse(raw);
@@ -627,6 +666,7 @@ const jobs = {
     check("mobile: tap targets are at least 24 px", small.length === 0, small.slice(0, 6).join(", "));
     await page.click("[data-menu-toggle]"); await sleep(700); await shot(page, "12-m14-drawer"); await overflow(page, "390 drawer"); { const m = await mailPair(page, ".drawer-email"); check("mobile drawer: mail link and Copy share one line", m.ok, m.info); } await page.keyboard.press("Escape"); await sleep(400);
     await page.evaluate(() => (location.hash = "#case-mos2-thesis")); await sleep(1100); await shot(page, "12-m20-case"); { const r = await box(page, "#case-mos2-thesis"); check("mobile case: a sheet from the lower edge, as wide as the screen", r.left === 0 && r.right === 390 && Math.abs(r.bottom - 844) <= 1 && r.top >= 20, JSON.stringify(r)); await overflow(page, "390 case"); } await page.click("#case-mos2-thesis [data-close]"); await sleep(400);
+    { const n = await page.evaluate(() => { const s = document.querySelector(".about-statement"); return Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)); }); check("mobile about: four full lines, no word left over", n === 4, n); }
     { await go(page, "#honors", 0, 700); const t = await page.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector(".honors-title")); const r = g.getBoundingClientRect(); return [r.left, innerWidth - r.right].map(Math.round); }); check("mobile honors: the heading keeps a margin on both sides", t.every((v) => v >= 10), t.join(" / ")); }
     for (const [k, part] of ["story", "vault", "record", "roles", "process"].entries()) {
       if (!k) { await go(page, ".about-act", 0, 100); await page.evaluate(() => scrollBy({ top: -300, behavior: "instant" })); await sleep(500); await page.tap("#about [data-archive-open=story]"); } else await page.tap(`[data-archive-go=${part}]`);

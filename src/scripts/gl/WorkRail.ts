@@ -1,5 +1,5 @@
 import { BufferAttribute, type BufferGeometry, Color, Float32BufferAttribute, Group, type Intersection, Mesh, MeshBasicMaterial, type Object3D, Path, PerspectiveCamera, Raycaster, Scene, Shape, ShaderChunk, ShapeGeometry, type Texture, Vector2 } from "three";
-import { cards } from "../../lib/work";
+import { cards } from "./cards";
 import { gsap, inView, page } from "../ScrollDirector";
 import { tick } from "../SoundEngine";
 import { $, clamp, reducedMotion } from "../util";
@@ -58,7 +58,7 @@ export class WorkRail {
   private readonly drag = { id: -1, x: 0, moved: 0, by: 0, velocity: 0, t: 0 };
   private readonly fade = { value: 1 };
   private readonly stage = $("[data-rail]")!;
-  private readonly hud = Object.fromEntries(["index", "tag", "title", "metric", "label"].map((k) => [k, $(`[data-hud-${k}]`)]));
+  private readonly hud = Object.fromEntries(["index", "tag", "title", "kicker", "period", "metric", "label"].map((k) => [k, $(`[data-hud-${k}]`)]));
   private readonly line = $("[data-rail-progress]");
   /** The entrance: every plate springs from a closed fan to its place, the middle one first. */
   private readonly fan = new Float32Array(N * 2);
@@ -227,9 +227,9 @@ export class WorkRail {
   }
 
   private readout(at: number) {
-    const first = this.active < 0, c = cards.find((x) => x.id === this.order[at])!, { index, tag, title, metric, label } = this.hud;
+    const first = this.active < 0, c = cards.find((x) => x.id === this.order[at])!, { index, tag, title, kicker, period, metric, label } = this.hud;
     this.active = at;
-    index!.textContent = `${c.index} / 09`; tag!.textContent = c.tag; metric!.textContent = c.big.replaceAll("\u03bc", "\u00b5"); label!.textContent = c.label;
+    index!.textContent = `${c.index} / 09`; tag!.textContent = c.tag; kicker!.textContent = c.kicker; period!.textContent = c.period; metric!.textContent = c.big.replaceAll("\u03bc", "\u00b5"); label!.textContent = c.label;
     title!.replaceChildren(...c.title.split("₂").flatMap((t, i) => { if (!i) return [t]; const s = document.createElement("span"); s.className = "sub2"; s.textContent = "2"; return [s, t]; }));
     if (!first && inView("work")) tick("snap");
   }

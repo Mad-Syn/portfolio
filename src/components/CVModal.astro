@@ -19,7 +19,7 @@ import Icon from "./Icon.astro";
     <div class="cv-pages" aria-hidden="true">{cvTracks.map((t, i) => <img src={asset(`media/cv/${t.file}.webp`)} width="800" height="1132" alt="" loading="lazy" decoding="async" data-cv-page={t.id} data-on={i ? undefined : ""} />)}</div>
     <div class="cv-actions">
       <a class="cta" href={cvDefault} download={`${cvTracks[0].file}.pdf`} data-cv-download><span>Download PDF</span><span class="badge"><Icon name="down" size={18} /></span></a>
-      <a class="link" href={cvDefault} target="_blank" rel="noopener" data-cv-view>Preview in a new tab</a>
+      <a class="link" href={cvDefault} target="_blank" rel="noopener noreferrer" data-cv-view>Preview in a new tab</a>
     </div>
   </div>
 </dialog>

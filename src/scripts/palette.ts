@@ -78,7 +78,7 @@ export function initPalette() {
     else if (action === "cv") openCv();
     else if (action === "archive") openArchive(value);
     else if (action === "copy") void copyText(value);
-    else if (action === "link") value.startsWith("http") ? window.open(value, "_blank", "noopener") : (location.href = value);
+    else if (action === "link" && /^(https?:|mailto:)/.test(value)) value.startsWith("http") ? window.open(value, "_blank", "noopener,noreferrer") : (location.href = value);
     else if (action === "motion") toggleMotion();
     else if (action === "sound") toggleSound();
     else {

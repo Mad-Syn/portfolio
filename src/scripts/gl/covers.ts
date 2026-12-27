@@ -1,5 +1,5 @@
-import { asset } from "../../lib/links";
-import type { Card } from "../../lib/work";
+import { asset } from "../../lib/asset";
+import type { Card } from "./cards";
 import { $ } from "../util";
 import latin from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 import greek from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-greek-wght-normal.woff2?url";
@@ -10,7 +10,7 @@ import { canvasTexture, loadImage } from "./screens";
 /** Every poster has the corners of the cards on the page. The plate it hangs on is cut to the same radius. */
 export const COVER = { w: 1280, h: 800, r: 30 };
 /** Photographs, with how far to zoom in and the point (0..1) that should sit in the middle of the poster. */
-const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> = { "mos2-thesis": ["media/mos2/cover-quantum.webp", 1.8, 0.79, 0.60], "ryoku-noir": ["media/ryoku/workspace-2.webp", 1, 0.5, 0.46] };
+const PHOTO: Record<string, [src: string, zoom: number, x: number, y: number]> = { "mos2-thesis": ["media/mos2/ldos-n12-l12.webp", 1, 0.5, 0.5], "ryoku-noir": ["media/ryoku/workspace-2.webp", 1, 0.5, 0.46] };
 
 /** Product screens. They are bright, so they sit in an obsidian browser frame between the two bars, a stop darker than the app itself,
  *  and keep their top edge, where the figures are. */
@@ -63,7 +63,7 @@ function line(c: CanvasRenderingContext2D, text: string, x: number, y: number, s
 /** One poster per project: the art carries it, with the domain on top and the title below. The figures live in the HUD. */
 export async function cover(card: Card) {
   const { w: W, h: H, r: Q } = COVER, { ctx: c, texture } = canvasTexture(W, H), M = 44;
-  const paper = !!card.paper, ink = paper ? "#161614" : "#eef3f0", soft = paper ? "#52504a" : "#b4c0ba", gold = paper ? "#765718" : "#d4b475", bg = paper ? "#eae8e2" : "#0a100e";
+  const paper = !!card.paper, ink = paper ? "#161614" : "#eef3f0", soft = paper ? "#52504a" : "#b4c0ba", gold = paper ? "#85500d" : "#d4b475", bg = paper ? "#eae8e2" : "#0a100e";
   const photo = PHOTO[card.id], screen = SCREEN[card.id], head = 92, foot = 142;
   c.beginPath(); c.roundRect(0, 0, W, H, Q); c.clip();
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
