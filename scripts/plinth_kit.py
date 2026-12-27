@@ -45,7 +45,8 @@ def loft(name, a, b, cut, profile, mat, cap=False, at=(0, 0)):
         for (x, y), (nx, ny), u in zip(pts, nrm, run):
             verts.append((x, y, z))
             normals.append((nx * cs, ny * cs, sn))
-            uvs.append((x * GRAIN, y * GRAIN) if slope > 80 else (u * GRAIN, (z - s) * GRAIN))
+            # Along a slope the grain has to run on: an upper arris goes in as it goes up, a foot goes out.
+            uvs.append((x * GRAIN, y * GRAIN) if slope > 80 else (u * GRAIN, (z + math.copysign(s, slope)) * GRAIN))
             tones.append(tone(x, y) if callable(tone) else tone)
     for i in range(rows - 1):
         if profile[i][:2] == profile[i + 1][:2]:

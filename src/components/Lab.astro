@@ -34,7 +34,7 @@ const tabs = [
   .lab-in { --console-w: min(100%, max(58rem, calc((100svh - 14.5rem) * 16 / 9))); position: relative; display: flex; flex-direction: column; }
   .lab-top, .lab-console { width: 100%; max-width: var(--console-w); margin-inline: auto; }
   .lab-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.9rem 2rem; margin-bottom: 1.2rem; }
-  .lab-top h2 { margin: 0; font-size: clamp(2.1rem, 1rem + 2.5vw, 3.4rem); } .lab-top p { margin-top: 0.35rem; font-size: 1rem; }
+  .lab-top h2 { margin: 0; font-size: clamp(2.2rem, 6svh, var(--fs-title)); } .lab-top p { margin-top: 0.35rem; font-size: 1rem; }
   /* The console: 28px outside, 10px of rim, 18px for what lies in it. One picture, 16:9 inside where the window is tall enough, and
      never taller than what the title and the tabs leave of the screen. */
   .lab-console { --pane: rgba(238, 243, 240, 0.035); --pane-line: rgba(238, 243, 240, 0.075); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px; border-radius: 28px; background: rgba(14, 20, 18, 0.85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 0 0 1px rgba(238, 243, 240, 0.09), 0 0 90px -20px rgba(31, 138, 104, 0.34), 0 30px 120px -40px rgba(212, 180, 117, 0.26); }

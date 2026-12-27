@@ -70,8 +70,8 @@ const zoom = (id?: string) => { const c = certificates.find((c) => c.id === id);
   .honors { position: relative; color: var(--ink); }
   /* The heading, the photo, all four tabs, the story and its certificate stand in the first window together. */
   .honors-lines { position: relative; padding-top: clamp(5rem, 10.5svh, 7.2rem); }
-  .honors-title { margin: 0; padding-inline: calc(var(--cell) * 0.7); font-size: min(11vw, clamp(3rem, 6.4vw, 7.2rem)); font-weight: 600; letter-spacing: -0.048em; word-spacing: 0.07em; line-height: 1; white-space: nowrap; } .honors-title em { letter-spacing: inherit; }
-  .moment { display: grid; grid-template-columns: 3fr 2fr; gap: 0 calc(var(--cell) * 2); margin-top: clamp(1.8rem, 4.2svh, 3.2rem); padding-block: 0.8rem; align-items: stretch; }
+  .honors-title { margin: 0 0 0 -0.045em; padding-inline: var(--cell); font-size: min(10.4vw, clamp(3rem, 6.4vw, 7.2rem)); font-weight: 600; letter-spacing: -0.048em; word-spacing: 0.07em; line-height: 1; white-space: nowrap; } .honors-title em { letter-spacing: inherit; }
+  .moment { display: grid; grid-template-columns: 3fr 2fr; gap: 0 clamp(2rem, 3.6vw, 4.5rem); margin-top: clamp(1.8rem, 4.2svh, 3.2rem); padding-block: 0.8rem; align-items: stretch; }
   /* What changes inside one of these blocks stays inside it. */
   .moment, .flagship, .proof { contain: layout paint; }
   .moment figure { position: relative; margin: 0; aspect-ratio: 16 / 9.6; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: var(--r-lg); box-shadow: var(--shadow-dark); }
@@ -103,8 +103,12 @@ const zoom = (id?: string) => { const c = certificates.find((c) => c.id === id);
   .proof-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; margin-bottom: 1.4rem; }
   .proof h3 { margin: 0; font-size: 1.5rem; } .proof-head p { margin: 0; }
   .proof ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem; }
-  .proof li button { position: relative; contain: layout paint; display: block; width: 100%; padding: 0; overflow: hidden; background: var(--bg-obsidian); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: var(--r-md); cursor: zoom-in; } .proof img { width: 100%; aspect-ratio: 4 / 3; }
+  .proof li button { position: relative; contain: layout paint; display: block; width: 100%; padding: 0; overflow: hidden; background: var(--bg-obsidian); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: var(--r-md); cursor: zoom-in; }
+  /* Four cameras, four kinds of light: a little less colour makes them one series under the aurora, and the one you point at gets it back. */
+  .proof img { width: 100%; aspect-ratio: 4 / 3; filter: saturate(0.78) brightness(0.94); transition: filter 0.4s ease; } .proof li button:is(:hover, :focus-visible) img { filter: none; }
   .proof li p { margin: 0.75rem 0 0; font-size: 0.98rem; line-height: 1.35; } .proof li strong { font-weight: 600; }
+  /* Smaller desktops: every tab keeps its name on one line. */
+  @media (min-width: 64rem) and (max-width: 84rem) { .moment-tabs button { gap: 0.55rem; } .moment-tabs img { width: 3rem; } .moment-tabs strong { font-size: 0.86rem; letter-spacing: -0.015em; } }
   @media (max-width: 63.99rem) { .moment { grid-template-columns: minmax(0, 1fr); gap: 2rem; } :is(.proof, .flagship) ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .moment figure { aspect-ratio: 16 / 9.06; } }
   @media (max-width: 47.99rem) {
     .moment-tabs { gap: 8px; } .moment-tabs button { flex-direction: column; align-items: stretch; gap: 0.45rem; padding: 6px; } .moment-tabs img { width: 100%; height: auto; aspect-ratio: 4 / 3; } .moment-tabs strong { font-size: 0.8rem; }

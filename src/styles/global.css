@@ -14,8 +14,8 @@
   --ink-muted-light: #9aa7a1;
   --accent-gold: #d4b475;
   --accent-gold-deep: #b8934f;
-  /* Gold that still passes 4.5:1 as small text on stone */
-  --accent-gold-text: #765718;
+  /* Gold that still passes 4.5:1 as small text on stone. Darkened gold alone turns olive, so it leans towards bronze. */
+  --accent-gold-text: #85500d;
   --accent-bone-hover: #f6f4d4;
   --accent-emerald: #1e7a5c;
   --accent-crimson: #d9534f;
@@ -25,14 +25,16 @@
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
 
   --fs-hero: clamp(2.9rem, 1.6rem + 4.4vw, 5.6rem);
-  --fs-title: clamp(2.2rem, 1rem + 3.8vw, 5rem);
+  /* One size for every chapter heading. Only the opening and Honors speak louder. */
+  --fs-title: clamp(2.2rem, 1rem + 3.1vw, 4.2rem);
   --fs-statement: clamp(1.65rem, 0.9rem + 2.35vw, 3.35rem);
   --fs-body: clamp(0.98rem, 0.92rem + 0.22vw, 1.125rem);
   --fs-mono: clamp(0.75rem, 0.71rem + 0.14vw, 0.84rem);
   /* Labels, pills and every other small word that is not a number */
   --fs-ui: clamp(0.86rem, 0.82rem + 0.12vw, 0.94rem);
 
-  --cell: clamp(1rem, 1.7vw, 1.75rem);
+  /* The margin of the whole page: header, headings, cards and footer share this one line on both sides. */
+  --cell: clamp(1.1rem, 0.3rem + 3.3vw, 5rem);
   --nav-h: 72px;
 
   /* Corners are concentric: a card's radius is its content's radius plus the padding between them. */

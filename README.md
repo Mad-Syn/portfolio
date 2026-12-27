@@ -61,6 +61,8 @@ A link that starts with `PLACEHOLDER:` is shown as plain text and never becomes 
 - The CV is one click away on every screen that asks for something: the pill in the hero, About, the menu and the footer. Any link with `data-cv-open` opens the picker, and without JavaScript it is a plain link to the PDF. Mail works the same way in the footer and the menu: a real `mailto:` link, and a Copy button beside it.
 - A case can lead to its live exhibit: `exhibits: ["quantum"]` or `["genie"]` on a project in `profile.ts` puts a button at the end of its sheet that closes it and opens that tab of the Lab.
 - Every dialog opens in the middle of the window; on phones a case rises from the lower edge. Certificates lie on warm board on stone and on dark velvet under the aurora: `.mat` in `CertCard.astro`.
+- One margin, `--cell`, and one heading size, `--fs-title`, hold the page together: header, headings, cards and footer start and end on the same two lines, and the audit measures that. Only the opening, the laptop and Honors speak louder.
+- The rail's poster carries number, field and title. The line below it says what the poster does not: what kind of work, when, and the key figure. The title is still there for a screen reader.
 - The Lab's title row and console share one width, `--console-w` in `Lab.astro`. The stage inside is 16:9 where the window is tall enough and otherwise takes the height that is left.
 - The preloader runs once per session and never longer than 1.45 seconds. If the figure is not there by then, the page opens without him and he fades in.
 - The bubble in the hero follows the sky, answers a click on him for 2.6 seconds and fades within the first fifth of the scroll.

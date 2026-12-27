@@ -43,7 +43,7 @@ export function initLens() {
   toggle.addEventListener("click", () => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
     toggle.setAttribute("aria-expanded", String(open));
-    label.textContent = open ? "Close the index" : "Browse full 9-project index";
+    label.textContent = open ? "All nine projects" : "Browse full 9-project index";
     fold.inert = !open;
     fold.classList.toggle("is-open", open);
   });
