@@ -1,0 +1,34 @@
+import { holdScroll, scrollToY, startTimeline } from "./film/Timeline";
+import { $ } from "./util";
+
+window.__engine = true;
+const root = document.documentElement;
+
+/** Seven pictures instead of the film. The words are all there already. */
+function stills(why: unknown) {
+  if (why) console.warn("The film needs WebGL 2, showing its pictures instead.", why);
+  root.classList.remove("is-film"); delete root.dataset.tone; delete root.dataset.scene;
+  dispatchEvent(new Event("resize"));
+}
+
+if (root.classList.contains("is-film")) {
+  startTimeline();
+  // The landing lifts the headline. Where he is late, it does not wait for him.
+  setTimeout(() => (root.dataset.landed ??= "1"), 2600);
+  addEventListener("overlay", () => holdScroll(!!$("dialog[open]") || !$("[data-menu]")!.hidden));
+  addEventListener("load", () => {
+    const el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    if (el?.matches("[data-scene]")) setTimeout(() => scrollToY(el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * innerHeight, true));
+  });
+  // At the end the way to Work leads over his laptop: he turns it round, the page fades to white, and Work begins on white.
+  $<HTMLAnchorElement>("[data-leave]")?.addEventListener("click", (e) => {
+    if (!window.__film?.ready || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault(); const to = (e.currentTarget as HTMLAnchorElement).href;
+    dispatchEvent(new CustomEvent("film-leave", { detail: true })); root.classList.add("is-turning");
+    setTimeout(() => root.classList.add("is-leaving"), 1250); setTimeout(() => (location.href = to), 1590);
+  });
+  addEventListener("pageshow", (e) => { if (e.persisted) { root.classList.remove("is-turning", "is-leaving"); dispatchEvent(new CustomEvent("film-leave", { detail: false })); } });
+  import("./film/Film").then(({ mountFilm }) => mountFilm($("[data-stage]")!)).catch(stills);
+}
+// Somebody who asks for less motion while the film runs gets it at once.
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => location.reload());

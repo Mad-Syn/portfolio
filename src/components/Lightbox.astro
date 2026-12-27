@@ -1,22 +1,19 @@
----
-import Icon from "./Icon.astro";
----
 <dialog id="lightbox" class="lb" aria-label="Figure viewer">
-  <div class="lb-bar"><span class="mono num" data-lb-count></span><span><button type="button" class="icon-btn" data-lb-full aria-pressed="false" aria-label="Show at full size"><Icon name="search" /></button><button type="button" class="icon-btn" data-lb-close aria-label="Close figure viewer"><Icon name="close" /></button></span></div>
-  <div class="lb-view" data-lb-view data-lenis-prevent></div>
-  <div class="lb-foot"><button type="button" class="icon-btn" data-lb-prev aria-label="Previous figure"><Icon name="left" /></button><p aria-live="polite" data-lb-caption></p><button type="button" class="icon-btn" data-lb-next aria-label="Next figure"><Icon name="right" /></button></div>
+  <div class="lb-bar"><span class="num" data-lb-count></span><span><button type="button" class="link" data-lb-full aria-pressed="false">Full size</button><button type="button" class="link" data-lb-close>Close</button></span></div>
+  <div class="lb-view" data-lb-view></div>
+  <div class="lb-foot"><button type="button" class="link" data-lb-prev>Previous</button><p aria-live="polite" data-lb-caption></p><button type="button" class="link" data-lb-next>Next</button></div>
 </dialog>
 
 <style is:global>
-  .lb { width: 100vw; height: 100dvh; background: rgba(4, 7, 6, 0.96); color: var(--ink-light); --ink: var(--ink-light); --bg: #0b0e0d; --muted: var(--ink-muted-light); --line-strong: rgba(238, 243, 240, 0.3); --gold: var(--accent-gold); --accent2: #45b48d; }
+  .lb { width: 100vw; height: 100dvh; background: var(--black); color: var(--white); --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
   .lb[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .lb-bar, .lb-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem var(--cell); }
-  .lb-bar > span:last-child { display: flex; gap: 0.5rem; }
-  .lb-view { display: grid; place-items: center; min-height: 0; padding-inline: var(--cell); overflow: hidden; }
-  .lb-view img { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; object-fit: contain; cursor: zoom-in; background: #fff; border-radius: 14px; }
-  .lb-view .paper { display: contents; }
-  .lb-view svg { width: min(100%, 72rem); height: auto; max-height: 100%; }
-  .lb-view.is-full { display: block; overflow: auto; }
-  .lb-view.is-full img { border-radius: 0; max-width: none; max-height: none; margin: auto; cursor: zoom-out; }
-  .lb-foot p { max-width: 48rem; min-height: 4.5rem; display: grid; align-content: center; text-align: center; font-size: 0.95rem; line-height: 1.55; color: #c9d3ce; }
+  .lb-bar, .lb-foot { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 0.7rem var(--edge) 1rem; }
+  .lb-bar > span:last-child { display: flex; gap: 1.5rem; }
+  .lb-foot p { margin: 0; max-width: 46rem; font-size: var(--fs-small); text-align: center; text-wrap: balance; }
+  .lb-view { display: grid; place-items: center; padding: 0 var(--edge); min-height: 0; overflow: hidden; }
+  .lb-view > img, .lb-view > svg, .lb-view > .paper { max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; object-fit: contain; cursor: zoom-in; }
+  .lb-view > svg { width: min(100%, 72rem); }
+  .lb-view .paper { display: grid; place-items: center; background: var(--white); padding: 1rem; } .lb-view .paper img { max-width: 100%; max-height: calc(100dvh - 13rem); width: auto; height: auto; }
+  .lb-view.is-full { display: block; overflow: auto; } .lb-view.is-full > img, .lb-view.is-full .paper img { max-width: none; max-height: none; cursor: zoom-out; }
+  .lb-view.is-full > .paper { max-width: none; max-height: none; width: max-content; }
 </style>

@@ -1,33 +1,33 @@
 ---
-import { lenses, LINKS, profile, projects, stack } from "../data/profile";
-import { menu } from "../lib/nav";
-import Icon from "./Icon.astro";
-type Item = { action: string; value?: string; label: string; hint: string; keys?: string };
+import { cases } from "../data/cases";
+import { LINKS, profile, projects, stack } from "../data/profile";
+import { asset } from "../lib/links";
+import { pages } from "../lib/nav";
+type Item = { action: "go" | "copy" | "link" | "cv" | "motion" | "sound"; value?: string; label: string; hint: string; keys?: string };
+const go = (path: string, label: string, hint: string, keys = ""): Item => ({ action: "go", value: asset(path), label, hint, keys });
 const items: Item[] = [
-  ...menu.map((s) => ({ action: "section", value: s.id, label: s.label, hint: "Section", keys: "go to section jump" })),
-  ...projects.map((p) => ({ action: "project", value: p.id, label: p.title, hint: "Case study", keys: `${p.kicker} ${p.stack.join(" ")}` })),
-  ...lenses.map((l) => ({ action: "lens", value: l.id, label: l.id === "all" ? "Work: show all nine" : `Work: ${l.label}`, hint: "Filter", keys: "recruiter role view filter sort hiring reorder" })),
-  { action: "archive", value: "story", label: "Background and education", hint: "Archive", keys: stack.flatMap((g) => [g.group, ...g.items]).join(" ") },
-  ...(["day", "sunset", "night"] as const).map((s) => ({ action: "sky", value: s, label: `Sky: ${s}`, hint: "Hero", keys: "weather light theme mode dark aurora" })),
+  ...pages.map((p) => ({ action: "go" as const, value: p.href, label: p.label, hint: "Page", keys: "go to jump" })),
+  ...cases.map((c) => go(`work/${c.id}/`, c.name, "Project", `${projects.find((p) => p.id === c.id)!.title} ${c.kind} ${c.line} ${c.tools.join(" ")}`)),
+  go("work/#about", "Background and education", "Work", stack.flatMap((g) => [g.group, ...g.items]).join(" ")),
+  go("work/#certificates", "All 13 certificates", "Work", "certificate vault hki copyright awards medals credentials full archive"),
+  go("work/#teaching", "Leadership and teaching record", "Work", "roles assistant coordinator organizations credentials"),
+  go("work/#awards", "Awards: PIMNAS, GEMASTIK and more", "Work", "pimnas gemastik medal silver gold honors record copyright"),
+  go("work/cvd/#process", "The disclosure process", "Case study", "security csirt vulnerability systems workflow steps"),
+  go("lab/#quantum", "Tune the MoS₂ simulator", "Lab", "quantum transport fermi landauer transistor simulation"),
+  go("lab/#genie", "Play the Genie shader", "Lab", "window dock animation demo minimize"),
+  ...(["day", "sunset", "night"] as const).map((s) => go(`?sky=${s}`, `Sky: ${s}`, "Film", "weather light theme mode dark")),
   { action: "copy", value: profile.email, label: "Copy email", hint: profile.email, keys: "contact mail address" },
-  { action: "archive", value: "services", label: "Freelance services", hint: "Archive", keys: "contra price hire python automation bot dashboard mvp" },
-  { action: "link", value: LINKS.contra, label: "Open Contra storefront", hint: "contra.com", keys: "freelance hire" },
-  { action: "link", value: LINKS.github, label: "Open GitHub", hint: "Mad-Syn", keys: "code repositories source mad-syn" },
   { action: "cv", label: "Resume / CV", hint: "3 versions, PDF", keys: "download résumé resume curriculum vitae pdf data ai security oil gas engineering" },
-  { action: "lab", value: "quantum", label: "Tune the MoS₂ simulator", hint: "Lab", keys: "quantum transport fermi landauer transistor simulation" },
-  { action: "lab", value: "genie", label: "Play the Genie shader", hint: "Lab", keys: "window dock animation demo minimize" },
-  { action: "archive", value: "process", label: "Walk the disclosure process", hint: "Archive", keys: "security csirt vulnerability systems workflow steps" },
-  { action: "archive", value: "vault", label: "All 13 certificates", hint: "Archive", keys: "certificate vault hki copyright awards medals credentials full archive" },
-  { action: "archive", value: "roles", label: "Leadership and teaching record", hint: "Archive", keys: "roles assistant coordinator organizations full archive credentials" },
+  { action: "link", value: LINKS.contra, label: "Open Contra storefront", hint: "contra.com", keys: "freelance hire services price python automation bot dashboard mvp" },
+  { action: "link", value: LINKS.github, label: "Open GitHub", hint: "Mad-Syn", keys: "code repositories source mad-syn" },
   { action: "motion", label: "Pause or resume motion", hint: "Motion", keys: "animation stop reduce" },
-  { action: "sound", label: "Toggle ambient sound", hint: "Off by default", keys: "audio mute click volume" },
+  { action: "sound", label: "Toggle sound", hint: "Off by default", keys: "audio mute click volume" },
 ];
 ---
 <dialog id="palette" class="palette" aria-label="Command palette">
   <div class="palette-top">
-    <Icon name="search" />
-    <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search projects, sections and actions" placeholder="Search projects, sections, actions" autocomplete="off" spellcheck="false" />
-    <button type="button" data-palette-close aria-label="Close command palette"><Icon name="close" /></button>
+    <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search projects, pages and actions" placeholder="Search projects, pages, actions" autocomplete="off" spellcheck="false" />
+    <button type="button" data-palette-close class="link">Close</button>
   </div>
   <ul id="palette-list" role="listbox" tabindex="-1" aria-label="Results" data-lenis-prevent>
     {items.map((it, i) => <li id={`cmd-${i}`} role="option" aria-selected="false" data-action={it.action} data-value={it.value} data-label={it.label} data-keys={it.keys}><span>{it.label}</span><span>{it.hint}</span></li>)}
@@ -36,16 +36,15 @@ const items: Item[] = [
 </dialog>
 
 <style is:global>
-  .palette { width: min(40rem, calc(100vw - 2rem)); margin-top: 13vh; overflow: hidden; border-radius: var(--r-lg); background: #0f1513; color: var(--ink-light); box-shadow: inset 0 0 0 1px rgba(238, 243, 240, 0.11), 0 40px 90px -40px rgba(0, 0, 0, 0.55); }
-  .palette-top { display: flex; align-items: center; gap: 0.9rem; padding: 0 0.75rem 0 1.3rem; border-bottom: 1px solid rgba(238, 243, 240, 0.09); color: var(--accent-gold); }
-  .palette-top input { flex: 1; min-width: 0; height: 4rem; background: none; border: 0; outline: none; font: inherit; font-size: 1.1rem; color: var(--ink-light); }
-  .palette-top input::placeholder { color: var(--ink-muted-light); }
-  .palette-top button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: rgba(238, 243, 240, 0.07); border: 0; border-radius: 50%; color: var(--ink-light); }
-  #palette-list { max-height: min(26rem, 56vh); overflow-y: auto; padding: 0.55rem; outline: none; scrollbar-width: thin; }
-  #palette-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.9rem; padding: 0.3rem 0.95rem; border-radius: 14px; cursor: pointer; }
+  .palette { width: min(44rem, 100vw); margin-top: 11vh; background: var(--black); color: var(--white); --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
+  .palette-top { display: flex; align-items: center; gap: 1rem; padding: 0 1.4rem; border-bottom: 1px solid var(--line); }
+  .palette-top input { flex: 1; min-width: 0; height: 4.4rem; background: none; border: 0; outline: none; font: inherit; font-weight: 600; color: inherit; }
+  .palette-top input::placeholder { color: var(--muted); }
+  #palette-list { margin: 0; max-height: min(26rem, 56vh); overflow-y: auto; padding: 0.5rem 0; list-style: none; outline: none; scrollbar-width: thin; }
+  #palette-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.9rem; padding: 0.3rem 1.4rem; cursor: pointer; }
   #palette-list li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #palette-list li > span:last-child { flex: none; max-width: 45%; color: var(--ink-muted-light); font-size: 0.9rem; }
-  #palette-list li[aria-selected="true"] { background: var(--accent-gold); color: #0f0f0f; }
-  #palette-list li[aria-selected="true"] > span:last-child { color: #3a2f17; }
-  .palette > p { padding: 2rem 1.2rem; color: var(--ink-muted-light); }
+  #palette-list li > span:last-child { flex: none; max-width: 45%; color: var(--muted); font-size: var(--fs-small); }
+  #palette-list li[aria-selected="true"] { background: var(--cyan); color: var(--black); }
+  #palette-list li[aria-selected="true"] > span:last-child { color: var(--black); }
+  .palette > p { margin: 0; padding: 2rem 1.4rem; color: var(--muted); }
 </style>

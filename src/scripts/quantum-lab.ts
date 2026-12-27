@@ -33,8 +33,8 @@ export function initQuantumLab(engine: Engine) {
   let ink: Record<string, string> = {};
   const theme = () => {
     const css = getComputedStyle(root);
-    ink = Object.fromEntries(["ink", "muted", "line", "line-strong", "gold"].map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
-    Object.assign(ink, { "gold-soft": "rgba(212,180,117,.15)", cyan: "#6fd3b0", well: "#0b0e0d" });
+    ink = Object.fromEntries(["ink", "muted", "line", "cyan"].map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
+    Object.assign(ink, { soft: "rgba(31,154,184,.20)", muted: "#a7adb0", line: "#2c2f31", edge: "#6d7376", well: "#0f0f0f" });
   };
 
   /* ── Carriers, a snapshot: of those that reach the 2H channel, the share T / channels is in it or past it, the rest is on its way back.
@@ -55,17 +55,17 @@ export function initQuantumLab(engine: Engine) {
 
     // Device: 1T lead | 2H channel | 1T lead
     const [a, b] = barrier(), sx = (u: number) => L + u * (R - L);
-    ctx.fillStyle = ink["gold-soft"];
-    ctx.beginPath(); ctx.roundRect(L, stripY, R - L, stripH, 10); ctx.fill();
+    ctx.fillStyle = ink.soft;
+    ctx.beginPath(); ctx.rect(L, stripY, R - L, stripH); ctx.fill();
     ctx.fillStyle = ink.well;
-    ctx.beginPath(); ctx.roundRect(sx(a), stripY - 1, sx(b) - sx(a), stripH + 2, 6); ctx.fill();
-    ctx.strokeStyle = ink["line-strong"]; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(sx(a) + 0.5, stripY - 0.5, sx(b) - sx(a) - 1, stripH + 1, 6); ctx.stroke();
+    ctx.beginPath(); ctx.rect(sx(a), stripY - 1, sx(b) - sx(a), stripH + 2); ctx.fill();
+    ctx.strokeStyle = ink.edge; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(sx(a) + 0.5, stripY - 0.5, sx(b) - sx(a) - 1, stripH + 1); ctx.stroke();
     const { t: open } = solve(state.n, state.cells, state.e), pass = clamp(open / Math.max(2, Math.ceil(open)), 0.03, 1);
     for (let i = 0; i < CARRIERS; i++) {
       const c = carrier(i, pass, a), y = stripY + stripH * (0.16 + c.lane * 0.68);
       ctx.globalAlpha = c.x > a && c.x < b ? 0.55 : 0.95;
-      ctx.fillStyle = c.back ? ink.cyan : ink.gold;
+      ctx.fillStyle = c.back ? ink.ink : ink.cyan;
       ctx.beginPath(); ctx.arc(sx(c.x), y, small ? 1.9 : 2.5, 0, 7); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -75,7 +75,7 @@ export function initQuantumLab(engine: Engine) {
     // One scale, two units: T on the left, the same height as G on the right.
     ctx.textBaseline = "middle";
     for (let t = 0; t <= 3; t++) {
-      ctx.strokeStyle = t ? ink.line : ink["line-strong"];
+      ctx.strokeStyle = t ? ink.line : ink.edge;
       ctx.beginPath(); ctx.moveTo(L, Math.round(Y(t)) + 0.5); ctx.lineTo(R, Math.round(Y(t)) + 0.5); ctx.stroke();
       ctx.textAlign = "right"; ctx.fillText(String(t), L - 9, Y(t));
       ctx.textAlign = "left"; ctx.fillText(String(Math.round(t * G0)), R + 9, Y(t));
@@ -91,7 +91,7 @@ export function initQuantumLab(engine: Engine) {
 
     // The calibrated window, so the rest reads as extrapolation.
     if (!state.zoom) {
-      ctx.fillStyle = ink["gold-soft"]; ctx.fillRect(X(-0.06), T0, X(0.06) - X(-0.06), B - T0);
+      ctx.fillStyle = ink.soft; ctx.fillRect(X(-0.06), T0, X(0.06) - X(-0.06), B - T0);
       ctx.fillStyle = ink.muted; ctx.fillText("calibrated", X(0), T0 - 4);
     }
 
@@ -102,26 +102,26 @@ export function initQuantumLab(engine: Engine) {
     ctx.save();
     ctx.beginPath(); ctx.rect(L, 0, cx - L, H); ctx.clip();
     path(); ctx.lineTo(R, B); ctx.lineTo(L, B); ctx.closePath();
-    ctx.fillStyle = ink["gold-soft"]; ctx.fill();
+    ctx.fillStyle = ink.soft; ctx.fill();
     ctx.restore();
-    path(); ctx.strokeStyle = ink.gold; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+    path(); ctx.strokeStyle = ink.cyan; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
 
     // Thesis points for this geometry.
     const dots = state.zoom ? kwant(state.n, state.cells) : undefined;
-    dots?.forEach((d) => { ctx.beginPath(); ctx.arc(X(d.e), Y(d.t), 3.6, 0, 7); ctx.fillStyle = ink.cyan; ctx.fill(); ctx.strokeStyle = ink.well; ctx.lineWidth = 1.5; ctx.stroke(); });
+    dots?.forEach((d) => { ctx.beginPath(); ctx.arc(X(d.e), Y(d.t), 3.6, 0, 7); ctx.fillStyle = ink.ink; ctx.fill(); ctx.strokeStyle = ink.well; ctx.lineWidth = 1.5; ctx.stroke(); });
     if (state.zoom) {
-      ctx.textAlign = "left"; ctx.fillStyle = ink.gold; ctx.fillRect(L + 4, T0 - 9, 14, 2);
+      ctx.textAlign = "left"; ctx.fillStyle = ink.cyan; ctx.fillRect(L + 4, T0 - 9, 14, 2);
       ctx.fillStyle = ink.muted; ctx.fillText("model", L + 24, T0 - 4);
-      if (dots) { const at = L + 24 + ctx.measureText("model").width + 18; ctx.fillStyle = ink.cyan; ctx.beginPath(); ctx.arc(at, T0 - 8, 3.6, 0, 7); ctx.fill(); ctx.fillStyle = ink.muted; ctx.fillText("Kwant, thesis", at + 9, T0 - 4); }
+      if (dots) { const at = L + 24 + ctx.measureText("model").width + 18; ctx.fillStyle = ink.ink; ctx.beginPath(); ctx.arc(at, T0 - 8, 3.6, 0, 7); ctx.fill(); ctx.fillStyle = ink.muted; ctx.fillText("Kwant, thesis", at + 9, T0 - 4); }
       else ctx.fillText("Kwant points exist at 12, 24 and 36 cells", L + 24 + ctx.measureText("model").width + 14, T0 - 4);
     }
 
     // Cursor
     const y = Y(solve(state.n, state.cells, e).t);
-    ctx.strokeStyle = ink.gold; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ink.cyan; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(cx, T0); ctx.lineTo(cx, B); ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, morph < 1 ? Y(curve[Math.round(((e / span() + 1) / 2) * (POINTS - 1))]) : y, 6, 0, 7);
-    ctx.fillStyle = ink.gold; ctx.fill(); ctx.strokeStyle = ink.well; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = ink.cyan; ctx.fill(); ctx.strokeStyle = ink.well; ctx.lineWidth = 3; ctx.stroke();
   };
 
   const minus = (v: string) => v.replace("-", "−");
@@ -164,8 +164,6 @@ export function initQuantumLab(engine: Engine) {
     state.n = n;
     widths.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.qWidth === n)));
   };
-  /** Tells the figure beside the Lab that somebody is playing, and how hard. */
-  const stir = (by: number) => dispatchEvent(new CustomEvent("quantum:activity", { detail: by }));
   const setZoom = (on: boolean) => {
     state.zoom = on;
     zoomBtn.setAttribute("aria-pressed", String(on));
@@ -174,13 +172,13 @@ export function initQuantumLab(engine: Engine) {
     setE(state.e);
   };
 
-  energy.addEventListener("input", () => { setE(Number(energy.value)); tick("detent"); stir(0.22); });
-  length.addEventListener("input", () => { state.cells = Number(length.value); reshape(); tick("detent"); stir(0.3); });
-  widths.forEach((b) => b.addEventListener("click", () => { setN(b.dataset.qWidth as Width); reshape(); stir(0.8); }));
-  zoomBtn.addEventListener("click", () => { setZoom(!state.zoom); reshape(); stir(0.6); });
+  energy.addEventListener("input", () => { setE(Number(energy.value)); tick("detent"); });
+  length.addEventListener("input", () => { state.cells = Number(length.value); reshape(); tick("detent"); });
+  widths.forEach((b) => b.addEventListener("click", () => { setN(b.dataset.qWidth as Width); reshape(); }));
+  zoomBtn.addEventListener("click", () => { setZoom(!state.zoom); reshape(); });
   $("[data-q-reset]", root)!.addEventListener("click", () => {
     state.cells = 12; length.value = "12";
-    setN("12"); setE(0); reshape(); stir(0.6);
+    setN("12"); setE(0); reshape();
   });
 
   // Dragging across the plot moves the Fermi level. Vertical swipes still scroll the page.
@@ -189,7 +187,7 @@ export function initQuantumLab(engine: Engine) {
     setE((((ev.clientX - r.left) - L) / (R - L) * 2 - 1) * span());
   };
   canvas.addEventListener("pointerdown", (ev) => { if (ev.button) return; canvas.setPointerCapture(ev.pointerId); point(ev); });
-  canvas.addEventListener("pointermove", (ev) => { if (canvas.hasPointerCapture(ev.pointerId)) { point(ev); stir(0.2); } });
+  canvas.addEventListener("pointermove", (ev) => { if (canvas.hasPointerCapture(ev.pointerId)) { point(ev); } });
 
   new ResizeObserver(() => {
     const dpr = Math.min(devicePixelRatio || 1, 2);

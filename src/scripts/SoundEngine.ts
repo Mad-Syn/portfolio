@@ -1,5 +1,4 @@
-import type { Trick } from "./gl/Avatar";
-import type { Sky } from "./ScrollDirector";
+type Sky = "day" | "sunset" | "night";
 import { $$ } from "./util";
 
 /** Off until the visitor clicks SOUND: no AudioContext exists before that. Everything is synthesized. */
@@ -8,7 +7,6 @@ const CUES = { tab: [620, 0.05], snap: [980, 0.03], detent: [1500, 0.018], genie
 const CHORDS: Record<Sky, number[]> = { day: [146.83, 220, 277.18, 369.99], sunset: [130.81, 196, 246.94, 329.63], night: [110, 164.81, 220, 261.63] };
 
 let audio: AudioContext | null = null, master: GainNode | null = null, on = false, last = 0;
-const voices: OscillatorNode[] = [];
 const sky = () => (document.documentElement.dataset.sky as Sky) ?? "day";
 
 function build() {
@@ -29,7 +27,6 @@ function build() {
       o.type = i % 2 ? "sine" : "triangle"; o.frequency.value = f; o.detune.value = detune + i;
       g.gain.value = 0.028 / (1 + i * 0.35);
       o.connect(g).connect(pad); o.start();
-      voices.push(o);
     }
   });
 }
@@ -66,20 +63,25 @@ function breath(at: number, length: number, volume: number, from: number, to: nu
   src.connect(f).connect(g).connect(audio!.destination); src.start(t);
 }
 
-/** What each trick, a change of sky and a copied address sound like, all tuned to the sky's own chord. Silent while SOUND is off. */
-const SCORE: Record<Trick | "sky" | "copy", (root: number) => void> = {
-  // Three soft bells, a fifth and an octave.
-  wave: (r) => [1, 1.5, 2].forEach((k, i) => { voice(i * 0.085, r * k, 0.05, 0.9); voice(i * 0.085, r * k * 2.76, 0.012, 0.35); }),
-  // Two cups touch, and steam.
-  coffee: (r) => { voice(0.10, r * 4, 0.045, 0.5); voice(0.10, r * 6.27, 0.020, 0.28); voice(0.30, r * 4.5, 0.032, 0.6); breath(0.28, 0.8, 0.030, 1800, 4200); },
-  // Air, and a glide up and over.
-  spin: (r) => { breath(0, 1.1, 0.050, 380, 2400); voice(0.05, r, 0.034, 1.0, { type: "triangle", to: r * 2, attack: 0.12 }); voice(0.72, r * 3, 0.026, 0.6); },
-  // A climbing arpeggio over a swelling fifth.
-  overdrive: (r) => { [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8].forEach((k, i) => { voice(i * 0.095, r * k, 0.040, 0.7, { type: "triangle" }); voice(i * 0.095 + 0.012, r * k * 1.005, 0.018, 0.9); }); voice(0, r / 2, 0.050, 2.8, { type: "sawtooth", to: r / 2 * 1.5, attack: 0.9 }); breath(0.1, 2.2, 0.028, 300, 5200); [2, 3, 4].forEach((k) => voice(1.25, r * k, 0.030, 1.8)); },
-  sky: (r) => { voice(0, r, 0.030, 0.8, { to: r * 1.5, attack: 0.05 }); breath(0, 0.7, 0.014, 900, 2600); },
-  copy: (r) => { voice(0, r * 3, 0.040, 0.22); voice(0.07, r * 4, 0.040, 0.40); voice(0.13, r * 6, 0.016, 0.35); },
+const thump = (volume: number, pitch: number) => { voice(0, pitch, volume, 0.32, { to: pitch * 0.42, attack: 0.004 }); breath(0, 0.10, volume * 0.35, 900, 260); };
+let row = 0, foot = 0;
+/** What the film sounds like: every sound belongs to something he does, and is tuned to the sky's own chord. Silent while Sound is off. */
+const SCORE = {
+  step: (r: number) => { const at = performance.now(); if (at - foot < 90) return; foot = at; voice(0, r * (2 + (at % 3)), 0.012, 0.16); thump(0.040, 130); },
+  land: () => { thump(0.20, 118); breath(0.02, 0.7, 0.020, 500, 1800); },
+  hit: (r: number) => { thump(0.26, 92); [1, 1.5, 2.02].forEach((k, i) => voice(i * 0.01, r * k * 0.5, 0.05, 1.5)); },
+  pass: (r: number) => { breath(0, 1.2, 0.040, 380, 4200); [1, 1.25, 1.5, 2, 3].forEach((k, i) => voice(i * 0.07, r * k, 0.030, 1.1, { type: "triangle" })); },
+  hop: () => breath(0, 0.35, 0.026, 420, 1500),
+  level: (r: number) => { thump(0.13, 140); [1, 1.5].forEach((k, i) => voice(i * 0.05, r * k, 0.036, 0.9)); },
+  door: (r: number) => { breath(0, 0.8, 0.020, 240, 700); voice(0.05, r * 0.5, 0.030, 0.9, { type: "triangle", to: r * 0.75, attack: 0.1 }); },
+  line: (r: number) => { for (let i = 0; i < 11; i++) voice(i * 0.075, r * (1 + i * 0.25), 0.016, 0.5); },
+  row: (r: number) => { row = (row + 1) % 9; voice(0, r * [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5, 3][row], 0.024, 0.5, { type: "triangle" }); },
+  wave: (r: number) => [1, 1.5, 2].forEach((k, i) => { voice(i * 0.085, r * k, 0.05, 0.9); voice(i * 0.085, r * k * 2.76, 0.012, 0.35); }),
+  chip: (r: number) => { [1, 1.25, 1.5, 2, 2.5, 3, 4].forEach((k, i) => voice(i * 0.06, r * k, 0.030, 0.9, { type: "triangle" })); },
+  copy: (r: number) => { voice(0, r * 3, 0.040, 0.22); voice(0.07, r * 4, 0.040, 0.40); },
 };
-export function play(kind: keyof typeof SCORE) { if (on && audio) SCORE[kind](CHORDS[sky()][2] * 2); }
+export type Sound = keyof typeof SCORE;
+export function play(kind: Sound) { if (on && audio) SCORE[kind](CHORDS[sky()][2] * 2); }
 
 export function toggleSound() {
   on = !on;
@@ -92,10 +94,5 @@ export function toggleSound() {
 
 export function initSound() {
   $$("[data-sound-toggle]").forEach((b) => b.addEventListener("click", toggleSound));
-  addEventListener("sky", () => {
-    if (!audio) return;
-    CHORDS[sky()].forEach((f, i) => [0, 1].forEach((k) => voices[i * 2 + k].frequency.setTargetAtTime(f, audio!.currentTime, 0.6)));
-    play("sky");
-  });
   document.addEventListener("visibilitychange", () => { if (audio && on) void (document.hidden ? audio.suspend() : audio.resume()); });
 }

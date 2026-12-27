@@ -1,12 +1,6 @@
-import { openArchive } from "./archive";
 import { openCv } from "./cv";
-import { closeSheets, onlyOverlay, openProject } from "./sheets";
-import { playGenie } from "./genie-lab";
-import { openLab } from "./lab";
-import { setLens } from "./lens";
-import { scrollToId, setSky, type Sky } from "./ScrollDirector";
 import { toggleSound } from "./SoundEngine";
-import { $, $$, copyText, finePointer, toggleMotion } from "./util";
+import { $, $$, copyText, finePointer, onlyOverlay, toggleMotion } from "./util";
 
 const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -67,31 +61,18 @@ export function initPalette() {
     search();
     onlyOverlay();
     dialog.showModal();
-    // On touch the palette doubles as the menu, so the keyboard waits for a tap on the field.
     (finePointer() ? input : list).focus();
   };
   const run = (o?: HTMLElement) => {
     if (!o) return;
     const { action, value = "" } = o.dataset;
     dialog.close();
-    if (action === "project") openProject(value);
+    if (action === "go" && value.startsWith("/")) location.href = value;
     else if (action === "cv") openCv();
-    else if (action === "archive") openArchive(value);
     else if (action === "copy") void copyText(value);
-    else if (action === "link" && /^(https?:|mailto:)/.test(value)) value.startsWith("http") ? window.open(value, "_blank", "noopener,noreferrer") : (location.href = value);
+    else if (action === "link" && /^https:/.test(value)) window.open(value, "_blank", "noopener,noreferrer");
     else if (action === "motion") toggleMotion();
     else if (action === "sound") toggleSound();
-    else {
-      closeSheets();
-      if (action === "sky") setSky(value as Sky);
-      // Closing a dialog hands focus back first; jump after that.
-      setTimeout(() => {
-        if (action === "lens") setLens(value);
-        if (action === "lab") openLab(value);
-        scrollToId(action === "lab" ? "lab" : action === "lens" ? "work" : action === "sky" ? "top" : value);
-        if (value === "genie") setTimeout(playGenie, 1700);
-      }, 40);
-    }
   };
 
   addEventListener("keydown", (e) => {

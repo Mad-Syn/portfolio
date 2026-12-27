@@ -1,0 +1,15 @@
+---
+// The archive is part of Work now. Old links land on the part they meant; intro.js reads which one, the meta line works without it.
+import { asset } from "../lib/links";
+---
+<!doctype html>
+<html lang="en" data-page="archive">
+  <head>
+    <meta charset="utf-8" />
+    <title>Work · Muhammad</title>
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`1; url=${asset("work/")}`} />
+    <script is:inline src={asset("js/intro.js")}></script>
+  </head>
+  <body><a href={asset("work/")}>Work</a></body>
+</html>

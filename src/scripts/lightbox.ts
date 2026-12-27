@@ -42,8 +42,8 @@ export function initLightbox() {
   document.addEventListener("click", (e) => {
     const hit = (e.target as Element).closest<HTMLElement>("[data-zoom]");
     if (!hit) return;
-    // Browse what belongs together: one case, the filmstrip, or the certificates the filter left visible.
-    items = $$("[data-zoom]", hit.closest("[data-zoom-group], [data-sheet]") ?? document).filter((el) => el === hit || !el.closest("[hidden]"));
+    // Browse what belongs together: one group of figures, or the certificates the filter left visible.
+    items = $$("[data-zoom]", hit.closest("[data-zoom-all], [data-zoom-group]") ?? document).filter((el) => el === hit || !el.closest("[hidden]"));
     at = items.indexOf(hit);
     prev.hidden = next.hidden = items.length < 2;
     render();

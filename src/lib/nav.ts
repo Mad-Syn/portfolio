@@ -1,20 +1,13 @@
-import { socials } from "../data/profile";
-import { resolveLink } from "./links";
+import { certificates, projects, socials } from "../data/profile";
+import { asset, resolveLink } from "./links";
 
-/** Every place the header, the drawer, the footer and the palette can go, in the order of the page. */
-export const menu = [
-  { id: "top", label: "Home" },
-  { id: "about", label: "About" },
-  { id: "work", label: "Work" },
-  { id: "honors", label: "Honors" },
-  { id: "lab", label: "Lab" },
-  { id: "contact", label: "Contact" },
+/** The four lines of the menu: a word, and what waits behind it. */
+export const pages = [
+  { id: "film", label: "Film", note: "From atoms to code, in eight scenes", href: asset("") },
+  { id: "work", label: "Work", note: `${projects.length} projects, awards, ${certificates.length} certificates`, href: asset("work/") },
+  { id: "lab", label: "Lab", note: "A MoS₂ transistor and a shader to play with", href: asset("lab/") },
+  { id: "contact", label: "Contact", note: "Open to 2027 roles, Japan or remote", href: `${asset("")}#contact` },
 ] as const;
-
-/** The header names five of them, the drawer all but the way back up. */
-const inHeader = ["about", "work", "honors", "lab", "contact"];
-export const headerLinks = menu.filter((m) => inHeader.includes(m.id));
-export const drawerLinks = menu.filter((m) => m.id !== "top");
 
 const order = ["GitHub", "LinkedIn", "TryHackMe", "Contra"];
 export const profiles = socials

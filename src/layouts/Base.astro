@@ -1,19 +1,25 @@
 ---
 import "../styles/global.css";
+import CVModal from "../components/CVModal.astro";
+import CommandPalette from "../components/CommandPalette.astro";
+import Header from "../components/Header.astro";
+import Menu from "../components/Menu.astro";
 import { profile } from "../data/profile";
 import { asset } from "../lib/links";
 import { profiles } from "../lib/nav";
 import sans from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
 import mono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 
-const { title, description, ogAlt, jobTitle, knowsAbout } = profile.seo;
+interface Props { title?: string; description?: string; film?: boolean }
+const { ogAlt, jobTitle, knowsAbout } = profile.seo;
+const { title = profile.seo.title, description = profile.seo.description, film = false } = Astro.props;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 // Link previews only load absolute URLs. Without SITE_URL the path stays relative, which is enough for local builds.
 const ogImageUrl = Astro.site ? new URL(asset("og-card.png"), Astro.site).href : asset("og-card.png");
 /** For search engines: the same facts as on the page and nothing that is not there. */
 const personSchema = {
   "@context": "https://schema.org", "@type": "Person",
-  name: profile.name, url: canonical, email: `mailto:${profile.email}`, jobTitle,
+  name: profile.name, url: Astro.site ? new URL(asset(""), Astro.site).href : undefined, email: `mailto:${profile.email}`, jobTitle,
   affiliation: { "@type": "CollegeOrUniversity", name: "Institut Teknologi Sepuluh Nopember (ITS)" },
   address: { "@type": "PostalAddress", addressLocality: "Surabaya", addressCountry: "ID" },
   knowsAbout, sameAs: profiles.map((p) => p.href),
@@ -21,13 +27,13 @@ const personSchema = {
 ---
 
 <!doctype html>
-<html lang="en" class="no-js is-flat" data-sky="day">
+<html lang="en" class="no-js" data-sky="day" data-page={film ? "film" : "page"}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#8fb6dd" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={profile.name} />
     <meta property="og:locale" content="en_US" />
@@ -53,11 +59,14 @@ const personSchema = {
   </head>
   <body>
     <a href="#main" class="skip">Skip to content</a>
+    <Header film={film} />
+    <Menu />
     <slot />
+    <CommandPalette />
+    <CVModal />
+    <div class="toast" role="status" data-toast></div>
+    <script>
+      import "../scripts/chrome";
+    </script>
   </body>
 </html>
-
-<style is:global>
-  .skip { position: fixed; top: 1rem; left: 1rem; z-index: 80; padding: 0.8rem 1.2rem; background: #111; color: #fff; transform: translateY(-200%); }
-  .skip:focus { transform: none; }
-</style>

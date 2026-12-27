@@ -1,0 +1,197 @@
+import { type Group, Mesh, PlaneGeometry, ShadowMaterial, Vector3 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { asset } from "../../lib/asset";
+import { clamp, motion } from "../util";
+import { play as chime } from "../SoundEngine";
+import { type Act, Actor, bodyUniforms } from "./Actor";
+import { Camera } from "./Camera";
+import { loadClips } from "./clips";
+import { cameraKeys } from "./keys";
+import { Lattice } from "./Lattice";
+import { fall } from "./scenes/01-fall";
+import { name } from "./scenes/02-name";
+import { barrier } from "./scenes/03-barrier";
+import { levels } from "./scenes/04-levels";
+import { medal } from "./scenes/05-medal";
+import { door } from "./scenes/06-door";
+import { hall } from "./scenes/07-class";
+import { chip } from "./scenes/08-chip";
+import { Stage } from "./Stage";
+import { at, LONG } from "./pace";
+import { onFrame, onResize, page, stageIs, yOf } from "./Timeline";
+import { type Beat, Effects, type Film, plan, type Scene } from "./world";
+
+/** From the wall to the podium the page is black; at the desk the second of him takes over. */
+const DARK_FROM = at(1, 1.5), DARK_TO = at(4, 1.5), DESK = at(7, 0.7);
+const v = new Vector3(), focus = new Vector3();
+
+/** Runs the beats in order, each to its end. The page may be ahead of the stage; then the stage hurries, and if it falls too far behind it cuts. */
+class Director {
+  k = -1; wanted = 0; act: Act | null = null; cuts = 0;
+  /** A short reaction to a click, played in place of the running rest. */
+  private aside: Act | null = null;
+  constructor(readonly beats: Beat[], private f: Film, private cut: () => void) {}
+  get idle() { return !this.act; }
+  get beat() { return this.beats[Math.max(0, this.k)]; }
+
+  private start(k: number) { this.k = k; this.aside = null; this.act = this.beats[k].play(this.f); this.act.next(); }
+  /** The stage as it looks once beat `k` is over. */
+  private settle(k: number) {
+    v.copy(this.f.him.pos);
+    for (let i = 0; i <= k; i++) this.beats[i].end(this.f);
+    this.k = k; this.act = null; this.aside = null; this.cuts++;
+    if (v.distanceTo(this.f.him.pos) > 3) this.cut();
+  }
+  react(make: () => Act) { if (!this.act && !this.aside) { this.aside = make(); this.aside.next(); } }
+
+  /** The reader has been in the next moment for two thirds of a screen while he is still busy with the last one. */
+  private late(S: number) { const next = this.beats[this.k + 1]; return !!next && !!this.act && (S - next.from) * LONG[Math.min(7, Math.floor(S))] > 0.66; }
+
+  update(dt: number, S: number) {
+    let want = 0;
+    while (want < this.beats.length - 1 && this.beats[want + 1].from <= S) want++;
+    this.wanted = want;
+    if (this.k < 0) { if (want) this.settle(want - 1); this.start(want); }
+    else if (want < this.k) this.settle(want);
+    else if (want - this.k > 2 || this.late(S)) { this.settle(want - 1); this.start(want); }
+    else if (want > this.k && !this.act) this.start(this.k + 1);
+    const hurry = want > this.k ? 3.2 : 1, step = dt * hurry;
+    if (this.act) { if (this.act.next(step).done) this.act = null; }
+    else if (this.aside && this.aside.next(step).done) this.aside = null;
+    return step;
+  }
+}
+
+export async function mountFilm(host: HTMLElement) {
+  const root = document.documentElement, stage = new Stage(host), loader = new GLTFLoader();
+  const canvas = stage.renderer.domElement;
+  const later = loader.loadAsync(asset("models/props.glb"));
+  const [body, moves] = await Promise.all([loader.loadAsync(asset(stage.lite ? "models/actor-lite.glb" : "models/actor.glb")), loadClips(), document.fonts.load('800 100px "Plus Jakarta Sans Variable"')]);
+  // Two of him: one lives through the film, the other has been sitting at the desk all along.
+  const twin = new Actor(clone(body.scene) as Group, moves.clips, moves.bones, false), him = new Actor(body.scene, moves.clips, moves.bones);
+
+  const fx = new Effects();
+  let S = page.S;
+  const make = () => {
+    const p = plan(page.tall), lattice = new Lattice({ from: p.from, to: p.wall + p.thick + 9.6, half: stage.lite ? 8.4 : 11, name: p.name, seat: new Vector3(0, 0.46, 0), wall: p.wall, thick: p.thick });
+    const f: Film = {
+      him, twin, stage, lattice, fx, plan: p, cam: null as unknown as Camera,
+      sound: (kind) => chime(kind),
+      staying: () => director.wanted === director.k,
+      get S() { return S; },
+    };
+    const end = chip(f), scenes: Scene[] = [fall(), name(), barrier(f), levels(f), medal(f), door(f), hall(f), end];
+    f.cam = new Camera(cameraKeys(p, end));
+    return { f, scenes, end };
+  };
+  let director: Director;
+  const cut = () => canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+  let { f, scenes, end } = make(), props: Group | null = null;
+  // Where there is no sheet of atoms, only his shadow says that there is a floor.
+  const ground = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.20 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  const enter = () => {
+    director = new Director(scenes.flatMap((s) => s.beats), f, cut);
+    stage.add(him.group, twin.group, f.lattice.mesh, ground, ...scenes.flatMap((s) => (s.group ? [s.group] : [])));
+    ground.scale.set(74, 46, 1); ground.position.set(f.plan.edge + 37, f.plan.floor, 0);
+    if (props) scenes.forEach((s) => s.props?.(f, props!));
+  };
+  enter();
+  him.onStep = () => f.sound("step");
+
+  let shape = page.tall;
+  onResize(() => {
+    stage.resize();
+    if (shape === page.tall) return;
+    // A phone that is turned gets the other cut of the film.
+    shape = page.tall;
+    stage.scene.remove(f.lattice.mesh, ...scenes.flatMap((s) => (s.group ? [s.group] : [])));
+    ({ f, scenes, end } = make());
+    enter();
+  });
+
+  let tone = "", over = 0, clicks: number[] = [];
+  addEventListener("click", (e) => {
+    if ((e.target as Element).closest("a, button, input, dialog, [data-menu]") || !page.w) return;
+    const who = S > DESK ? twin : him, lens = f.cam.lens, a = who.headAt(new Vector3()).project(lens), b = who.pos.clone().project(lens), at = { x: (e.clientX / page.w) * 2 - 1, y: 1 - (e.clientY / page.h) * 2 };
+    const high = Math.abs(a.y - b.y) || 0.2, aspect = page.w / page.h;
+    if (a.z > 1 || Math.abs(at.x - (a.x + b.x) / 2) * aspect > high * 0.42 || at.y > Math.max(a.y, b.y) + high * 0.2 || at.y < Math.min(a.y, b.y) - high * 0.1) return;
+    const now = performance.now();
+    clicks = [...clicks.filter((t) => now - t < 2600), now];
+    stats.clicks++;
+    if (clicks.length >= 5) { clicks = []; over = 5; f.sound("chip"); stats.overdrive++; return; }
+    f.sound("wave");
+    who.mood.smile = 1;
+    director.react(function* () {
+      const back = who.clip.name;
+      yield* who.act(who === twin ? "DeskWave" : clicks.length % 2 ? "Wave" : "Yes", { fade: 0.25 });
+      who.play(back.startsWith("Wave") || back === "Yes" ? "Idle" : back, { fade: 0.3 });
+    });
+  });
+
+  const lead = () => (S > DESK ? twin : him);
+  const stats = (window.__film = {
+    ready: false, contexts: 1, lost: 0, fps: 0, calls: 0, triangles: 0, step: 0, clicks: 0, overdrive: 0, lite: stage.lite, atoms: f.lattice.count,
+    get S() { return page.S; }, get beat() { return director.beat.name; }, get settled() { return director.idle || (director.beat.name === "chip" && twin.gaze > 0) || (director.beat.name === "name" && him.speed < 0.1 && director.wanted === director.k); }, get cuts() { return director.cuts; }, get behind() { return director.wanted - director.k; },
+    get clip() { return lead().clip.name; }, get clipSeconds() { return lead().clip.seconds; }, get fx() { return { ...fx.now }; }, get him() { return { x: him.pos.x, y: him.pos.y, z: him.pos.z, speed: him.speed, size: him.size, slide: him.slide, down: him.grounded }; }, get desk() { return twin.group.visible; },
+    /** Groups of other scenes that are drawn during the pull-back. There should be none. */
+    get stray() { return S < at(7, 0) ? 0 : +f.lattice.mesh.visible + scenes.filter((s) => s.group?.visible && s.beats[0].name !== "class" && s.beats[0].name !== "chip").length; }, get plan() { return f.plan; },
+    /** His box on the screen in pixels, for the audit. */
+    get box() {
+      const lens = f.cam.lens, xs: number[] = [], ys: number[] = [];
+      for (const b of Object.values(lead().bones)) { b.getWorldPosition(v).project(lens); if (v.z < 1) { xs.push((v.x + 1) * page.w / 2); ys.push((1 - v.y) * page.h / 2); } }
+      return xs.length ? { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) } : null;
+    },
+    yOf, resetSlide() { him.slide = 0; },
+  });
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stats.lost++; });
+
+  let frames = 0, since = performance.now();
+  const frame = () => {
+    if (motion.paused) return;
+    S = page.S;
+    const dt = page.dt, step = director.update(dt, S);
+    stageIs.behind = director.wanted > director.k;
+    him.update(step); fx.update(step);
+    if (twin.group.visible) twin.update(step);
+    const dark = S > DARK_FROM && S < DARK_TO, night = S < 0.9 && root.dataset.sky === "night", want = dark || night ? "dark" : "light";
+    if (want !== tone) root.dataset.tone = tone = want;
+    root.dataset.scene !== String(Math.floor(S) + 1) && (root.dataset.scene = String(Math.floor(S) + 1));
+    bodyUniforms.uDark.value += (+(want === "dark") - bodyUniforms.uDark.value) * (1 - Math.exp(-dt * 5));
+    over = Math.max(0, over - dt);
+    bodyUniforms.uOver.value += (Math.min(1, over) - bodyUniforms.uOver.value) * (1 - Math.exp(-dt * 4));
+    bodyUniforms.uTime.value = page.time; bodyUniforms.uPixel.value = canvas.height * 1.4;
+
+    const { cam, lattice: { u } } = f;
+    cam.update(page.soft, him.pos, him.headAt(focus), dt, page.time, page.w / page.h);
+    // He looks at the visitor, or at the pointer while it is moving.
+    const p0 = page.pointer, fresh = performance.now() - p0.moved < 3500;
+    if (fresh) him.look.set(p0.x, p0.y, 0.5).unproject(cam.lens).sub(cam.lens.position).normalize().multiplyScalar(cam.now.far * 0.55).add(cam.lens.position); else him.look.copy(cam.lens.position);
+    twin.look.copy(him.look);
+
+    u.uTime.value = page.time; u.uDark.value = bodyUniforms.uDark.value; u.uActor.value.copy(him.pos); u.uWeight.value = fx.get("weight") * +(him.pos.y < 0.3); u.uWave.value += step; u.uTrail.value = fx.get("trail");
+    u.uRun.value += (clamp(him.speed / 5, 0, 1) * +(him.pos.y < 0.1) - u.uRun.value) * (1 - Math.exp(-dt * 5)); u.uOver.value = bodyUniforms.uOver.value;
+    u.uSize.value += ((him.pos.y > 0.9 && him.pos.x > f.plan.wall ? 0 : 1) - u.uSize.value) * (1 - Math.exp(-dt * 3.2));
+    f.lattice.mesh.visible = S < at(3, 2.17) && u.uSize.value > 0.01;
+    ground.visible = S > at(4, 1) && cam.now.far < 60;
+    for (const s of scenes) s.update?.(f, step, page.time);
+    const big = twin.group.visible && cam.now.far > 60;
+    if (big) focus.set(end.origin.x, end.origin.y + end.scale * 0.8, end.origin.z); else focus.copy(him.pos).setY(him.pos.y + 0.6);
+    stage.light(focus, big ? end.scale * 1.5 : S > at(4, 1.5) && S < at(5, 1.8) ? 7.5 : 5, bodyUniforms.uDark.value);
+    stage.renderer.render(stage.scene, cam.lens);
+    frames++;
+    if (stats.ready) stage.watch(dt);
+    const now = performance.now();
+    if (now - since > 500) { Object.assign(stats, { fps: Math.round((frames * 1000) / (now - since)), calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles, step: stage.step }); frames = 0; since = now; }
+  };
+
+  // Everything of the first scene is compiled before he falls, so the fall itself never waits.
+  him.group.position.set(0, -50, 0);
+  twin.update(0.01);
+  await stage.renderer.compileAsync(stage.scene, f.cam.lens);
+  onFrame(frame);
+  host.classList.add("is-live");
+  void later.then(async (g) => { props = g.scene; scenes.forEach((s) => s.props?.(f, props!)); await stage.renderer.compileAsync(stage.scene, f.cam.lens); stage.warm(); setTimeout(() => stage.warm(), 1800); stats.ready = true; });
+  return f;
+}

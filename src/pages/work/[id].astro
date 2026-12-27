@@ -1,0 +1,18 @@
+---
+import "../../styles/shelf.css";
+import Base from "../../layouts/Base.astro";
+import Case from "../../components/Case.astro";
+import Lightbox from "../../components/Lightbox.astro";
+import { type Case as Item, cases } from "../../data/cases";
+export const getStaticPaths = () => cases.map((item) => ({ params: { id: item.id }, props: { item } }));
+interface Props { item: Item }
+const { item } = Astro.props;
+---
+<Base title={`${item.name} · Muhammad`} description={item.line}>
+  <div class="shelf-stage" data-shelf aria-hidden="true"></div>
+  <main id="main" class="shelf"><div data-view="case"><Case item={item} /></div></main>
+  <Lightbox />
+</Base>
+<script>
+  import "../../scripts/work/page";
+</script>

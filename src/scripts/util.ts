@@ -42,3 +42,6 @@ export async function copyText(text: string) {
     return false;
   }
 }
+
+/** One overlay at a time: whoever opens closes the rest first. The lightbox does not call this, it lies on top of what holds the picture. */
+export const onlyOverlay = () => $$<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());

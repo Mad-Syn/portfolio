@@ -1,0 +1,24 @@
+---
+import { asset } from "../lib/links";
+interface Props { film?: boolean }
+const { film = false } = Astro.props;
+---
+<header class:list={["bar", film && "is-over"]} data-bar>
+  <a href={film ? "#top" : asset("")} aria-label={film ? "Muhammad, back to the start" : "Muhammad, to the film"}>Muhammad</a>
+  <div>
+    <button type="button" data-sound-toggle aria-pressed="false" aria-label="Sound">Sound<i aria-hidden="true"></i></button>
+    <button type="button" data-menu-toggle aria-expanded="false" aria-controls="menu">Menu</button>
+  </div>
+</header>
+
+<style is:global>
+  .bar { position: absolute; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; height: var(--bar); padding-inline: var(--edge); color: var(--ink); font-size: var(--fs-body); font-weight: 600; letter-spacing: -0.02em; pointer-events: none; transition: color 0.5s ease; }
+  .bar.is-over { position: fixed; }
+  [data-head-dark] .bar { color: var(--white); transition-duration: 0.12s; }
+  .bar > div { display: flex; gap: clamp(1.4rem, 2.4vw, 2.4rem); }
+  .bar :is(a, button) { pointer-events: auto; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+  .bar [data-sound-toggle] i { width: 0.42em; height: 0.42em; margin-left: 0.4em; background: currentColor; transform: scale(0); transition: transform 0.3s var(--ease); }
+  .bar [data-sound-toggle][aria-pressed="true"] i { transform: none; }
+  .no-js .bar [data-sound-toggle] { display: none; }
+  @media (hover: hover) { .bar :is(a, button):hover { color: var(--accent); } }
+</style>

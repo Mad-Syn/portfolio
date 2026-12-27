@@ -1,0 +1,99 @@
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
+import { at } from "../pace";
+import { canvasTexture, CYAN, type Film, find, type Scene, shadows } from "../world";
+
+const W = 1.16, H = 2.44, BACK = -1.25;
+/** Eleven reports, four of them accepted. */
+const LINES = 11, ACCEPTED = [2, 4, 7, 9];
+
+const sign = (words: string[]) => new MeshBasicMaterial({ transparent: true, map: canvasTexture(512, 512, (g, w) => { g.fillStyle = "#fff"; g.textAlign = "center"; g.font = '500 92px "Plus Jakarta Sans Variable", sans-serif'; words.forEach((t, i) => g.fillText(t, w / 2, 220 + i * 104)); }) });
+
+/** Two doors. He leaves the first alone and opens the second; the light behind it draws eleven lines, and four turn cyan. */
+export function door(f: Film): Scene {
+  const group = new Group(), { shut, open, floor } = f.plan, leaves: Group[] = [];
+  const u = { uGrow: { value: 0 }, uYes: { value: 0 }, uTime: { value: 0 }, uCyan: { value: CYAN } };
+  const pos: number[] = [], along: number[] = [], index: number[] = [];
+  for (let i = 0; i < LINES; i++) {
+    const s = (i / (LINES - 1)) * 2 - 1, x0 = s * W * 0.40, a = s * 0.62, far = 9.5 - Math.abs(s) * 1.6, dx = Math.sin(a), dz = Math.cos(a), n = pos.length / 3;
+    for (const [t, side] of [[0, -1], [0, 1], [1, -1], [1, 1]]) { const w = side * (0.014 + 0.030 * t); pos.push(x0 + dx * far * t + dz * w, 0, dz * far * t - dx * w); along.push(t, i, +ACCEPTED.includes(i)); }
+    index.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
+  }
+  const g = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)).setAttribute("aWay", new BufferAttribute(new Float32Array(along), 3)).setIndex(index);
+  const lines = new Mesh(g, new ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: V, fragmentShader: F }));
+  lines.position.set(open, 0.012, BACK + 0.05); lines.renderOrder = 2; lines.frustumCulled = false;
+  const light = new Mesh(new PlaneGeometry(W, H), new ShaderMaterial({ uniforms: u, vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: /* glsl */ `uniform vec3 uCyan; uniform float uTime; varying vec2 vUv; void main() { float b = 0.5 + 0.5 * sin(vUv.y * 5.0 - uTime * 1.4); gl_FragColor = vec4(mix(uCyan * 1.15, vec3(0.86, 0.97, 1.0), smoothstep(0.9, 0.0, vUv.y) * 0.85 + 0.12 * b), 1.0);\n#include <colorspace_fragment>\n}` }));
+  light.position.set(open, H / 2, BACK - 0.13);
+  // What waits behind the door he may open.
+  const rank = new Mesh(new PlaneGeometry(1.02, 1.02), new MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTexture(512, 512, (g, w) => { g.fillStyle = "#0f0f0f"; g.textAlign = "center"; g.font = '600 62px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("TryHackMe", w / 2, 150); g.font = '500 172px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("Top", w / 2, 316); g.fillText("15%", w / 2, 478); }) }));
+  rank.position.set(open, H * 0.60, BACK - 0.115);
+  group.add(lines, light, rank);
+  group.position.y = floor;
+  const opened = () => { f.fx.to("lines", 1, 0.62); f.sound("line"); setTimeout(() => f.fx.to("yes", 1, 0.9), 900); };
+  return {
+    group,
+    props(_f, props) {
+      for (const [x, words] of [[shut, ["not in", "scope"]], [open, ["in", "scope"]]] as const) {
+        const frame = find(props, "DoorFrame").clone(), hinge = new Group(), leaf = find(props, "DoorLeaf").clone(), text = new Mesh(new PlaneGeometry(0.92, 0.92), sign([...words]));
+        shadows(frame); shadows(leaf);
+        frame.position.set(x, 0, BACK); hinge.position.set(x - W / 2, 0, BACK); leaf.position.set(0, 0, 0);
+        text.position.set(W / 2, H * 0.80, 0.027);
+        hinge.add(leaf, text); group.add(frame, hinge); leaves.push(hinge);
+      }
+    },
+    beats: [
+      {
+        name: "refuse", from: at(4, 1.45),
+        *play({ him, staying }) {
+          him.grounded = true; him.gaze = 0; him.mood.smile = 0.2; f.fx.to("level", 4, 0); f.fx.to("weight", 0, 0);
+          yield* him.go(shut - 0.42, 0.25, 6.2);
+          him.pos.y = floor;
+          him.aim = Math.PI * 0.82; him.watch = new Vector3(shut, floor + 1.7, BACK); him.gaze = 0.9;
+          yield* him.wait(staying() ? 0.7 : 0.3);
+          him.watch = null; him.aim = 0.12; him.gaze = 0.25; him.mood.down = 0.6;
+          yield* him.act("No", { fade: 0.3, rate: 1.1, until: staying() ? 2.5 : 1.3 });
+          him.play("Idle", { fade: 0.3 }); him.mood.down = 0; him.gaze = 0.8;
+        },
+        end({ him, fx }) {
+          him.grounded = true; him.gaze = 0.8; him.mood.smile = 0.2; him.mood.down = 0;
+          him.place(shut - 0.42, floor, 0.25, 0.12, "Idle");
+          fx.to("level", 4, 0); fx.to("weight", 0, 0); fx.to("door", 0, 3); fx.to("lines", 0, 5); fx.to("yes", 0, 5);
+        },
+      },
+      {
+        name: "door", from: at(5, 0.26),
+        *play({ him, fx, sound }) {
+          him.grounded = true; him.gaze = 0; him.mood.down = 0;
+          yield* him.go(open - 0.30, BACK + 0.95, 5.2);
+          him.aim = Math.PI; yield* him.wait(0.28);
+          yield* him.act("Interact", { fade: 0.2, rate: 1.35, until: 1.55, cues: [[0.75, () => { fx.to("door", 1, 1.5); sound("door"); }], [1.15, opened]] });
+          him.mood.smile = 0.8;
+          yield* him.go(open - 1.35, 0.35, 2.6);
+          him.aim = 0.35; him.gaze = 0.7;
+        },
+        end({ him, fx }) {
+          him.grounded = true; him.gaze = 0.7; him.mood.smile = 0.8; him.mood.down = 0;
+          him.place(open - 1.35, floor, 0.35, 0.35, "Idle");
+          fx.to("door", 1, 3); fx.to("lines", 1, 2); fx.to("yes", 1, 2);
+        },
+      },
+    ],
+    update({ fx, S }, _dt, time) {
+      group.visible = S > at(4, 1.2) && S < at(6, 0.4);
+      const d = fx.get("door"), e = d * d * (3 - 2 * d);
+      if (leaves[1]) leaves[1].rotation.y = e * 1.85;
+      light.visible = rank.visible = d > 0.001;
+      u.uGrow.value = fx.get("lines"); u.uYes.value = fx.get("yes"); u.uTime.value = time;
+    },
+  };
+}
+const V = `attribute vec3 aWay; varying vec3 vWay; void main() { vWay = aWay; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const F = /* glsl */ `
+uniform float uGrow, uYes, uTime; uniform vec3 uCyan; varying vec3 vWay;
+void main() {
+  float head = clamp(uGrow * 1.7 - abs(vWay.y - 5.0) * 0.12, 0.0, 1.0);
+  if (vWay.x > head) discard;
+  float yes = vWay.z * smoothstep(0.0, 0.25, uYes * 1.2 - vWay.x), run = exp(-pow(fract(vWay.x - uTime * 0.35 + vWay.y * 0.17) * 9.0 - 1.0, 2.0));
+  vec3 c = mix(vec3(0.006), uCyan, yes);
+  gl_FragColor = vec4(mix(c, uCyan * 1.3, run * 0.55), 1.0 - smoothstep(0.72, 1.0, vWay.x) * 0.9);
+  #include <colorspace_fragment>
+}`;

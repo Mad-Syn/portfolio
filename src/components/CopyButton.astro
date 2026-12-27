@@ -1,21 +1,5 @@
 ---
-// Copies an address. The word slides away, a tick draws itself, and kinetic.ts lets a few sparks fly.
-interface Props { text: string; what?: string; class?: string }
-const { text, what = "email address", class: cls } = Astro.props;
+interface Props { value: string; what?: string }
+const { value, what = "email address" } = Astro.props;
 ---
-<button type="button" class:list={["btn-line copy", cls]} data-copy={text} aria-label={`Copy ${what} ${text}`}>
-  <span class="copy-ask">Copy</span>
-  <span class="copy-done" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500" pathLength="1" /></svg>Copied</span>
-</button>
-
-<style is:global>
-  .copy { position: relative; display: inline-grid; place-items: center; min-width: 6.4rem; }
-  .copy > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 0.35rem; transition: opacity 0.22s ease, transform 0.45s var(--spring); }
-  .copy-done { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.9); }
-  .copy-done path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0s 0.3s; }
-  .copy.is-done, .copy.is-done:hover { background: var(--accent-gold); color: #0f0f0f; }
-  .copy.is-done .copy-ask { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.9); }
-  .copy.is-done .copy-done { opacity: 1; transform: none; }
-  .copy.is-done path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.34s var(--fluid) 0.1s; }
-  .spark { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 2px; pointer-events: none; }
-</style>
+<button type="button" class="link" data-copy={value} aria-label={`Copy ${what} ${value}`}>Copy</button>

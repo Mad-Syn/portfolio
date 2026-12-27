@@ -38,10 +38,10 @@ export const profile = {
   /** Hero copy */
   availability: { lead: "Available for 2027 engineering & security roles", places: "Surabaya / Tokyo / Remote" },
   credentials: ["ITS Physics", "GPA 3.48", "Ex-BRIN Intern", "4× CSIRT Accepted"],
-  /** `**…**` is emphasis: the gold accent, for the three fields and nothing else. This one sentence is all of About, the story behind it is in the archive. */
+  /** `**…**` is emphasis, set in the accent colour. */
   statement:
     "I’m Muhammad — modeling **quantum devices**, hunting **real-world vulnerabilities**, and crafting **Linux & AI systems**.",
-  /** Opens the archive. */
+  /** Opens About on the work page. */
   manifesto:
     "I study how electrons move through atomic junctions on Linux clusters, and bring that same **first-principles rigor** to hunting real-world vulnerabilities, leading **99 teaching assistants** across 158 classes, and crafting software that feels **effortlessly alive**.",
   /** One card per field: a number that counts up when it scrolls into view, the field, and what stands behind it. */
@@ -51,7 +51,7 @@ export const profile = {
     { value: "99 TAs", domain: "Teaching & Lead", label: "158 classes · ~450+ students" },
   ],
   seo: {
-    ogAlt: "3D figure of Muhammad in his HIMASIKA ITS jacket, typing on a laptop on a stepped basalt-and-gold plinth over sunlit clouds, beside his title: Computational physics, cybersecurity, AI engineering.",
+    ogAlt: "Muhammad as a 3D figure in his HIMASIKA ITS jacket, typing on a laptop on a sheet of atoms, beside the words: From atoms to code.",
     jobTitle: "Computational Physics, Cybersecurity & AI Systems Engineer",
     knowsAbout: ["Computational Physics", "Quantum Transport", "Density Functional Theory", "Cybersecurity", "Coordinated Vulnerability Disclosure", "Linux Systems", "AI Engineering"],
     title: "Muhammad — Computational Physics · Cybersecurity · AI Engineering",
@@ -67,7 +67,7 @@ export const cvTracks = [
   { id: "engineering", file: "Muhammad_CV_Engineering_OilGas", label: "Engineering / Oil & Gas", note: "Energy materials, field projects, team leadership" },
 ] as const;
 
-/** How I got here, for the archive. Dates and results come from the CVs and certificates. */
+/** How I got here, for About. Dates and results come from the CVs and certificates. */
 export const story = [
   "In January 2023 I took gold at the 1st GYIIF as a high-school student in Bengkulu. Later that year I started physics at ITS Surabaya.",
   "Since then I have modeled superconducting nanowires at BRIN, led a five-member team to silver at PIMNAS and taught seven undergraduate classes. Next to physics I keep a private security lab and the Linux desktop I work on every day.",
@@ -94,37 +94,6 @@ export const education = {
 
 export type Category = "quantum" | "security" | "systems";
 
-/**
- * Four filters over the work. Each one lifts its projects to the front of the rail and preselects the CV that goes with them.
- * Share a view with ?lens=<id>, for example /?lens=security.
- */
-export type LensId = "all" | "physics" | "security" | "systems";
-export const lenses: { id: LensId; label: string; picks: string[]; cv: "data" | "security" | "engineering" }[] = [
-  { id: "all", label: "All", picks: [], cv: "data" },
-  { id: "physics", label: "Physics", picks: ["mos2-thesis", "brin-andreev", "weak-lensing", "pemfc", "biosensor"], cv: "data" },
-  { id: "security", label: "Security", picks: ["cvd", "thm-lab", "urbanpulse"], cv: "security" },
-  { id: "systems", label: "Systems", picks: ["wayland-desktop", "urbanpulse", "mos2-thesis"], cv: "data" },
-];
-
-export interface Figure {
-  /** Path under /public */
-  src: string;
-  w: number;
-  h: number;
-  alt: string;
-  caption: string;
-  /** Spans both gallery columns */
-  full?: boolean;
-  /** White-background scientific figure: re-toned to suit each theme */
-  paper?: boolean;
-}
-
-export type Diagram = "andreev" | "disclosure" | "lab" | "lensing" | "fuelcell" | "voltammetry";
-
-export type Visual =
-  | { kind: "image"; figure: Figure; small: string }
-  | { kind: "diagram"; name: Diagram; caption: string };
-
 export interface Project {
   id: string;
   index: string;
@@ -136,13 +105,6 @@ export interface Project {
   summary: string;
   /** One or two short lines for the card grid. Flagship banners use `summary`. */
   blurb?: string;
-  /** Card stage and sheet banner. Every project has one. */
-  visual: Visual;
-  /** Extra sheet figures, in reading order */
-  figures?: Figure[];
-  figuresNote?: string;
-  /** Interactive exhibits linked or rendered inside the sheet */
-  exhibits?: ("quantum" | "genie" | "compositor")[];
   /** Case-study sheet: Problem, Process, Outcomes */
   context: string;
   approach: string[];
@@ -164,49 +126,6 @@ export const projects: Project[] = [
     categories: ["quantum", "systems"],
     summary:
       "An automated DFT-to-device pipeline — Quantum ESPRESSO → Wannier90 → Kwant — run on SLURM HPC to screen MoS₂ nanoribbon junction geometries.",
-    visual: {
-      kind: "image",
-      small: "media/mos2/ldos-n12-l12-800.webp",
-      figure: {
-        src: "media/mos2/ldos-n12-l12.webp", w: 1400, h: 875,
-        alt: "MoS₂ nanoribbon drawn atom by atom. The 2H channel between two dashed phase boundaries is dark inside and glows gold along both edges.",
-        caption: "Local density of states at the Fermi energy in the n = 12, L = 12 device, drawn from the thesis's own Kwant graph. In the 2H channel the electrons live on the edges. Sulfur heights are illustrative.",
-      },
-    },
-    figures: [
-      {
-        src: "media/mos2/transmission-n12.webp", w: 1400, h: 766, paper: true,
-        alt: "Line chart of total transmission against energy for junction lengths of 12, 24 and 36 cells.",
-        caption: "Transmission T(E), n = 12. The L = 12 junction leads at the Fermi energy (1.757). At +15 meV the order flips: L = 24 climbs to 1.401 while L = 12 drops to 0.541.",
-      },
-      {
-        src: "media/mos2/gdiff-n12.webp", w: 1400, h: 790, paper: true,
-        alt: "Line chart of differential conductance against bias voltage from minus 80 to plus 80 millivolts.",
-        caption: "Differential conductance G(V), n = 12. L = 12 peaks at 68.06 μS at zero bias. At ±40 mV both longer junctions overtake it.",
-      },
-      {
-        src: "media/mos2/ribbon-bands.webp", w: 1400, h: 328, paper: true,
-        alt: "Four band-structure panels for 2H and 1T zigzag nanoribbons of width 6 and 12.",
-        caption: "Zigzag ribbon bands. Edge states cross the former 1.66 eV gap, so a 2H ribbon turns metallic.",
-      },
-      {
-        src: "media/mos2/mode-edge-probability.webp", w: 1400, h: 1051, paper: true,
-        alt: "Two panels: propagating mode count by width, and the share of each mode's probability at the ribbon edges.",
-        caption: "Modes and edge weight. 2H modes keep 88.8–98.7% of their probability at the edges; 1T modes also spread through the interior.",
-      },
-      {
-        src: "media/mos2/hpc-dft.webp", w: 695, h: 733,
-        alt: "Illustration of a server rack releasing hexagonal lattices and a wavefunction.",
-        caption: "Defense artwork: from cluster to lattice to wavefunction.",
-      },
-      {
-        src: "media/mos2/cover-quantum.webp", w: 1400, h: 788,
-        alt: "Defense cover: a gold and blue hexagonal ribbon on deep navy.",
-        caption: "Defense cover artwork.",
-      },
-    ],
-    figuresNote: "Chart labels are in Indonesian, the language of the thesis.",
-    exhibits: ["quantum"],
     context:
       "Thesis on quantum transport across metallic-1T / semiconducting-2H / metallic-1T MoS₂ phase junctions, requiring multi-stage first-principles and tight-binding calculations to be chained reproducibly across many device geometries.",
     approach: [
@@ -238,28 +157,6 @@ export const projects: Project[] = [
     categories: ["systems"],
     summary:
       "A Hyprland desktop with its own GLSL window shader, native Rust panels and a Quickshell interface, tuned for a 144 Hz laptop panel.",
-    visual: {
-      kind: "image",
-      small: "media/ryoku/workspace-2-800.webp",
-      figure: {
-        src: "media/ryoku/workspace-2.webp", w: 1400, h: 788,
-        alt: "Hyprland desktop: dark glass widgets with gold and crimson corner brackets over an illustrated samurai dog at sunset.",
-        caption: "Workspace 2, captured live. Agenda and media titles are blurred. Wallpaper art belongs to its artist.",
-      },
-    },
-    figures: [
-      {
-        src: "media/ryoku/widgets.webp", w: 960, h: 644, full: true,
-        alt: "Close-up of three desktop widgets: clock, weather and wallpaper switcher.",
-        caption: "Quickshell widgets at native resolution: clock, weather and scene switcher.",
-      },
-      {
-        src: "media/ryoku/dock.webp", w: 600, h: 80,
-        alt: "Close-up of the desktop dock with app icons and the minimized-window vault.",
-        caption: "The dock. The slot with the kanji for “vault” is where minimized windows pour in.",
-      },
-    ],
-    exhibits: ["genie", "compositor"],
     context:
       "My daily Linux desktop on CachyOS, built on Hyprland and a customized Quickshell shell. I wanted macOS-grade window motion on Wayland without keeping the discrete GPU awake.",
     approach: [
@@ -294,10 +191,6 @@ export const projects: Project[] = [
     summary:
       "Computational tight-binding analysis in Python/Kwant at the Quantum Matter Research Group, Research Center for Quantum Physics (PRFK), BRIN.",
     blurb: "Tight-binding models of superconducting nanowires, turned into reproducible datasets for BRIN’s Quantum Matter group.",
-    visual: {
-      kind: "diagram", name: "andreev",
-      caption: "Schematic. An electron meets a superconductor and returns as a hole; the round trip binds a state inside the gap. Curves show the textbook short-junction result, E = ±Δ√(1 − τ sin²(φ/2)).",
-    },
     context:
       "Onsite internship at Indonesia's National Research and Innovation Agency (BRIN), Research Center for Quantum Physics, within the Quantum Matter Research Group.",
     approach: [
@@ -322,10 +215,6 @@ export const projects: Project[] = [
     summary:
       "Authorized web application testing for government CSIRTs and public VDP / bug bounty programs, under strict scope and disclosure discipline.",
     blurb: "Eleven coordinated reports to government CSIRTs and public programs. Four accepted and triaged.",
-    visual: {
-      kind: "diagram", name: "disclosure",
-      caption: "Eleven coordinated reports, four accepted and triaged (solid gold). Every one passes through the same path, from scope check to disclosure.",
-    },
     context:
       "Independent, authorized testing of public web applications through national/regional government CSIRT disclosure programs and public VDP / bug bounty programs.",
     approach: [
@@ -358,10 +247,6 @@ export const projects: Project[] = [
     summary:
       "50 hands-on TryHackMe rooms (Top 15% global) and controlled-lab assessments across networking, exploitation and credential auditing.",
     blurb: "Fifty hands-on rooms and a private lab for networking, exploitation and credential auditing.",
-    visual: {
-      kind: "diagram", name: "lab",
-      caption: "Fifty completed rooms, one cell each. The gold line is a schematic path from first foothold to root.",
-    },
     context:
       "Structured, hands-on security training paired with a personal lab for safely practicing offensive and defensive techniques.",
     approach: [
@@ -393,16 +278,6 @@ export const projects: Project[] = [
     summary:
       "A 3-module edge-AI and open-API smart-city platform aligned with Surabaya's SITS/ATCS traffic system, built on React/TypeScript.",
     blurb: "Open CCTV meets AI navigation across Surabaya’s 235-intersection traffic network. Top 20 of 210 at GEMASTIK 18.",
-    visual: {
-      kind: "image", small: "media/urbanpulse/overview-800.webp",
-      figure: { src: "media/urbanpulse/overview.webp", w: 1600, h: 1000, alt: "UrbanPulse overview: city pulse, camera health, incidents and response times above a map of Surabaya", caption: "Overview for the control room: city pulse, camera and edge health, incidents and response times over the city map. Demo data. Map © OpenStreetMap contributors." },
-    },
-    figures: [
-      { src: "media/urbanpulse/ops.webp", w: 1600, h: 1000, alt: "UrbanPulse operations view with a triage queue, a tactical map and a response checklist", caption: "Operations: a report becomes a workspace with a tactical map, the priority route and a response checklist. Demo data. Map © OpenStreetMap contributors." },
-      { src: "media/urbanpulse/cctv.webp", w: 1600, h: 1000, alt: "UrbanPulse camera table with status, health, uptime, latency and packet loss per camera", caption: "CCTV monitoring: status, health and latency for every camera, the weakest first. Demo data." },
-      { src: "media/moments/gemastik-18.webp", w: 1280, h: 720, full: true, alt: "Three UrbanPulse team members in navy ITS jackets and headsets behind their laptops", caption: "The UrbanPulse team at GEMASTIK 18, Smart City division." },
-    ],
-    figuresNote: "Screens captured from the app’s own source code, running on its built-in demo data.",
     context:
       "Smart-city competition entry designed around Surabaya's SITS/ATCS network of 235 intersections, combining open CCTV feeds with AI-assisted navigation.",
     approach: [
@@ -431,10 +306,6 @@ export const projects: Project[] = [
     summary:
       "Optimizing tomographic binning under photo-z uncertainties with covariance-matrix analysis of CosmoDC2 synthetic galaxy catalogs.",
     blurb: "How photo-z error leaks galaxies between bins, and the bin width that keeps the most signal. Gold at the 4th GYIIF.",
-    visual: {
-      kind: "diagram", name: "lensing",
-      caption: "Schematic. Galaxies shear into arcs around unseen mass. Below, bins of Δz = 0.60 blur into each other under photo-z scatter σ = 0.05(1 + z).",
-    },
     context:
       "Cosmology research project on how photometric-redshift error leaks galaxies between tomographic bins and degrades weak-lensing signal-to-noise.",
     approach: [
@@ -463,23 +334,6 @@ export const projects: Project[] = [
     summary:
       "Funded energy-materials research characterizing keratin-based proton-exchange membranes; Silver Medal at the 37th PIMNAS.",
     blurb: "A proton-exchange membrane made from keratin, measured with FTIR, XRD, SEM and EIS. Silver at PIMNAS 37.",
-    visual: {
-      kind: "diagram", name: "fuelcell",
-      caption: "Schematic membrane-electrode assembly. Protons cross the keratin membrane while electrons take the outer circuit.",
-    },
-    figures: [
-      {
-        src: "media/pemfc/pemfc-cell.webp", w: 1244, h: 882, paper: true,
-        alt: "Exploded fuel cell: anode, gas diffusion layers, proton-exchange membrane and cathode, with hydrogen, oxygen and water.",
-        caption: "Project illustration: hydrogen splits at the anode, protons cross the membrane, water leaves at the cathode.",
-      },
-      {
-        src: "media/pemfc/keratin-structure.webp", w: 496, h: 393, paper: true,
-        alt: "Keratin structure from amino acids through alpha helix and beta sheet to intermediate filaments.",
-        caption: "Project illustration: keratin from amino-acid chain to intermediate filament.",
-      },
-    ],
-    figuresNote: "Some labels are in Indonesian.",
     context:
       "Belmawa-funded student research (PKM-RE) into alternative proton-exchange membranes for PEMFCs.",
     approach: [
@@ -505,10 +359,6 @@ export const projects: Project[] = [
     summary:
       "Quantitative regression and validation of FTIR, SEM-EDX and voltammetry datasets, benchmarked against UPLC-PDA on blood plasma.",
     blurb: "The regression and validation behind a gold-electrode biosensor, checked against UPLC-PDA on blood plasma.",
-    visual: {
-      kind: "diagram", name: "voltammetry",
-      caption: "Simulated cyclic voltammograms of a reversible couple at four concentrations. Shape only; the measured results are listed above.",
-    },
     context: "Nationally funded (Rp 8.95M) research on a molecularly-imprinted polyaniline gold-electrode biosensor.",
     approach: [
       "Performed regression and validation on FTIR, SEM-EDX and voltammetry datasets.",
@@ -525,7 +375,7 @@ export const projects: Project[] = [
 
 /* ───────────────────────────── Services (Contra) ───────────────────────────── */
 
-/** Prices and delivery times repeat the live Contra listings and their covers. Change all three together. */
+/** Not on the site since the pages were merged: the contact links lead to the Contra storefront. Prices repeat the live listings. */
 export const services = {
   items: [
     {
@@ -624,7 +474,7 @@ export const certificates: Certificate[] = [
 
 /**
  * Award moments. The ones with a photo (scripts/sync_real_media.py) take turns on the stage in Honors, in this order, each
- * with its `line`; the archive tells all of them in full. `focus` is the object-position that keeps every face in the frame, `certificate` a document in the vault.
+ * with its `line`; the work page shows the first two large. `focus` is the object-position that keeps every face in the frame, `certificate` a document in the vault.
  */
 export interface Moment { id: string; year: string; tab?: string; focus?: string; title: string; detail: string; alt: string; event?: string; badge?: string; line?: string; story?: string; facts?: { k: string; v: string }[]; certificate?: string }
 export const moments: Moment[] = [

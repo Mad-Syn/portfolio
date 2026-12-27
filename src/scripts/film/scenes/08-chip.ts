@@ -1,0 +1,103 @@
+import { Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from "three";
+import { at } from "../pace";
+import { canvasTexture, type Film, find, type Scene, shadows } from "../world";
+
+/** The window of the chip in metres, as the model builder cut it, and one metre of the desk in metres of the film. */
+const WINDOW = { w: 0.054, d: 0.0076 }, BODY = 0.0230, BED = 0.735 + 0.0030 + 0.0028, K = 5600;
+/** Where the chip lies on the desk, where he sits behind it, and where on the die the hall stands. */
+const CHIP = new Vector3(0.30, 0, 0.20), SITS = new Vector3(-0.06, 0, -0.36), HALL = 0.27, MID = -6.6, SUNK = 14;
+
+/** What is on his screen: a few honest lines of his own transport script. */
+const code = () => canvasTexture(1024, 640, (g, w, h) => {
+  g.fillStyle = "#0f0f0f"; g.fillRect(0, 0, w, h);
+  g.font = '500 30px "JetBrains Mono Variable", monospace';
+  ["import kwant", "", "lead = zigzag_ribbon(phase='1T', n=12)", "sys  = junction(lead, channel='2H', L=12)", "", "for E in energies:", "    S = kwant.smatrix(sys, E)", "    T.append(S.transmission(1, 0))"].forEach((t, i) => { g.fillStyle = i === 2 || i === 3 ? "#5cc4dd" : "#e9eef0"; g.fillText(t, 60, 96 + i * 58); });
+});
+
+/** The model counts the picture from the top, a canvas from the bottom. */
+const upright = (t: Texture) => { t.flipY = false; return t; };
+/** What is on it when he turns it round: the shelf of the Work page. */
+const shelf = () => canvasTexture(1024, 640, (g, w, h) => {
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); g.fillStyle = "#0f0f0f"; g.font = '500 92px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("Projects", 56, 128);
+  const tone = ["#5cc4dd", "#15191c", "#dfe5e7", "#1f9ab8", "#c4d1d6", "#15191c"];
+  tone.forEach((c, i) => { const x = 60 + (i % 3) * 312, y = 190 + Math.floor(i / 3) * 214; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, 270, 132, 14); g.fill(); g.fillStyle = "#0f0f0f"; g.fillRect(x, y + 150, [180, 140, 200, 160, 120, 190][i], 12); });
+});
+
+/** The die: the white floor of the hall, seen from far enough away to be a circuit. The hall itself is one block of it. */
+const die = () => canvasTexture(4096, 576, (g, w, h) => {
+  g.fillStyle = "#f7fafb"; g.fillRect(0, 0, w, h);
+  const rand = (i: number) => { const s = Math.sin(i * 78.233) * 43758.5; return s - Math.floor(s); }, hall = w * (0.5 + HALL);
+  g.lineCap = "round"; g.lineJoin = "round";
+  // Traces run from the pads to the hall and turn by forty-five degrees, as they do on real silicon masks.
+  for (let i = 0; i < 74; i++) {
+    const up = i % 2 ? 1 : -1, x0 = 60 + rand(i) * (w - 120), y0 = h / 2 + up * (h / 2 - 34), lane = h / 2 + up * (128 + rand(i + 50) * 96), to = hall + (x0 < hall ? -1 : 1) * (122 + rand(i + 90) * 60), bend = Math.abs(lane - y0) * (x0 < to ? 1 : -1);
+    if (Math.abs(x0 - hall) < 260) continue;
+    g.strokeStyle = i % 5 === 0 ? "#1f9ab8" : i % 3 === 0 ? "#26343b" : "#a9bac1"; g.lineWidth = i % 5 === 0 ? 7 : 4.5;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + bend, lane); g.lineTo(to, lane); g.stroke();
+  }
+  for (let i = 0; i < 56; i++) for (const y of [16, h - 34]) { g.fillStyle = i % 7 === 3 ? "#1f9ab8" : "#8b9ba2"; g.fillRect(40 + i * ((w - 98) / 55), y, 30, 18); }
+  g.fillStyle = "#1f9ab8"; g.textBaseline = "middle"; g.font = '800 214px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("MUHAMMAD", w * 0.085, h / 2 + 10);
+  for (let i = 0; i < 9; i++) { g.fillStyle = ["#26343b", "#1f9ab8", "#c4d1d6"][i % 3]; g.fillRect(w * 0.435 + (i % 3) * 118, h / 2 - 104 + Math.floor(i / 3) * 74, 96, 54); }
+  g.strokeStyle = "#1f9ab8"; g.lineWidth = 6; g.strokeRect(hall - 108, h / 2 - 112, 216, 224);
+});
+
+/** The camera keeps pulling back until the floor of the hall is a die, the die sits in a chip, and the chip lies on his desk. */
+export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle: Vector3 } {
+  const { hall, floor } = f.plan, group = new Group(), { twin } = f, middle = new Vector3(hall - HALL * WINDOW.w * K, floor, MID);
+  // The die lies a little below the rim of the window.
+  const origin = new Vector3(middle.x, floor - SUNK, middle.z).sub(new Vector3(CHIP.x, BED, CHIP.z).multiplyScalar(K));
+  group.position.copy(origin); group.scale.setScalar(K); group.visible = false;
+  const uInk = { value: 0 };
+  const plate = new Mesh(new PlaneGeometry(WINDOW.w * K * 1.004, WINDOW.d * K * 1.02), new ShaderMaterial({ uniforms: { uInk, uMap: { value: die() } }, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform sampler2D uMap; uniform float uInk; varying vec2 vUv; void main() { gl_FragColor = vec4(mix(vec3(1.0), texture2D(uMap, vUv).rgb, uInk), 1.0);\n#include <colorspace_fragment>\n}" }));
+  plate.rotation.x = -Math.PI / 2; plate.position.copy(middle); plate.position.y -= 0.08; plate.visible = false;
+  const all = new Group(); all.add(group, plate);
+  const ray = new Vector3();
+  let inked = false, laptop: Object3D | null = null, turn = 0, leaving = false; const screen = new MeshBasicMaterial({ toneMapped: false }), HOME = new Vector3(SITS.x, 0.735 + 0.0075, SITS.z + 0.185);
+  /** He turns the laptop round to the visitor; film-page.ts changes the page while it turns. `false` puts it back, for somebody who returns. */
+  addEventListener("film-leave", (e) => { leaving = (e as CustomEvent<boolean>).detail; screen.map = upright(leaving ? shelf() : code()); if (!leaving) turn = 0; });
+  const sit = () => { twin.size = K; twin.grounded = false; twin.pos.copy(SITS).multiplyScalar(K).add(origin); twin.yaw = twin.aim = 0; };
+  sit(); twin.play("DeskType", { fade: 0 }); twin.group.visible = false;
+  return {
+    group: all, scale: K, origin, middle,
+    props(_f, props) {
+      laptop = find(props, "Laptop").clone(); const put = (n: string, x: number, y: number, z: number, turn = 0) => { const o = find(props, n).clone(); o.position.set(x, y, z); o.rotation.y = turn; shadows(o); group.add(o); return o; };
+      shadows(laptop);
+      laptop.position.copy(HOME); laptop.rotation.y = Math.PI;
+      find(laptop, "LidPivot").rotation.x = -1.90;
+      (find(laptop, "ScreenPlane") as Mesh).material = screen; screen.map = upright(code()); screen.needsUpdate = true;
+      group.add(laptop);
+      put("Desk", 0, 0, 0); put("Chair", SITS.x, 0, SITS.z - 0.33, Math.PI); put("Lamp", 0.56, 0.735, -0.20, 2.7); put("Mug", -0.36, 0.735, 0.02, 2.4);
+      put("Chip", CHIP.x, 0.735, CHIP.z).traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m) m.envMapIntensity = 1.4; });
+    },
+    beats: [{
+      name: "chip", from: at(7, 1.42),
+      *play() {
+        sit(); twin.gaze = 0; twin.mood.smile = 0.4;
+        yield* twin.wait(0.5);
+        twin.gaze = 1; twin.mood.smile = 1; twin.mood.up = 0.5; twin.nod = 1; yield* twin.wait(0.9); twin.nod = 0; twin.mood.up = 0;
+        yield* twin.act("DeskWave", { fade: 0.25 });
+        // From here on he works, and looks up now and then.
+        for (;;) { twin.play("DeskType", { fade: 0.35 }); twin.gaze = 0; twin.mood.smile = 0.4; yield* twin.wait(3.4); twin.gaze = 1; twin.mood.smile = 1; yield* twin.wait(1.8); }
+      },
+      end() { sit(); twin.play("DeskType", { fade: 0 }); twin.gaze = 0.6; twin.mood.smile = 0.7; },
+    }],
+    update({ S, cam }, dt) {
+      if (laptop) {
+        turn = Math.min(1, turn + (leaving ? dt / 0.95 : 0)); const k = turn * turn * (3 - 2 * turn);
+        // It slides out from between his arms first, so the lid passes in front of them.
+        laptop.rotation.y = Math.PI * (1 - k) - 0.12 * k; laptop.position.set(HOME.x + 0.03 * k, HOME.y, HOME.z + 0.25 * Math.min(1, k * 1.7));
+        if (leaving) { twin.gaze = 1; twin.mood.smile = 1; }
+      }
+      const far = cam.now.far, on = S > at(6, 1.44);
+      plate.visible = on && far > 16;
+      // The rim of the window comes in from the edges of the picture: it is only drawn once it lies outside of it.
+      group.visible = twin.group.visible = on && far > 27;
+      const t = Math.min(1, Math.max(0, (far - 60) / 190)); uInk.value = t * t * (3 - 2 * t);
+      // For a moment the header lies on the black body of the chip. Then it is white.
+      let dark = false;
+      if (group.visible) { ray.set(0, 0.96, 0.5).unproject(cam.lens).sub(cam.lens.position); const z = cam.lens.position.z + ray.z * ((floor + 5 - cam.lens.position.y) / ray.y); dark = ray.y < 0 && Math.abs(z - MID) > (WINDOW.d * K) / 2 && Math.abs(z - MID) < (BODY * K) / 2; }
+      if (dark !== inked) document.documentElement.toggleAttribute("data-head-dark", (inked = dark));
+      if (S < at(7, 1.22) && twin.clip.name !== "DeskType") { twin.play("DeskType", { fade: 0.3 }); twin.gaze = 0; twin.nod = 0; }
+    },
+  };
+}

@@ -512,13 +512,15 @@ def export_glb(path, objects, **more):
     return slim_glb(path, **more)
 
 
-def slim_glb(path, clips=None, morphs=None, extras=None):
+def slim_glb(path, clips=None, morphs=None, extras=None, half=False):
     """Repacks a GLB with KHR_mesh_quantization: normals and skin weights go from 32-bit floats to bytes, colours from
     shorts to bytes. Returns (before, after).
 
     `morphs` maps a mesh to {target: (moves, normal changes, touched)} in Blender's axes; only touched vertices are stored.
     `clips` maps a pose to {"rows": {node: (translation or None, quaternion)}, "extras": ...} and becomes a one-frame animation.
-    `extras` maps a node to extra data."""
+    `extras` maps a node to extra data.
+    `half` stores positions as 16-bit fractions of two metres; the bones' inverse bind matrices double them again, so only for skinned
+    files. Texture coordinates of meshes without a picture are dropped."""
     import json
     import struct
     raw = open(path, "rb").read()
@@ -533,6 +535,16 @@ def slim_glb(path, clips=None, morphs=None, extras=None):
                 if key in ("NORMAL", "WEIGHTS_0") and acc[i]["componentType"] == 5126 or key == "COLOR_0" and acc[i]["componentType"] == 5123:
                     small[i] = key
 
+    pictured = {i for i, m in enumerate(doc["materials"]) if "baseColorTexture" in m.get("pbrMetallicRoughness", {})}
+    dropped = set()
+    if half:
+        for mesh in doc["meshes"]:
+            for prim in mesh["primitives"]:
+                for key in [k for k in prim["attributes"] if k.startswith("TEXCOORD_") and (k != "TEXCOORD_0" or prim.get("material") not in pictured)]:
+                    dropped.add(acc[prim["attributes"].pop(key)]["bufferView"])
+                small[prim["attributes"]["POSITION"]] = "POSITION"
+        for skin in doc["skins"]:
+            small[skin["inverseBindMatrices"]] = "BIND"
     # Which exported vertex is which: the exporter may reorder them, their rest positions say who is who.
     fresh = []  # (bytes, view extras, function that files the view's index)
     for mesh in doc["meshes"]:
@@ -556,7 +568,7 @@ def slim_glb(path, clips=None, morphs=None, extras=None):
         for name, (dp, dn, touched) in keys.items():
             at = np.nonzero(touched[order])[0]
             axes = lambda v: np.asarray(v)[order[at]][:, [0, 2, 1]] * np.array([1, 1, -1])
-            move, bend = np.round(np.clip(axes(dp), -1, 1) * 32767).astype("<i2"), np.round(np.clip(axes(dn) / 2, -1, 1) * 32767).astype("<i2")
+            move, bend = np.round(np.clip(axes(dp) * (0.5 if half else 1), -1, 1) * 32767).astype("<i2"), np.round(np.clip(axes(dn) / 2, -1, 1) * 32767).astype("<i2")
             entry = {}
             index = dict(count=len(at), indices=dict(componentType=5123))
             fresh.append((at.astype("<u2").tobytes(), index["indices"]))
@@ -599,6 +611,8 @@ def slim_glb(path, clips=None, morphs=None, extras=None):
     for vi, view in enumerate(views):
         start = view.get("byteOffset", 0)
         data = blob[start:start + view["byteLength"]]
+        if vi in dropped:
+            data = b""
         i, extra = by_view.get(vi), {k: v for k, v in view.items() if k in ("target", "byteStride")}
         if i in small:
             n = acc[i]["count"]
@@ -609,6 +623,17 @@ def slim_glb(path, clips=None, morphs=None, extras=None):
                 q[:, :3] = np.round(v * 127)
                 acc[i].update(componentType=5120, normalized=True)
                 extra["byteStride"] = 4
+            elif small[i] == "BIND":
+                q = np.frombuffer(data, dtype=np.float32).reshape(n, 4, 4).copy()  # column-major: the first three rows are the axes
+                q[:, :3] *= 2
+            elif small[i] == "POSITION":
+                v = np.frombuffer(data, dtype=np.float32).reshape(n, 3) / 2
+                assert np.abs(v).max() <= 1
+                q = np.zeros((n, 4), dtype=np.int16)
+                q[:, :3] = np.round(v * 32767)
+                acc[i].update(componentType=5122, normalized=True)
+                extra["byteStride"] = 8
+                bounds = dict(min=q[:, :3].min(0).tolist(), max=q[:, :3].max(0).tolist())
             elif small[i] == "COLOR_0":
                 q = np.round(np.frombuffer(data, dtype=np.uint16).reshape(n, 4) / 257).astype(np.uint8)
                 acc[i].update(componentType=5121, normalized=True)
@@ -621,6 +646,8 @@ def slim_glb(path, clips=None, morphs=None, extras=None):
                 acc[i].update(componentType=5121, normalized=True)
             for k in ("min", "max"):
                 acc[i].pop(k, None)
+            if small[i] == "POSITION":
+                acc[i].update(bounds)
             data = q.tobytes()
         while len(out) % 4:
             out.append(0)

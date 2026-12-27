@@ -1,0 +1,109 @@
+import Lenis from "lenis";
+import { $$, clamp, motion } from "../util";
+import { LIMIT, WORDS } from "./pace";
+
+/**
+ * The page as one number: S. Its whole part is the scene that crosses the top of the window, the rest is how far into it the reader is.
+ * The document is measured when its layout changes and never while it scrolls.
+ */
+export const page = {
+  w: innerWidth, h: innerHeight, y: 0, S: 0,
+  /** Follows S softly; the camera travels on this one. */
+  soft: 0,
+  dt: 0.016, time: 0,
+  /** Taller than wide: the film uses its second set of camera keys. */
+  tall: innerHeight > innerWidth * 1.05,
+  pointer: { x: 0, y: 0, px: -1, py: -1, moved: -1e9 },
+};
+interface Part { el: HTMLElement; top: number; height: number }
+interface Line { el: Element; scene: number; from: number; to: number; on: boolean }
+const lines: Line[] = [];
+const parts: Part[] = [], frames: (() => void)[] = [], resized: (() => void)[] = [];
+let lenis: Lenis | null = null;
+/** How much of the way that is left the soft scroll covers per second; with it a distance ahead becomes a speed. */
+const EASE = 7.6;
+
+export const onFrame = (fn: () => void) => void frames.push(fn);
+export const onResize = (fn: () => void) => void resized.push(fn);
+
+function measure() {
+  page.w = innerWidth; page.h = innerHeight; page.tall = innerHeight > innerWidth * 1.05;
+  const y = scrollY;
+  for (const p of parts) { const r = p.el.getBoundingClientRect(); p.top = r.top + y; p.height = r.height; }
+  // A scene lasts until the next one begins, although the two overlap on the page.
+  parts.forEach((p, i) => { if (parts[i + 1]) p.height = parts[i + 1].top - p.top; });
+}
+/** True while there is something to read. */
+export let reading = false;
+/** Every line is shown for as long as its stretch of the page lasts, whatever he is doing at the time. */
+function speak() {
+  reading = false;
+  for (const l of lines) {
+    const q = (page.y - parts[l.scene].top) / page.h, on = q >= l.from && q < l.to;
+    if (on) reading = true;
+    if (on !== l.on) l.el.classList.toggle("is-on", (l.on = on));
+  }
+}
+/** Set by the film: he is still busy with an earlier moment. */
+export const stageIs = { behind: false };
+/** Where the page has to scroll for a given S. */
+export function yOf(S: number) { const p = parts[clamp(Math.floor(S), 0, parts.length - 1)]; return p.top + (S - parts.indexOf(p)) * p.height; }
+function locate() {
+  page.y = scrollY;
+  let i = 0;
+  while (i < parts.length - 1 && parts[i + 1].top <= page.y + 1) i++;
+  page.S = i + clamp((page.y - parts[i].top) / Math.max(1, parts[i].height), 0, 1);
+}
+
+export const holdScroll = (on: boolean) => { if (on) lenis?.stop(); else lenis?.start(); };
+export function scrollToY(y: number, instant = false) {
+  if (lenis && !instant) lenis.scrollTo(y, { duration: clamp(Math.abs(y - scrollY) / 4200, 0.8, 2.4), easing: (t) => 1 - (1 - t) ** 4, force: true });
+  else { lenis?.scrollTo(y, { immediate: true, force: true }); scrollTo({ top: y, behavior: "instant" }); }
+}
+
+export function startTimeline() {
+  for (const el of $$("section[data-scene]")) parts.push({ el, top: 0, height: 0 });
+  for (const el of $$("[data-cue]")) { const w = WORDS[el.dataset.cue!]; if (!w) throw new Error(`No time for "${el.dataset.cue}"`); lines.push({ el, scene: w[0], from: w[1], to: w[2], on: false }); }
+  lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 1, touchMultiplier: 1.3, anchors: false, virtualScroll: (e) => {
+    // The page never stops for anybody. It only declines to run ahead: a hard flick over a line of text travels as far as an eye can follow.
+    const most = (stageIs.behind && reading ? LIMIT.behind : reading ? LIMIT.words : LIMIT.open) / EASE, ahead = lenis!.targetScroll - lenis!.animatedScroll;
+    e.deltaY = clamp(e.deltaY, Math.min(0, -most - ahead), Math.max(0, most - ahead));
+    return true;
+  } });
+  measure(); locate(); speak(); page.soft = page.S;
+
+  let last = performance.now();
+  const loop = (now: number) => {
+    requestAnimationFrame(loop);
+    page.dt = Math.min((now - last) / 1000, 0.05); last = now;
+    lenis!.raf(now);
+    if (document.hidden) return;
+    locate(); speak();
+    if (!motion.paused) page.time += page.dt;
+    page.soft += (page.S - page.soft) * (1 - Math.exp(-page.dt * 7));
+    for (const fn of frames) fn();
+  };
+  requestAnimationFrame(loop);
+
+  const relayout = () => { measure(); lenis!.resize(); for (const fn of resized) fn(); };
+  addEventListener("resize", relayout);
+  new ResizeObserver(relayout).observe(document.body);
+  void document.fonts.ready.then(relayout);
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const p = page.pointer;
+    p.px = e.clientX; p.py = e.clientY; p.x = (e.clientX / page.w) * 2 - 1; p.y = 1 - (e.clientY / page.h) * 2; p.moved = performance.now();
+  }, { passive: true });
+  document.addEventListener("click", (e) => {
+    // Every link that leads to a place on this page, also when it is written as a full address, as in the menu.
+    const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!a || a.origin !== location.origin || a.pathname !== location.pathname || a.search) return;
+    const id = a.hash.slice(1) || "top";
+    if (a.classList.contains("skip") || e.ctrlKey || e.metaKey) return;
+    const el = id === "top" ? document.body : document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    history.replaceState(null, "", id === "top" ? location.pathname + location.search : `#${id}`);
+    setTimeout(() => scrollToY(id === "top" ? 0 : el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * innerHeight), 30);
+  });
+}

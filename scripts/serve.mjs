@@ -34,7 +34,8 @@ export const serve = (root = "dist", port = 0) => new Promise((ok) => {
   const base = resolve(root);
   const rules = loadRules(base);
   const headersFor = (pathname, extra) => {
-    const out = {};
+    // Without a rule of its own a file is never kept by the browser: after a new build a reload has to show that build.
+    const out = { "cache-control": "no-store" };
     for (const r of rules) if (r.re.test(pathname)) Object.assign(out, r.headers);
     return { ...out, ...extra };
   };

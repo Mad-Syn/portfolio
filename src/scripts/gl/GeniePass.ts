@@ -1,5 +1,4 @@
-import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, NoBlending, NoColorSpace, Vector2, Vector4, type WebGLRenderer } from "three";
-import { ScreenPass } from "./kit";
+import { BufferAttribute, BufferGeometry, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, NoColorSpace, OrthographicCamera, Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderer } from "three";
 
 /** Port of ambxst/modules/effects/genie.frag. Constants and structure match the desktop shader line for line. */
 const FRAG = /* glsl */ `
@@ -50,49 +49,46 @@ const CODE = [
 function windowCanvas() {
   const W = 1024, H = 640, c = document.createElement("canvas"), g = c.getContext("2d")!;
   c.width = W; c.height = H;
-  g.beginPath(); g.roundRect(0, 0, W, H, 30); g.clip();
-  g.fillStyle = "#0d1311"; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#18211e"; g.fillRect(0, 0, W, 74);
-  ["#d9534f", "#d4b475", "#45b48d"].forEach((f, i) => { g.fillStyle = f; g.beginPath(); g.arc(44 + i * 40, 37, 11, 0, 7); g.fill(); });
-  g.font = '500 26px "Plus Jakarta Sans Variable"'; g.fillStyle = "#9aa7a1"; g.textAlign = "center"; g.fillText("genie.frag", W / 2, 46); g.textAlign = "left";
+    g.fillStyle = "#0f0f0f"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#1f2224"; g.fillRect(0, 0, W, 74);
+  ["#ffffff", "#8d9599", "#1f9ab8"].forEach((f, i) => { g.fillStyle = f; g.beginPath(); g.arc(44 + i * 40, 37, 11, 0, 7); g.fill(); });
+  g.font = '500 26px "Plus Jakarta Sans Variable"'; g.fillStyle = "#b6bcbf"; g.textAlign = "center"; g.fillText("genie.frag", W / 2, 46); g.textAlign = "left";
   g.font = '400 28px "JetBrains Mono Variable"';
   CODE.forEach(([line, code], i) => {
     const y = 132 + i * 50;
-    g.fillStyle = "#4c5a54"; g.fillText(String(i + 1).padStart(2, " "), 34, y);
-    g.fillStyle = code ? "#eef3f0" : "#7f8f88"; g.fillText(line, 104, y);
-    if (line.startsWith("float")) { g.fillStyle = "#d4b475"; g.fillText("float", 104, y); }
+    g.fillStyle = "#5a6165"; g.fillText(String(i + 1).padStart(2, " "), 34, y);
+    g.fillStyle = code ? "#ffffff" : "#8d9599"; g.fillText(line, 104, y);
+    if (line.startsWith("float")) { g.fillStyle = "#1f9ab8"; g.fillText("float", 104, y); }
   });
-  g.strokeStyle = "rgba(255,255,255,.24)"; g.lineWidth = 3; g.beginPath(); g.roundRect(1.5, 1.5, W - 3, H - 3, 29); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.24)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, H - 3);
   return c;
 }
 
 export interface GenieFrame { progress: number; win: [number, number, number, number]; target: [number, number, number, number] }
 
-/** Draws the lab's window with the page's foreground context, then hands the pixels to the lab's 2D canvas. */
-export class GeniePass {
-  private readonly texture = new CanvasTexture(windowCanvas());
-  private readonly uniforms = { winTex: { value: this.texture }, progress: { value: 0 }, winRect: { value: new Vector4() }, targetRect: { value: new Vector4() }, screenSize: { value: new Vector2() } };
-  private readonly pass = new ScreenPass({ fragmentShader: FRAG, uniforms: this.uniforms, blending: NoBlending });
-  constructor(private readonly renderer: WebGLRenderer) {
-    this.texture.colorSpace = NoColorSpace;
+/** Draws the window on a small WebGL canvas of its own, then hands the pixels to the exhibit's 2D canvas. */
+export class GenieScreen {
+  private readonly renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: "low-power" });
+  private readonly scene = new Scene(); private readonly camera = new OrthographicCamera();
+  private readonly uniforms: Record<string, { value: unknown }>;
+  constructor() {
+    const texture = new CanvasTexture(windowCanvas());
+    texture.colorSpace = NoColorSpace;
     // The neck squeezes 1024 texels into a few pixels: without mipmaps the code lines break into noise there.
-    this.texture.minFilter = LinearMipmapLinearFilter; this.texture.magFilter = LinearFilter;
-    this.texture.anisotropy = 8;
+    texture.minFilter = LinearMipmapLinearFilter; texture.magFilter = LinearFilter; texture.anisotropy = 8;
+    this.uniforms = { winTex: { value: texture }, progress: { value: 0 }, winRect: { value: new Vector4() }, targetRect: { value: new Vector4() }, screenSize: { value: new Vector2() } };
+    const all = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    const mesh = new Mesh(all, new ShaderMaterial({ vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: FRAG, uniforms: this.uniforms, blending: NoBlending, depthTest: false, depthWrite: false, toneMapped: false }));
+    mesh.frustumCulled = false;
+    this.scene.add(mesh);
+    this.renderer.setClearColor(0, 0); this.renderer.setPixelRatio(1);
   }
-  draw(ctx: CanvasRenderingContext2D, f: GenieFrame) {
-    const r = this.renderer, gl = r.domElement, out = ctx.canvas, ratio = r.getPixelRatio();
-    const k = Math.min(1, gl.width / out.width, gl.height / out.height), w = Math.floor(out.width * k), h = Math.floor(out.height * k);
-    this.uniforms.progress.value = f.progress;
-    this.uniforms.winRect.value.set(...f.win); this.uniforms.targetRect.value.set(...f.target); this.uniforms.screenSize.value.set(w, h);
-    r.setScissorTest(false);
-    r.setViewport(0, 0, w / ratio, h / ratio);
-    r.clear();
-    this.pass.render(r);
+  drawGenie(ctx: CanvasRenderingContext2D, f: GenieFrame) {
+    const out = ctx.canvas, gl = this.renderer.domElement, u = this.uniforms;
+    if (gl.width !== out.width || gl.height !== out.height) this.renderer.setSize(out.width, out.height, false);
+    u.progress.value = f.progress; (u.winRect.value as Vector4).set(...f.win); (u.targetRect.value as Vector4).set(...f.target); (u.screenSize.value as Vector2).set(out.width, out.height);
+    this.renderer.render(this.scene, this.camera);
     ctx.clearRect(0, 0, out.width, out.height);
-    ctx.drawImage(gl, 0, gl.height - h, w, h, 0, 0, out.width, out.height);
-    // Same task, so nothing of this ever reaches the page canvas.
-    r.clear();
-    r.setViewport(0, 0, gl.width / ratio, gl.height / ratio);
+    ctx.drawImage(gl, 0, 0);
   }
-  dispose() { this.pass.dispose(); this.texture.dispose(); }
 }

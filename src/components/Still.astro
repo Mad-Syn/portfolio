@@ -1,0 +1,10 @@
+---
+import { asset } from "../lib/links";
+interface Props { n: number; alt: string }
+const { n, alt } = Astro.props;
+---
+{/* Shown instead of the film: without JavaScript, without WebGL, or when less motion is asked for. */}
+<picture class="still">
+  <source media="(max-aspect-ratio: 20/19)" srcset={asset(`media/film/${n}-tall.webp`)} width="780" height="920" />
+  <img src={asset(`media/film/${n}.webp`)} width="1440" height="900" alt={alt} loading="lazy" decoding="async" />
+</picture>

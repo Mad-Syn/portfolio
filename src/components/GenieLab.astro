@@ -1,24 +1,18 @@
 ---
-// The desktop's genie.frag. It renders through the page's foreground context, so the lab adds no WebGL context of its own.
-import Icon from "./Icon.astro";
-const apps = [["#f0b27a", "#b8604a"], ["#8fb7ef", "#4a5fb0"], ["#8fd9bd", "#2f7f73"]];
+// The desktop's genie.frag, line for line.
+import { asset } from "../lib/links";
 const presets = [{ label: "Default", ms: 840 }, { label: "Snappy", ms: 320 }, { label: "Slow", ms: 1200 }];
 ---
 <div class="lab-split" data-genie>
-  <div class="genie-well"><div class="genie-screen">
+  <div class="genie-screen">
     <canvas data-genie-canvas tabindex="0" role="img" aria-label="A small desktop window you can drag. Arrow keys move it, Enter pours it into the dock along an S-curve."></canvas>
-    <div class="genie-dock">{apps.map(([a, b]) => <i style={`--a:${a};--b:${b}`} aria-hidden="true"></i>)}<button type="button" data-genie-slot aria-label="Restore the window from the dock"></button></div>
+    <div class="genie-dock"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><button type="button" data-genie-slot aria-label="Restore the window from the dock"></button></div>
     <p class="genie-off" hidden>This exhibit needs WebGL, which this browser has turned off.</p>
-  </div></div>
+  </div>
   <div class="lab-side">
-    <h3 class="title">Pour a window into the dock</h3>
-    <p class="muted">Drag the window or hit Minimize — real <code>genie.frag</code> math.</p>
-    <div><span class="lab-label">Speed</span>
-      <div class="lab-seg" role="group" aria-label="Animation speed">{presets.map((s, i) => <button type="button" data-genie-ms={s.ms} aria-pressed={i ? "false" : "true"}>{s.label}<small class="mono">{s.ms} ms</small></button>)}</div>
-    </div>
-    <label><span>Scrub it by hand <output class="mono" data-genie-phase>open</output></span><input type="range" min="0" max="1000" value="0" class="range" data-genie-range aria-label="Animation progress" /></label>
-    <ul class="genie-tl" aria-label="When each part of the shader runs, as a share of the animation"><li style="--a:0;--b:.36">Pinch</li><li style="--a:0;--b:.4">Leading edge</li><li style="--a:.2;--b:1">Trailing edge</li><li style="--a:.8;--b:1">Fade</li></ul>
-    <div class="lab-btns"><button type="button" class="btn-line is-gold" data-genie-toggle>Minimize</button></div>
-    <p class="lab-fine muted"><span>Funnel pinches at 36%, tip lands at 40%.</span> <button type="button" class="link" data-open="wayland-desktop">Read the case <Icon name="arrow" size={12} /></button></p>
+    <p>Drag the window, or let it go near the dock. The funnel pinches at 36 % of the way, and its tip lands at 40 %.</p>
+    <div class="lab-row"><span>Speed</span><span class="picks" role="group" aria-label="Animation speed">{presets.map((s, i) => <button type="button" data-genie-ms={s.ms} aria-pressed={i ? "false" : "true"}><span>{s.label}</span></button>)}</span></div>
+    <label><span>By hand <output class="num" data-genie-phase>open</output></span><input type="range" min="0" max="1000" value="0" class="range" data-genie-range aria-label="Animation progress" /></label>
+    <p class="lab-links"><button type="button" class="link" data-genie-toggle>Minimize</button><a class="link" href={asset("work/wayland-desktop/")}>Read the case</a></p>
   </div>
 </div>

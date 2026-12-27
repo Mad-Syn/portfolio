@@ -1,0 +1,37 @@
+/* The pages behind the film: the same white, the same two weights, lines instead of boxes. */
+.page { padding: calc(var(--bar) + clamp(2rem, 7svh, 5rem)) var(--edge) clamp(5rem, 12vw, 11rem); }
+.page > .huge { margin-left: -0.04em; }
+.page .lead { margin: 1.6rem 0 0; max-width: 40rem; font-size: var(--fs-body); font-weight: 600; text-wrap: pretty; }
+.page section { margin-top: clamp(4rem, 9vw, 8.5rem); scroll-margin-top: var(--bar); }
+.page p { margin: 0; text-wrap: pretty; } .page p + p { margin-top: 1rem; }
+.page ul, .page ol, .page dl, .page dd { margin: 0; padding: 0; list-style: none; }
+.page strong { font-weight: 650; }
+.split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 1.6rem 3rem; }
+.split > h2 { margin: 0; font-size: var(--fs-body); font-weight: 650; letter-spacing: inherit; }
+@media (max-width: 55rem) { .split { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; } }
+.rule { border-top: 1px solid var(--line); }
+.zoom { display: block; width: 100%; cursor: zoom-in; background: color-mix(in srgb, var(--ink) 4%, var(--bg)); }
+.zoom img { width: 100%; }
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem 2rem; }
+.figs figure { margin: 0; } .figs .is-wide { grid-column: 1 / -1; }
+.page figcaption, .small { margin-top: 0.7rem; font-size: var(--fs-small); color: var(--muted); text-wrap: pretty; }
+@media (max-width: 47.99rem) { .figs { grid-template-columns: minmax(0, 1fr); } }
+.on-black { background: var(--bg); color: var(--ink); }
+
+/* Text buttons in a row; the chosen one keeps its line. */
+.picks { display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
+.picks button { min-height: 44px; font-weight: 600; color: var(--muted); }
+.picks button > span { padding-bottom: 3px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size 0.4s var(--ease); }
+.picks button[aria-pressed="true"] { color: var(--ink); } .picks button[aria-pressed="true"] > span { background-size: 100% 1.5px; }
+@media (hover: hover) { .picks button:hover { color: var(--accent); } }
+
+/* A slider: a line and a square. */
+.range { appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--muted), var(--muted)) center / 100% 1.5px no-repeat; cursor: pointer; }
+.range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; background: var(--cyan); border: 0; }
+.range::-moz-range-thumb { width: 18px; height: 18px; background: var(--cyan); border: 0; border-radius: 0; }
+
+/* From one page to the next. */
+.onward { display: block; margin-top: clamp(5rem, 11vw, 10rem); padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.onward small { display: block; font-size: var(--fs-body); font-weight: 600; }
+.onward .huge { display: block; margin-top: 0.6rem; font-weight: 450; transition: color 0.25s; overflow-wrap: anywhere; font-size: clamp(2.6rem, 7.4vw, 9rem); }
+@media (hover: hover) { .onward:hover .huge { color: var(--accent); } }

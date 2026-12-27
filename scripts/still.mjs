@@ -1,16 +1,35 @@
-// Captures the hero figure from the live canvas into public/media/hero-still.webp, the no-WebGL fallback.
-// The crop follows the pixels the figure really covers, so it survives a change of layout.
-import { writeFileSync } from "node:fs"; import { homedir } from "node:os"; import { chromium } from "playwright"; import { serve } from "./serve.mjs";
-const srv = await serve(), b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || `${homedir()}/.hermes/tools/chromium-1254/chrome-linux64/chrome`, args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=vulkan"] });
-const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.75 });
-await p.addInitScript(() => { sessionStorage.setItem("portfolio3d_intro", "1"); const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return g.call(this, t, /webgl/.test(t) ? { ...o, preserveDrawingBuffer: true } : o); }; });
-await p.goto(`${srv.url}?sky=day`); await p.waitForFunction(() => window.__studio?.ready); await p.waitForTimeout(1800);
-const url = await p.evaluate(() => {
-  const c = document.querySelector("[data-foreground] canvas"), s = document.createElement("canvas"); s.width = 720; s.height = 450;
-  const g = s.getContext("2d"); g.drawImage(c, 0, 0, 720, 450); const d = g.getImageData(0, 0, 720, 450).data;
-  let x0 = 720, x1 = 0, y0 = 450, y1 = 0; for (let y = 0; y < 450; y++) for (let x = 0; x < 720; x++) if (d[(y * 720 + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const k = c.width / 720, W = 760, H = 1000, pad = 1.03, h = Math.max((y1 - y0) * pad, ((x1 - x0) * pad * H) / W), w = (h * W) / H, o = document.createElement("canvas"); o.width = W; o.height = H;
-  o.getContext("2d").drawImage(c, ((x0 + x1) / 2 - w / 2) * k, (y1 + (y1 - y0) * 0.015 - h) * k, w * k, h * k, 0, 0, W, H); return o.toDataURL("image/webp", 0.86);
-});
-writeFileSync("public/media/hero-still.webp", Buffer.from(url.split(",")[1], "base64"));
-await b.close(); srv.close();
+// The eight scenes and the things of the Work page as pictures, for visitors without JavaScript, without WebGL, or with reduced motion; and the icons drawn from favicon.svg.
+//   npm run build && npm run still      (then build again, so that dist/ has them)
+import { mkdirSync, readFileSync } from "node:fs";
+import sharp from "sharp";
+import { open } from "./browser.mjs";
+import { at } from "../src/scripts/film/pace.ts";
+
+/** Where to stop in each scene, and how long he needs to finish what he does there. */
+const SCENES = [[at(0, 0.07), 4600], [at(1, 1.1), 5200], [at(2, 1.85), 7500], [at(3, 0.6), 6500], [at(4, 1.05), 7000], [at(5, 1.1), 7000], [at(6, 0.6), 7000], [at(7, 2.1), 6000]];
+mkdirSync("public/media/film", { recursive: true });
+const { browser, url, done } = await open();
+if (process.argv[2] !== "things") await Promise.all([["", 1440, 900, 1], ["-tall", 520, 613, 1.5]].flatMap(([name, width, height, deviceScaleFactor]) => [SCENES.slice(0, 4), SCENES.slice(4)].map(async (list, half) => {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
+  await page.goto(`${url}?sky=day`);
+  await page.waitForFunction(() => window.__film?.ready);
+  await page.addStyleTag({ content: ".pin, .bar { opacity: 0 !important; }" });
+  for (const [i, [S, wait]] of list.entries()) {
+    await page.evaluate((S) => scrollTo({ top: window.__film.yOf(S), behavior: "instant" }), S);
+    await page.waitForTimeout(wait);
+    const file = `public/media/film/${i + 1 + half * 4}${name}.webp`, { size } = await sharp(await page.screenshot()).webp({ quality: 78 }).toFile(file);
+    console.log(file, Math.round(size / 1024), "KB");
+  }
+})));
+mkdirSync("public/media/things", { recursive: true });
+await Promise.all([["about", "cvd", "mos2-thesis", "urbanpulse", "wayland-desktop"], ["brin-andreev", "thm-lab", "pemfc", "weak-lensing", "biosensor"]].map(async (ids) => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
+  for (const id of ids) {
+    await page.goto(`${url}work/${id === "about" ? "" : `${id}/`}`);
+    await page.addStyleTag({ content: `body * { visibility: hidden; } .shelf-stage, .shelf-stage * { visibility: visible; } ${id === "about" ? ".hello" : ".case-top"} .spot { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; } .case { animation: none; }` });
+    await page.evaluate(() => dispatchEvent(new Event("resize"))); await page.waitForTimeout(id === "about" ? 5600 : 3400);
+    const file = `public/media/things/${id}.webp`, { size } = await sharp(await page.screenshot()).webp({ quality: 82 }).toFile(file); console.log(file, Math.round(size / 1024), "KB");
+  }
+}));
+await sharp(Buffer.from(readFileSync("public/favicon.svg")), { density: 300 }).resize(180, 180).png().toFile("public/apple-touch-icon.png");
+await done();
