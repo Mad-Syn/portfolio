@@ -1,6 +1,6 @@
 import { CircleGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { at } from "../pace";
-import { canvasTexture, type Film, find, type Scene } from "../world";
+import { canvasTexture, casts, type Film, find, type Scene } from "../world";
 import { Board } from "../board";
 
 /** Nine rows of eleven. */
@@ -79,9 +79,11 @@ export function hall(f: Film): Scene {
       },
     ],
     update({ fx, S, cam }, dt, time) {
-      group.visible = S > at(5, 1.66);
+      // From two kilometres away one of them is smaller than a pixel, and the die shows the hall as one of its blocks.
+      group.visible = S > at(5, 1.66) && cam.now.far < 2000;
       if (!group.visible) return;
       // Nobody grows out of the floor in front of the lens: a row waits until the camera has passed its place, or flies over it.
+      casts(board.group, cam.now.far <= 60);
       const eye = cam.lens.position, room = (eye.z - (f.plan.tall ? 6.6 : 3.4) - FIRST) / GAP + Math.max(0, eye.y - floor - 2.7) * 7;
       const filled = Math.min(fx.get("crowd"), Math.max(0, room));
       grown.uFilled.value = filled; grown.uTime.value = time;

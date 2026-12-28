@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, Doub
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { Chalk } from "./chalk";
 import { DoublePendulum, PhysicalPendulum } from "./pendulum";
+import { weld } from "./fuse";
 import { shadows } from "./world";
 
 /** The writing surface in metres, its middle above the floor, and how far away the board waits before it rolls in. */
@@ -25,8 +26,11 @@ export class Board {
     box(W, H, 0.03, 0, UP, 0, face, 0.004);
     for (const s of [-1, 1]) { box(W + 0.08, 0.045, 0.055, 0, UP + s * (H / 2 + 0.018), 0); box(0.045, H + 0.08, 0.055, s * (W / 2 + 0.018), UP, 0); box(0.045, UP + H / 2, 0.04, s * (W / 2 - 0.16), (UP + H / 2) / 2 + 0.09, -0.05); box(0.05, 0.045, 0.72, s * (W / 2 - 0.16), 0.13, -0.05); }
     box(W - 0.32, 0.035, 0.035, 0, 0.42, -0.05); box(W * 0.5, 0.02, 0.09, 0, UP - H / 2 - 0.02, 0.06);
-    for (const [x, c] of [[-0.3, CHALK], [-0.18, CHALK], [0.22, BLUE]] as const) { const stick = new Mesh(new CylinderGeometry(0.008, 0.008, 0.08, 10), new MeshStandardMaterial({ color: c, roughness: 1 })); stick.rotation.z = Math.PI / 2; stick.position.set(x, UP - H / 2, 0.065); this.rolling.add(stick); }
-    for (const sx of [-1, 1]) for (const z of [-0.36, 0.26]) { const w = new Mesh(new TorusGeometry(WHEEL - 0.018, 0.018, 10, 22), rubber), hub = new Mesh(new CylinderGeometry(0.03, 0.03, 0.03, 14), frame), dot = new Mesh(new CylinderGeometry(0.006, 0.006, 0.034, 8), rubber); hub.rotation.x = Math.PI / 2; dot.rotation.x = Math.PI / 2; dot.position.set(0.018, 0, 0); w.add(hub, dot); w.position.set(sx * (W / 2 - 0.16), WHEEL, z); this.wheels.push(w); this.rolling.add(w); }
+    const sticks = { [CHALK]: new MeshStandardMaterial({ color: CHALK, roughness: 1 }), [BLUE]: new MeshStandardMaterial({ color: BLUE, roughness: 1 }) };
+    for (const [x, c] of [[-0.3, CHALK], [-0.18, CHALK], [0.22, BLUE]] as const) { const stick = new Mesh(new CylinderGeometry(0.008, 0.008, 0.08, 10), sticks[c]); stick.rotation.z = Math.PI / 2; stick.position.set(x, UP - H / 2, 0.065); this.rolling.add(stick); }
+    for (const sx of [-1, 1]) for (const z of [-0.36, 0.26]) { const w = new Mesh(new TorusGeometry(WHEEL - 0.018, 0.018, 10, 22), rubber), hub = new Mesh(new CylinderGeometry(0.03, 0.03, 0.03, 14), frame), dot = new Mesh(new CylinderGeometry(0.006, 0.006, 0.034, 8), rubber); hub.rotation.x = Math.PI / 2; dot.rotation.x = Math.PI / 2; dot.position.set(0.018, 0, 0); const at = [sx * (W / 2 - 0.16), WHEEL, z] as const, turning = new Group(); turning.add(w, dot); const [wheel] = weld(turning, [w, dot]); wheel.position.set(...at); this.wheels.push(wheel); hub.position.set(...at); this.rolling.add(hub); }
+    // The hub looks the same however far it has turned, so it may stay with the frame.
+    weld(this.rolling, [...this.rolling.children] as Mesh[]); this.rolling.add(...this.wheels);
     shadows(this.rolling);
     const sheet = new Group(); sheet.position.set(0, UP, 0.0165); this.rolling.add(sheet);
 
@@ -47,6 +51,7 @@ export class Board {
     const l = this.bar.length, w = 0.052, edge = (x: number, y: number, a: number, b: number) => { const g = new PlaneGeometry(a, b); g.translate(x, y, 0); flat(g, chalk, 0.001, this.plate); };
     edge(-w, -l / 2 + 0.02, 0.011, l); edge(w, -l / 2 + 0.02, 0.011, l); edge(0, 0.02, 2 * w + 0.011, 0.011); edge(0, 0.02 - l, 2 * w + 0.011, 0.011);
     flat(new CircleGeometry(0.013, 18), chalk, 0.002, this.plate); flat(new RingGeometry(0.018, 0.027, 26), blue, 0.002, this.plate).position.set(0, -l / 2, 0.002); flat(new CircleGeometry(0.008, 14), blue, 0.002, this.plate).position.set(0, -l / 2, 0.002);
+    weld(this.plate, [...this.plate.children] as Mesh[]);
     this.plate.position.set(...Board.B, 0); this.live.add(this.plate);
 
     const g = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(TRAIL * 6), 3)), age = new Float32Array(TRAIL * 2), index: number[] = [];

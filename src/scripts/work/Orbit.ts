@@ -1,10 +1,12 @@
-import { ACESFilmicToneMapping, DirectionalLight, Euler, Fog, Group, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, type ShadowMaterial, Vector3, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, DirectionalLight, Euler, Fog, Group, HemisphereLight, type InstancedMesh, Mesh, MeshDepthMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, type ShadowMaterial, Vector3, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Pose } from "../../data/show";
 import { asset } from "../../lib/asset";
 import { type Act, Actor } from "../film/Actor";
 import { loadClips } from "../film/clips";
+import { rehearse } from "../film/rehearse";
+import { Screen } from "../film/Screen";
 import { clamp } from "../util";
 import { ground, MAKERS } from "./things";
 import type { Thing } from "./things/kit";
@@ -27,24 +29,26 @@ export class Orbit {
   readonly ring: Wheel; readonly wall: Wall; private page = 1; over = -1;
 
   static async mount(host: HTMLElement, ids: string[], photos: Photo[]) {
-    const canvas = document.createElement("canvas"), context = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "high-performance" });
+    const canvas = document.createElement("canvas"), context = canvas.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "high-performance" });
     if (!context) throw new Error("WebGL 2 is missing");
     await document.fonts.ready;
-    return new Orbit(host, new WebGLRenderer({ canvas, context, alpha: true, antialias: true }), ids, photos);
+    return new Orbit(host, new WebGLRenderer({ canvas, context, alpha: true, antialias: false }), ids, photos);
   }
 
   private constructor(private readonly host: HTMLElement, private readonly gl: WebGLRenderer, private readonly ids: string[], photos: Photo[]) {
-    gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.setClearColor(0, 0);
+    gl.debug.checkShaderErrors = import.meta.env.DEV; this.screen = new Screen(gl, this.small); gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.setClearColor(0, 0);
     const pm = new PMREMGenerator(gl); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.42; pm.dispose();
     // What is far away fades into the white of the page.
     this.scene.fog = new Fog("#ffffff", FAR + 0.5, FAR + 21);
     const key = new DirectionalLight("#ffffff", 2.7), rim = new DirectionalLight("#cdeef6", 1.0); key.position.set(2.4, 10, 8.5); rim.position.set(-6, 5, -7);
-    key.castShadow = true; key.shadow.mapSize.setScalar(this.small ? 1536 : 2560); key.shadow.radius = 6; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; Object.assign(key.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8, near: 1, far: 34 });
+    key.castShadow = true; const fine = !this.small && this.screen.step === 0; key.shadow.mapSize.setScalar(fine ? 2560 : 1536); key.shadow.radius = fine || this.small ? 6 : 3.6; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; Object.assign(key.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8, near: 1, far: 34 });
     this.scene.add(key, rim, new HemisphereLight("#ffffff", "#aab4b8", 0.45));
     this.items = ids.map((id) => { const thing = MAKERS[id](), group = new Group(), shade = ground(), floor = new Mesh(new PlaneGeometry(6.4, 4.2), shade); floor.rotation.x = -Math.PI / 2; floor.position.z = -0.6; floor.receiveShadow = true; floor.renderOrder = -1; group.add(thing.group, floor); this.scene.add(group); return { id, thing, group, shade, on: 1, split: 0, hover: 0, x: 0, y: 0, r: 0, z: 0 }; });
     this.ring = new Wheel(ids.length); this.wall = new Wall(photos); this.scene.add(this.wall.group); this.seat = MAKERS.about(); this.seatGroup.add(this.seat.group); this.scene.add(this.seatGroup);
+    // three.js has one material for all shadows and prepares it again whenever the next thing is of another kind. Each kind gets its own.
+    const depth = [new MeshDepthMaterial(), new MeshDepthMaterial()]; this.scene.traverse((o) => { const m = o as InstancedMesh; if (m.isInstancedMesh && m.castShadow) m.customDepthMaterial = depth[+!!m.instanceColor]; });
     gl.domElement.setAttribute("aria-hidden", "true"); host.append(gl.domElement);
-    const size = () => { this.w = innerWidth; this.h = innerHeight; this.page = document.querySelector<HTMLElement>("[data-ring]")?.offsetHeight || this.h; gl.setPixelRatio(Math.min(devicePixelRatio, this.small ? 1.5 : 1.75)); gl.setSize(this.w, this.h, false); this.lens.aspect = this.w / this.h; this.lens.updateProjectionMatrix(); };
+    const size = () => { this.w = innerWidth; this.h = innerHeight; this.page = document.querySelector<HTMLElement>("[data-ring]")?.offsetHeight || this.h; this.screen.resize(this.w, this.h); this.lens.aspect = this.w / this.h; this.lens.updateProjectionMatrix(); };
     addEventListener("resize", size); size();
     addEventListener("pointermove", (e) => Object.assign(this.pointer, { x: (e.clientX / this.w) * 2 - 1, y: 1 - (e.clientY / this.h) * 2, at: performance.now() }), { passive: true });
     void this.welcome(); requestAnimationFrame(this.frame);
@@ -67,7 +71,7 @@ export class Orbit {
   private radius() { return clamp((this.w / this.h) * (VIEW / 2) * 0.725, 2.1, 6.9); }
   private async welcome() {
     const [body, moves] = await Promise.all([new GLTFLoader().loadAsync(asset(this.small ? "models/actor-lite.glb" : "models/actor.glb")), loadClips()]), him = (this.him = new Actor(body.scene, moves.clips, moves.bones, false));
-    this.scene.add(him.group); this.act = this.greet(him); this.act.next();
+    this.scene.add(him.group); this.act = this.greet(him); this.act.next(); this.first = rehearse(this.screen, this.scene, this.lens);
   }
   private *greet(him: Actor): Act {
     him.place(0, 0, 0, 0.12, "Fall", 0); him.mood.smile = 0.8; this.lift = 5;
@@ -127,11 +131,12 @@ export class Orbit {
         him.look.copy(a).lerp(this.wall.front, k1); him.update(dt);
       }
     }
-    this.gl.render(this.scene, this.lens);
+    if (this.first?.(dt)) this.first = null;
+    this.screen.draw(this.scene, this.lens); if (!this.first && this.time > 3) this.screen.watch(dt);
     if (!this.live) { this.live = true; this.host.classList.add("is-live"); document.documentElement.classList.add("has-shelf"); }
-    Object.assign(this.stats, { calls: this.gl.info.render.calls, triangles: this.gl.info.render.triangles, front: this.ids[this.ring.front], photo: this.wall.wheel.front, hung: this.wall.hung, around: +this.around.toFixed(2), hall: +this.hall.toFixed(2), out: +this.out.toFixed(2), here: !!him, greeting: !!this.act });
+    Object.assign(this.stats, { calls: this.screen.calls, triangles: this.screen.triangles, step: this.screen.step, front: this.ids[this.ring.front], photo: this.wall.wheel.front, hung: this.wall.hung, around: +this.around.toFixed(2), hall: +this.hall.toFixed(2), out: +this.out.toFixed(2), here: !!him, greeting: !!this.act });
   };
-  private live = false;
+  private live = false; private readonly screen: Screen; private first: ((dt: number) => boolean) | null = null;
   /** `hold` lets scripts/still.mjs pose a thing for its picture. */
   readonly stats: Record<string, unknown> = (window.__work = { hold: (pose: Pose) => this.hold(pose) });
 }

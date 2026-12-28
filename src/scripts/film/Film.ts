@@ -17,6 +17,7 @@ import { medal } from "./scenes/05-medal";
 import { door } from "./scenes/06-door";
 import { hall } from "./scenes/07-class";
 import { chip } from "./scenes/08-chip";
+import { rehearse } from "./rehearse";
 import { Stage } from "./Stage";
 import { at, LONG } from "./pace";
 import { onFrame, onResize, page, stageIs, yOf } from "./Timeline";
@@ -158,7 +159,7 @@ export async function mountFilm(host: HTMLElement) {
   });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stats.lost++; });
 
-  let frames = 0, since = performance.now(), gate = Infinity, lag = 0;
+  let frames = 0, since = performance.now(), gate = Infinity, lag = 0, rest: ((dt: number) => boolean) | null = null;
   const frame = () => {
     if (motion.paused) return;
     S = page.S;
@@ -172,13 +173,14 @@ export async function mountFilm(host: HTMLElement) {
     bodyUniforms.uDark.value += (+(want === "dark") - bodyUniforms.uDark.value) * (1 - Math.exp(-dt * 5));
     over = Math.max(0, over - dt);
     bodyUniforms.uOver.value += (Math.min(1, over) - bodyUniforms.uOver.value) * (1 - Math.exp(-dt * 4));
-    bodyUniforms.uTime.value = page.time; bodyUniforms.uPixel.value = canvas.height * 1.4;
+    bodyUniforms.uTime.value = page.time; bodyUniforms.uPixel.value = stage.screen.height * 1.4;
 
     const { cam, lattice: { u } } = f;
     // Where the camera had to wait it catches up softly once it may go on.
     const next = director.gate; if (next !== gate) { lag += Math.min(page.soft, gate) - Math.min(page.soft, next); gate = next; }
     lag *= Math.exp(-dt * 2.6);
     cam.update(Math.min(page.soft, gate) + lag, him.pos, him.headAt(focus), dt, page.time, page.w / page.h);
+    f.lattice.face(cam.lens);
     // He looks at the visitor, or at the pointer while it is moving.
     const p0 = page.pointer, fresh = performance.now() - p0.moved < 3500;
     if (fresh) him.look.set(p0.x, p0.y, 0.5).unproject(cam.lens).sub(cam.lens.position).normalize().multiplyScalar(cam.now.far * 0.55).add(cam.lens.position); else him.look.copy(cam.lens.position);
@@ -193,11 +195,13 @@ export async function mountFilm(host: HTMLElement) {
     const big = twin.group.visible && cam.now.far > 60;
     if (big) focus.set(end.origin.x, end.origin.y + end.scale * 0.8, end.origin.z); else focus.copy(him.pos).setY(him.pos.y + 0.6);
     stage.light(focus, big ? end.scale * 1.5 : S > at(4, 1.5) && S < at(5, 1.8) ? 7.5 : 5, bodyUniforms.uDark.value);
-    stage.renderer.render(stage.scene, cam.lens);
+    if (rest?.(dt)) { rest = null; stats.ready = true; }
+    u.uSoft.value = +stage.screen.sampled; stage.screen.paper(1 - bodyUniforms.uDark.value);
+    stage.screen.draw(stage.scene, cam.lens);
     frames++;
-    if (stats.ready) stage.watch(dt);
+    if (stats.ready) stage.screen.watch(dt);
     const now = performance.now();
-    if (now - since > 500) { Object.assign(stats, { fps: Math.round((frames * 1000) / (now - since)), calls: stage.renderer.info.render.calls, triangles: stage.renderer.info.render.triangles, step: stage.step }); frames = 0; since = now; }
+    if (now - since > 500) { Object.assign(stats, { fps: Math.round((frames * 1000) / (now - since)), calls: stage.screen.calls, triangles: stage.screen.triangles, step: stage.screen.step }); frames = 0; since = now; }
   };
 
   // Everything of the first scene is compiled before he falls, so the fall itself never waits.
@@ -206,6 +210,6 @@ export async function mountFilm(host: HTMLElement) {
   await stage.renderer.compileAsync(stage.scene, f.cam.lens);
   onFrame(frame);
   host.classList.add("is-live");
-  void later.then(async (g) => { props = g.scene; scenes.forEach((s) => s.props?.(f, props!)); await stage.renderer.compileAsync(stage.scene, f.cam.lens); stage.warm(); setTimeout(() => stage.warm(), 1800); stats.ready = true; });
+  void later.then(async (g) => { props = g.scene; scenes.forEach((s) => s.props?.(f, props!)); await stage.renderer.compileAsync(stage.scene, f.cam.lens); stage.warm(); setTimeout(() => stage.warm(), 1800); rest = rehearse(stage.screen, stage.scene, f.cam.lens); });
   return f;
 }

@@ -1,4 +1,5 @@
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShaderMaterial } from "three";
+import { weld } from "../../film/fuse";
 import { canvasTexture } from "../../film/world";
 import { CYAN, matte, part, slab, solid, type Thing } from "./kit";
 
@@ -12,7 +13,8 @@ const clock = () => canvasTexture(420, 300, (g, w, h) => { g.fillStyle = "#1f9ab
 export function windows(): Thing {
   const group = new Group(), set = new Group(), panel = solid(new Mesh(slab(W, H, 0.07, 0.12, 0.014), new MeshStandardMaterial({ color: "#3a444a", roughness: 0.30, metalness: 0.7, envMapIntensity: 1.8 })));
   const dock = new Mesh(slab(1.7, 0.24, 0.05, 0.07, 0.008), matte("#20262a", 0.35, 0.3)); dock.position.set(0, -H / 2 + 0.24, 0.10);
-  for (let i = 0; i < 6; i++) { const key = new Mesh(slab(0.16, 0.16, 0.03, 0.04, 0.005), i === 4 ? matte(CYAN, 0.4) : matte("#56626a", 0.4)); key.position.set(-0.62 + i * 0.248, -H / 2 + 0.24, 0.145); set.add(key); }
+  const keys = new Group(); for (let i = 0; i < 6; i++) { const key = new Mesh(slab(0.16, 0.16, 0.03, 0.04, 0.005), i === 4 ? matte(CYAN, 0.4) : matte("#56626a", 0.4)); key.position.set(-0.62 + i * 0.248, -H / 2 + 0.24, 0.145); keys.add(key); }
+  weld(keys, [...keys.children] as Mesh[]); set.add(keys);
   // The wallpaper is only light: the cyan of the film, coming up from below.
   const wall = new Mesh(new PlaneGeometry(W - 0.12, H - 0.12), new MeshBasicMaterial({ toneMapped: false, map: canvasTexture(900, 550, (g, w, h) => { const r = g.createRadialGradient(w * 0.62, h * 1.15, 20, w * 0.62, h * 1.15, h * 1.55); r.addColorStop(0, "#5cc7de"); r.addColorStop(0.32, "#1f86a1"); r.addColorStop(0.70, "#0c323d"); r.addColorStop(1, "#071418"); g.fillStyle = r; g.fillRect(0, 0, w, h); }) })); wall.position.z = 0.037; set.add(wall);
   const flat = (w: number, h: number, map: ReturnType<typeof code>) => { const g = new Group(), back = solid(new Mesh(slab(w, h, 0.03, 0.05, 0.006), matte("#0b0e10", 0.4))), face = new Mesh(new PlaneGeometry(w - 0.05, h - 0.05), new MeshStandardMaterial({ map, roughness: 0.5, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.55 })); face.position.z = 0.0165; g.add(back, face); return g; };

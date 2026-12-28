@@ -111,7 +111,7 @@ void main() {
   vec2 b = min(vUv, 1.0 - vUv);
   float frame = smoothstep(0.016, 0.0, min(b.x, b.y));
   float r = length(vec3(vP.x + 1.2, vP.y + 1.35, vP.z));
-  float ring = uHit * exp(-pow(r - (1.0 - uHit) * 6.0, 2.0) * 2.5) * 2.4;
+  float ring = uHit > 0.002 ? uHit * exp(-pow(r - (1.0 - uHit) * 6.0, 2.0) * 2.5) * 2.4 : 0.0;
   // Fermi's sea never sleeps: slow bands run through the slab.
   float band = 0.5 + 0.5 * sin(vP.y * 2.1 - uTime * 1.6 + sin(vP.z * 0.9 + uTime * 0.7) * 1.4);
   float a = 0.085 + 0.10 * pow(edge, 2.0) + mesh * (0.10 + 0.22 * band + ring) + frame * 0.75 + ring * 0.25 + 0.05 * band;

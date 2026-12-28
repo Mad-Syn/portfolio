@@ -11,7 +11,13 @@ export function slab(w: number, h: number, d: number, r = 0.06, bevel = 0.012) {
   g.translate(0, 0, -d / 2 + bevel);
   return g;
 }
-export const matte = (color: string | Color, roughness = 0.55, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness });
+const paints = new Map<string, MeshStandardMaterial>();
+/** Plain paint. Everything of the same colour shares it, so nobody may change it later. */
+export function matte(color: string | Color, roughness = 0.55, metalness = 0) {
+  const c = new Color(color), key = [c.getHex(), roughness, metalness].join(); let m = paints.get(key);
+  if (!m) paints.set(key, (m = new MeshStandardMaterial({ color: c, roughness, metalness })));
+  return m;
+}
 export const solid = (m: Mesh) => { m.castShadow = m.receiveShadow = true; return m; };
 export const ease = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 export const part = (on: number, a: number, b: number) => ease((on - a) / (b - a));

@@ -1,4 +1,4 @@
-import { CanvasTexture, Color, type Group, LinearFilter, LinearMipmapLinearFilter, type Mesh, type MeshStandardMaterial, type Object3D, SRGBColorSpace, Texture, TextureLoader } from "three";
+import { CanvasTexture, Color, DoubleSide, FrontSide, type Group, LinearFilter, LinearMipmapLinearFilter, type Material, type Mesh, type MeshStandardMaterial, type Object3D, SRGBColorSpace, Texture, TextureLoader } from "three";
 import { asset } from "../../lib/asset";
 import type { Actor, Act } from "./Actor";
 import type { Camera } from "./Camera";
@@ -58,6 +58,17 @@ export interface Scene { group?: Object3D; beats: Beat[]; props?(f: Film, props:
 export const find = (g: Object3D, name: string) => { const o = g.getObjectByName(name); if (!o) throw new Error(`${name} is missing`); return o; };
 export const paint = (o: Object3D, fn: (m: MeshStandardMaterial) => void) => o.traverse((c) => { const m = (c as Mesh).material; if (m) (Array.isArray(m) ? m : [m]).forEach((x) => fn(x as MeshStandardMaterial)); });
 export const shadows = (o: Object3D, cast = true, receive = true) => o.traverse((c) => { c.castShadow = cast; c.receiveShadow = receive; });
+
+/** Whether a thing throws a shadow at the moment. Where nobody could see it, the shadow map is spared the work. */
+const casting = new WeakMap<Object3D, { on: boolean; all: Object3D[] }>();
+export function casts(o: Object3D, on: boolean) {
+  let c = casting.get(o);
+  if (!c) { const all: Object3D[] = []; o.traverse((x) => { if (x.castShadow) all.push(x); }); casting.set(o, (c = { on: true, all })); }
+  if (c.on !== on) { c.on = on; for (const x of c.all) x.castShadow = on; }
+}
+const outsides = new WeakMap<Material, Material>();
+/** For things that are closed all round: their inside is never seen, so it is not drawn. */
+export const closed = <T extends Object3D>(o: T) => { o.traverse((c) => { const m = (c as Mesh).material as Material | undefined; if (!m) return; let out = outsides.get(m); if (!out) { out = m.clone(); out.side = FrontSide; out.shadowSide = DoubleSide; outsides.set(m, out); } (c as Mesh).material = out; }); return o; };
 
 export function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;

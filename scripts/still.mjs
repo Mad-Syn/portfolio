@@ -11,7 +11,7 @@ mkdirSync("public/media/film", { recursive: true });
 const { browser, url, done } = await open();
 if (process.argv[2] !== "things") await Promise.all([["", 1440, 900, 1], ["-tall", 520, 613, 1.5]].flatMap(([name, width, height, deviceScaleFactor]) => [SCENES.slice(0, 4), SCENES.slice(4)].map(async (list, half) => {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor });
-  await page.goto(`${url}?sky=day`);
+  await page.goto(`${url}?sky=day&quality=0`);
   await page.waitForFunction(() => window.__film?.ready);
   await page.addStyleTag({ content: ".pin, .bar { opacity: 0 !important; }" });
   for (const [i, [S, wait]] of list.entries()) {
@@ -25,8 +25,8 @@ mkdirSync("public/media/things", { recursive: true });
 const keep = async (id, picture) => { const file = `public/media/things/${id}.webp`, { size } = await sharp(picture).resize(960, 576).webp({ quality: 82 }).toFile(file); console.log(file, Math.round(size / 1024), "KB"); }, only = "body * { visibility: hidden; } .work-stage, .work-stage * { visibility: visible; }";
 await Promise.all([
   // He sits at the right of the first screen.
-  (async () => { const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); await page.goto(`${url}work/`); await page.addStyleTag({ content: only }); await page.waitForFunction(() => window.__work?.here && !window.__work.greeting); await page.waitForTimeout(800); await keep("about", await page.screenshot({ clip: { x: 870, y: 235, width: 1050, height: 630 } })); })(),
-  ...[["cvd", "mos2-thesis", "urbanpulse"], ["wayland-desktop", "brin-andreev", "thm-lab"], ["pemfc", "weak-lensing", "biosensor"]].map(async (ids) => { const page = await browser.newPage({ viewport: { width: 960, height: 576 } }); for (const id of ids) { await page.goto(`${url}work/${id}/`); await page.addStyleTag({ content: only }); await page.waitForFunction(() => window.__work?.hold); await page.evaluate(() => window.__work.hold({ x: 0, y: 0, zoom: 1.56, yaw: 0, pitch: 0.2, on: 1 })); await page.waitForTimeout(5200); await keep(id, await page.screenshot()); } }),
+  (async () => { const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); await page.goto(`${url}work/?quality=0`); await page.addStyleTag({ content: only }); await page.waitForFunction(() => window.__work?.here && !window.__work.greeting); await page.waitForTimeout(800); await keep("about", await page.screenshot({ clip: { x: 870, y: 235, width: 1050, height: 630 } })); })(),
+  ...[["cvd", "mos2-thesis", "urbanpulse"], ["wayland-desktop", "brin-andreev", "thm-lab"], ["pemfc", "weak-lensing", "biosensor"]].map(async (ids) => { const page = await browser.newPage({ viewport: { width: 960, height: 576 } }); for (const id of ids) { await page.goto(`${url}work/${id}/?quality=0`); await page.addStyleTag({ content: only }); await page.waitForFunction(() => window.__work?.hold); await page.evaluate(() => window.__work.hold({ x: 0, y: 0, zoom: 1.56, yaw: 0, pitch: 0.2, on: 1 })); await page.waitForTimeout(5200); await keep(id, await page.screenshot()); } }),
 ]);
 await sharp(Buffer.from(readFileSync("public/favicon.svg")), { density: 300 }).resize(180, 180).png().toFile("public/apple-touch-icon.png");
 await done();

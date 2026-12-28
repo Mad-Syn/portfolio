@@ -1,6 +1,6 @@
 import { Box3, Group, type Camera, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from "three";
 import { at } from "../pace";
-import { canvasTexture, type Film, find, type Scene, shadows } from "../world";
+import { canvasTexture, casts, closed, type Film, find, type Scene, shadows } from "../world";
 
 /** The window of the chip in metres, as the model builder cut it, and one metre of the desk in metres of the film. */
 const WINDOW = { w: 0.054, d: 0.0076 }, BODY = 0.0230, BED = 0.735 + 0.0030 + 0.0028, K = 5600;
@@ -53,6 +53,8 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
   const uInk = { value: 0 };
   const plate = new Mesh(new PlaneGeometry(WINDOW.w * K * 1.004, WINDOW.d * K * 1.02), new ShaderMaterial({ uniforms: { uInk, uMap: { value: die() } }, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform sampler2D uMap; uniform float uInk; varying vec2 vUv; void main() { gl_FragColor = vec4(mix(vec3(1.0), texture2D(uMap, vUv).rgb, uInk), 1.0);\n#include <colorspace_fragment>\n}" }));
   plate.rotation.x = -Math.PI / 2; plate.position.copy(middle); plate.position.y -= 0.08; plate.visible = false;
+  // As long as the floor covers the whole picture it is drawn first, and what lies under it costs nothing.
+  plate.renderOrder = -1;
   const all = new Group(); all.add(group, plate);
   const ray = new Vector3();
   let inked = false, laptop: Object3D | null = null, turn = 0, near = 0, leaving = false; const box = new Box3(), corner = new Vector3(); const screen = new MeshBasicMaterial({ toneMapped: false }), HOME = new Vector3(SITS.x, 0.735 + 0.0075, SITS.z + 0.185);
@@ -76,8 +78,9 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
       find(laptop, "LidPivot").rotation.x = -1.90;
       (find(laptop, "ScreenPlane") as Mesh).material = screen; screen.map = upright(code()); screen.needsUpdate = true;
       group.add(laptop);
-      put("Desk", 0, 0, 0); put("Chair", SITS.x, 0, SITS.z - 0.33, Math.PI); put("Lamp", 0.56, 0.735, -0.20, 2.7); put("Mug", -0.36, 0.735, 0.02, 2.4);
-      put("Chip", CHIP.x, 0.735, CHIP.z).traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m) m.envMapIntensity = 1.4; });
+      // The desk fills the picture behind everything else: drawn last, it only costs what is left to see of it.
+      closed(put("Desk", 0, 0, 0)).traverse((o) => { o.renderOrder = 1; }); put("Chair", SITS.x, 0, SITS.z - 0.33, Math.PI); put("Lamp", 0.56, 0.735, -0.20, 2.7); put("Mug", -0.36, 0.735, 0.02, 2.4);
+      closed(put("Chip", CHIP.x, 0.735, CHIP.z)).traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m) m.envMapIntensity = 1.4; });
     },
     beats: [{
       name: "chip", from: at(7, 1.42),
@@ -102,7 +105,9 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
       const far = cam.now.far, on = S > at(6, 1.54);
       plate.visible = on && far > 16;
       // The rim of the window comes in from the edges of the picture: it is only drawn once it lies outside of it.
-      group.visible = twin.group.visible = on && far > 27;
+      group.visible = twin.group.visible = on && far > 27; f.him.group.visible = far < 2000;
+      // The sun shines either on the hall or on the desk, as in Film.ts: whatever stands in the other one is kilometres away from the light.
+      if (laptop) { casts(group, far > 60); casts(twin.group, far > 60); casts(f.him.group, far <= 60); }
       const t = Math.min(1, Math.max(0, (far - 60) / 190)); uInk.value = t * t * (3 - 2 * t);
       // For a moment the header lies on the black body of the chip. Then it is white.
       let dark = false;

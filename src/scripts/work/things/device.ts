@@ -1,4 +1,4 @@
-import { Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, SphereGeometry } from "three";
+import { Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial } from "three";
 import data from "../../../data/thesis.generated.json";
 import type { Thing } from "./kit";
 import { part } from "./kit";
@@ -7,7 +7,8 @@ import { part } from "./kit";
  *  was calculated on each (the only geometry whose states were kept). */
 export function device(): Thing {
   const group = new Group(), tilt = new Group(), S = 5.3 / 2166, sites = data.sites as unknown as [number, number, number, number, number][];
-  const balls = new InstancedMesh(new SphereGeometry(1, 12, 9), new MeshStandardMaterial({ roughness: 0.36, metalness: 0.1, envMapIntensity: 1.2 }), sites.length), m = new Matrix4(), c = new Color(), lit = new Color("#16a9cf");
+  // An atom is a few pixels wide here: eighty faces are round enough, and there are 1920 of them.
+  const balls = new InstancedMesh(new IcosahedronGeometry(1, 1), new MeshStandardMaterial({ roughness: 0.36, metalness: 0.1, envMapIntensity: 1.2 }), sites.length), m = new Matrix4(), c = new Color(), lit = new Color("#16a9cf");
   const base = { lead: [new Color("#aab6bb"), new Color("#e3e9eb")], gate: [new Color("#1d2327"), new Color("#3a4449")] };
   const lay = (split: number) => { sites.forEach(([x, y, orbitals, region], i) => { const mo = orbitals === 5, r = mo ? 0.044 : 0.034; balls.setMatrixAt(i, m.makeScale(r, r, r).setPosition(x * S + (region === 1 ? 0 : Math.sign(x) * 0.55 * split), (mo ? 0 : i % 2 ? 0.045 : -0.045) + (region === 1 ? 0.30 * split : 0), y * S * 2.4)); }); balls.instanceMatrix.needsUpdate = true; };
   let was = 0; lay(0);

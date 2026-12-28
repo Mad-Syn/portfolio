@@ -1,6 +1,7 @@
 import { BufferAttribute, type Bone, type BufferGeometry, Color, Group, type IUniform, type Mesh, MeshStandardMaterial, Quaternion, ShaderMaterial, SkinnedMesh, Vector2, Vector3 } from "three";
 import { type Clip, type ClipName, Pose } from "./clips";
 import { clamp } from "../util";
+import { shadowOf } from "./fuse";
 
 /** A piece of acting. It runs a frame at a time, `yield` hands back the seconds that have passed. */
 export type Act = Generator<void, void, number>;
@@ -50,12 +51,13 @@ export class Actor {
 
   constructor(readonly model: Group, readonly clips: Record<ClipName, Clip>, names: string[], points = true) {
     this.group.add(model);
+    const body: SkinnedMesh[] = [];
     model.traverse((o) => {
       if ((o as Bone).isBone) this.bones[o.name] = o as Bone;
       const m = o as SkinnedMesh;
       if (!m.isSkinnedMesh) return;
       m.frustumCulled = false; m.castShadow = true; m.receiveShadow = m.name !== "Eyes";
-      dress(m.material as MeshStandardMaterial);
+      dress(m.material as MeshStandardMaterial); body.push(m);
       if (m.morphTargetDictionary) this.masks.push({ mesh: m, index: m.morphTargetDictionary });
     });
     this.order = names.map((n) => this.bones[n]);
@@ -65,6 +67,9 @@ export class Actor {
     this.pose = new Pose(names.length); this.from = new Pose(names.length);
     this.clip = clips.Fall;
     this.pose.sample(this.clip, 0);
+    // A copy of him comes with a skeleton for every mesh. They all are the same one, and it only has to be worked out once.
+    for (const m of body) if (m.skeleton !== body[0].skeleton && m.skeleton.bones.every((b, i) => b === body[0].skeleton.bones[i])) { m.skeleton.dispose(); m.bind(body[0].skeleton, m.bindMatrix); }
+    const shadow = shadowOf(body); if (shadow) model.add(shadow);
     if (points) this.scatter();
   }
 
@@ -73,7 +78,7 @@ export class Actor {
     const material = new ShaderMaterial({ uniforms: bodyUniforms, vertexShader: POINTS_V, fragmentShader: POINTS_F, transparent: true, depthWrite: false });
     this.model.traverse((o) => {
       const m = o as SkinnedMesh;
-      if (!m.isSkinnedMesh || m.name === "Trims" || m.name === "Patches") return;
+      if (!m.isSkinnedMesh || m.name === "Trims" || m.name === "Patches" || m.customDepthMaterial) return;
       const g = (m.geometry as BufferGeometry).clone();
       g.setIndex(null); g.morphAttributes = {};
       const seed = new Float32Array(g.attributes.position.count);

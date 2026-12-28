@@ -1,4 +1,5 @@
 import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3 } from "three";
+import { weld } from "../../film/fuse";
 import { CYAN, matte, part, slab, solid, type Thing } from "./kit";
 
 const N = 9, CELL = 0.52, ROAD = 0.17;
@@ -10,8 +11,9 @@ export function city(): Thing {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const d = Math.hypot(i - 5.2, j - 3.4), k = i * 31 + j * 7, tall = Math.max(0.10, 0.95 * Math.exp(-d * d * 0.13) + 0.26 * rand(k)); if (rand(k + 5) < 0.09) continue; const x = -half + (i + 0.5) * CELL, z = -half + (j + 0.5) * CELL, w = CELL - ROAD; if (rand(k + 9) < 0.4) { lots.push([x - w / 4, z, w / 2 - 0.02, w, tall], [x + w / 4, z, w / 2 - 0.02, w, tall * (0.5 + 0.5 * rand(k + 3))]); } else lots.push([x, z, w, w, tall]); }
   const blocks = new InstancedMesh(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0), matte("#e4eaec", 0.72), lots.length); blocks.castShadow = blocks.receiveShadow = true;
   const cars = new InstancedMesh(new BoxGeometry(0.095, 0.045, 0.05), new MeshBasicMaterial({ color: new Color("#1f9ab8"), toneMapped: false }), 120);
-  const eyes: Mesh[] = [], glow = new MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.24, side: DoubleSide, depthWrite: false });
-  for (const [i, j] of [[2, 2], [6, 3], [4, 6], [7, 7], [2, 7], [5, 1]]) { const x = -half + i * CELL, z = -half + j * CELL, pole = new Group(), stick = solid(new Mesh(new CylinderGeometry(0.012, 0.012, 0.86, 10), matte("#15181b", 0.4))); stick.position.y = 0.43; const head = solid(new Mesh(new BoxGeometry(0.10, 0.055, 0.055), matte("#15181b", 0.4))); head.position.y = 0.87; const beam = new Mesh(new ConeGeometry(0.30, 0.82, 32, 1, true), glow); beam.position.y = 0.43; pole.add(stick, head, beam); pole.position.set(x, 0.12, z); turn.add(pole); eyes.push(beam); }
+  const eyes: Mesh[] = [], poles = new Group(), glow = new MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.24, side: DoubleSide, depthWrite: false });
+  for (const [i, j] of [[2, 2], [6, 3], [4, 6], [7, 7], [2, 7], [5, 1]]) { const x = -half + i * CELL, z = -half + j * CELL, stick = solid(new Mesh(new CylinderGeometry(0.012, 0.012, 0.86, 10), matte("#15181b", 0.4))); stick.position.set(x, 0.55, z); const head = solid(new Mesh(new BoxGeometry(0.10, 0.055, 0.055), matte("#15181b", 0.4))); head.position.set(x, 0.99, z); const beam = new Mesh(new ConeGeometry(0.30, 0.82, 32, 1, true), glow); beam.position.set(x, 0.55, z); poles.add(stick, head); turn.add(beam); eyes.push(beam); }
+  weld(poles, [...poles.children] as Mesh[]); turn.add(poles);
   // A report comes in, and the way to it lights up street by street.
   const way: [number, number][] = [[1, 8], [1, 6], [3, 6], [3, 4], [6, 4], [6, 2], [8, 2]], legs = way.slice(1).map(([i, j], n) => { const [a, b] = way[n], x0 = -half + a * CELL, z0 = -half + b * CELL, x1 = -half + i * CELL, z1 = -half + j * CELL, long = Math.hypot(x1 - x0, z1 - z0) + 0.055, leg = new Mesh(new BoxGeometry(1, 0.02, 0.055).translate(0.5, 0, 0), new MeshBasicMaterial({ color: new Color("#22b3d6"), toneMapped: false })); leg.position.set(x0, 0.136, z0); leg.rotation.y = -Math.atan2(z1 - z0, x1 - x0); leg.userData.long = long; turn.add(leg); return leg; });
   const goal = solid(new Mesh(new ConeGeometry(0.11, 0.34, 24).rotateX(Math.PI).translate(0, 0.17, 0), new MeshBasicMaterial({ color: CYAN, toneMapped: false }))); goal.position.set(-half + 8 * CELL, 0.16, -half + 2 * CELL); turn.add(goal);

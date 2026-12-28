@@ -1,6 +1,7 @@
 /* The home page: seven tall sections. Their words stay put while the stage behind and in front of them plays. */
 .film-back { position: fixed; inset: 0; z-index: 0; background: var(--bg); transition: background-color 0.7s ease; }
-.film-back::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease; background: linear-gradient(#8fd0e2 0%, #cfeaf2 34%, #f3fafc 62%, #ffffff 82%); }
+/* Firefox paints the whole sky again for every frame of its fade. In fourteen steps, each too small to see, it paints it fourteen times. */
+.film-back::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s steps(14); background: linear-gradient(#8fd0e2 0%, #cfeaf2 34%, #f3fafc 62%, #ffffff 82%); }
 [data-sky="sunset"] .film-back::before { background: linear-gradient(#5bb0c6 0%, #97d0df 32%, #e2f2f7 60%, #ffffff 84%); }
 [data-sky="night"] .film-back::before { background: radial-gradient(120% 60% at 30% 105%, rgba(31, 154, 184, 0.55), transparent 70%), linear-gradient(#050708, #0f0f0f 70%); }
 [data-scene="1"] .film-back::before { opacity: 1; }

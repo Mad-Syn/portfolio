@@ -1,4 +1,7 @@
-import { Color, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, Vector3 } from "three";
+import { type Camera, Color, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, Vector3 } from "three";
+
+/** Where its light comes from, and how many directions it is sorted for. */
+const KEY = new Vector3(0.45, 0.8, 0.4).normalize(), UP = new Vector3(0, 1, 0), WAYS = 8, look = new Vector3();
 
 /** Distance between neighbours in the honeycomb, in the film's metres. Close enough together to run on. */
 const D = 0.42, ROW = D * Math.sqrt(3) / 2;
@@ -36,9 +39,10 @@ export class Lattice {
   readonly mesh: Mesh;
   readonly u = {
     uTime: { value: 0 }, uDark: { value: 0 }, uActor: { value: new Vector3(0, 0, 0) }, uWeight: { value: 0 }, uWave: { value: 99 }, uOrigin: { value: new Vector3() }, uTrail: { value: -99 }, uRun: { value: 0 }, uOver: { value: 0 }, uSize: { value: 1 },
-    uCyan: { value: new Color("#1f9ab8") }, uKey: { value: new Vector3(0.45, 0.8, 0.4).normalize() },
+    uCyan: { value: new Color("#1f9ab8") }, uKey: { value: KEY.clone() }, uUp: { value: UP.clone() }, uSoft: { value: 1 },
   };
   readonly count: number;
+  readonly face: (camera: Camera) => void;
 
   constructor(p: LatticePlan) {
     const pos: number[] = [], info: number[] = [], inName = letters(p.name);
@@ -67,18 +71,32 @@ export class Lattice {
     const g = new InstancedBufferGeometry();
     g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
-    g.setAttribute("aAtom", new InstancedBufferAttribute(new Float32Array(pos), 4));
-    g.setAttribute("aInfo", new InstancedBufferAttribute(new Float32Array(info), 4));
-    this.count = g.instanceCount = pos.length / 4;
+    const n = (this.count = g.instanceCount = pos.length / 4);
+    /** The atoms from the nearest to the farthest, seen from one side. What is hidden then costs nothing, because the ball in front is there first. */
+    const sorted = (way: number) => {
+      const a = (way / WAYS) * 2 * Math.PI, x = Math.sin(a), z = Math.cos(a), far = Float32Array.from({ length: n }, (_, i) => pos[i * 4] * x + pos[i * 4 + 2] * z + pos[i * 4 + 1] * 0.5), order = Array.from({ length: n }, (_, i) => i).sort((i, j) => far[j] - far[i]);
+      const at = new Float32Array(n * 4), what = new Float32Array(n * 4);
+      order.forEach((from, to) => { for (let k = 0; k < 4; k++) { at[to * 4 + k] = pos[from * 4 + k]; what[to * 4 + k] = info[from * 4 + k]; } });
+      return [new InstancedBufferAttribute(at, 4), new InstancedBufferAttribute(what, 4)] as const;
+    };
+    const ways: ReturnType<typeof sorted>[] = []; let way = 0;
+    const turn = (to: number) => { way = to; const [atoms, what] = (ways[to] ??= sorted(to)); g.setAttribute("aAtom", atoms); g.setAttribute("aInfo", what); };
+    turn(0);
     this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, alphaToCoverage: true }));
+    /** Called with the camera of every frame: the light as this camera sees it, and the order that suits it. */
+    this.face = (camera) => {
+      this.u.uKey.value.copy(KEY).transformDirection(camera.matrixWorldInverse); this.u.uUp.value.copy(UP).transformDirection(camera.matrixWorldInverse);
+      camera.getWorldDirection(look); const a = (Math.atan2(-look.x, -look.z) / (2 * Math.PI)) * WAYS, off = Math.abs(((a - way + WAYS * 1.5) % WAYS) - WAYS / 2);
+      if (off > 0.6 && Math.hypot(look.x, look.z) > 0.15) turn((Math.round(a) + WAYS) % WAYS);
+    };
     this.mesh.frustumCulled = false;
   }
 }
 
 const VERT = /* glsl */ `
 attribute vec4 aAtom, aInfo;
-uniform float uTime, uWeight, uWave, uTrail, uRun, uOver, uSize; uniform vec3 uActor, uOrigin;
-varying vec2 vUv; varying vec4 vInfo; varying vec3 vMid; varying float vLit, vR, vStep;
+uniform float uTime, uDark, uWeight, uWave, uTrail, uRun, uOver, uSize; uniform vec3 uActor, uOrigin;
+varying vec2 vUv; flat varying vec3 vBase; flat varying vec2 vLit;
 void main() {
   // Once he has left the sheet it goes atom by atom, and the words of the first level stand free.
   vec3 c = aAtom.xyz; float R = aAtom.w * smoothstep(0.0, 0.45, uSize * 1.45 - aInfo.z);
@@ -94,35 +112,36 @@ void main() {
   c.y -= uWeight * 0.055 * exp(-d * d * 1.1);
   float name = aInfo.y * smoothstep(-0.2, 0.5, uTrail - c.x + (aInfo.z - 0.5) * 0.9);
   float behind = uActor.x - c.x;
-  vStep = uRun * smoothstep(0.55, 0.18, abs(c.z - uActor.z)) * smoothstep(-0.25, 0.0, behind) * smoothstep(4.2, 0.2, behind);
-  vLit = max(name, vStep);
+  float step_ = uRun * smoothstep(0.55, 0.18, abs(c.z - uActor.z)) * smoothstep(-0.25, 0.0, behind) * smoothstep(4.2, 0.2, behind);
+  float lit = max(name, step_);
   c.y += 0.12 * name * (0.75 + 0.25 * sin(uTime * 2.6 + c.x * 1.3)); R *= 1.0 + 0.10 * name;
-  vUv = position.xy; vInfo = aInfo; vMid = c; vR = R;
+  vUv = position.xy;
+  // Whatever is the same all over one ball is worked out here, once, and not again for every pixel of it.
+  // Molybdenum darker, sulfur white. In the dark both sink, and only an edge of light is left.
+  vec3 day = mix(vec3(0.93, 0.95, 0.96), vec3(0.52, 0.57, 0.60), aInfo.x), night = mix(vec3(0.075, 0.10, 0.115), vec3(0.030, 0.038, 0.045), aInfo.x);
+  vBase = mix(day, night, uDark);
+  // The dark under him.
+  vec2 under = c.xz - uActor.xz - vec2(-0.10, -0.08);
+  vLit = vec2(lit, 1.0 - 0.55 * uWeight * exp(-dot(under, under) * 5.5) * (1.0 - 0.6 * step_));
   vec4 mv = viewMatrix * vec4(c, 1.0);
   // Seen from an angle a ball is a little larger than its middle section, and it hides what lies behind that section.
   mv.xy += position.xy * R * 1.04;
   gl_Position = projectionMatrix * mv;
 }`;
 const FRAG = /* glsl */ `
-uniform float uDark, uTime, uWeight; uniform vec3 uCyan, uKey, uActor;
-varying vec2 vUv; varying vec4 vInfo; varying vec3 vMid; varying float vLit, vR, vStep;
+uniform float uDark, uSoft; uniform vec3 uCyan, uKey, uUp;
+varying vec2 vUv; flat varying vec3 vBase; flat varying vec2 vLit;
 void main() {
   float r2 = dot(vUv, vUv), soft = fwidth(r2) + 1e-4;
-  if (r2 > 1.0 + soft) discard;
+  // Its edge covers a part of the samples, where there are any.
+  if (r2 > 1.0 + soft * uSoft) discard;
   vec3 n = vec3(vUv, sqrt(max(0.0, 1.0 - r2)));
-  vec3 key = normalize((viewMatrix * vec4(uKey, 0.0)).xyz), up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-  float light = max(0.0, dot(n, key)), sky = 0.5 + 0.5 * dot(n, up), rim = pow(1.0 - n.z, 3.0);
-  float spec = pow(max(0.0, dot(reflect(-key, n), vec3(0.0, 0.0, 1.0))), 38.0);
-  // Molybdenum darker, sulfur white. In the dark both sink, and only an edge of light is left.
-  vec3 day = mix(vec3(0.93, 0.95, 0.96), vec3(0.52, 0.57, 0.60), vInfo.x), night = mix(vec3(0.075, 0.10, 0.115), vec3(0.030, 0.038, 0.045), vInfo.x);
-  vec3 base = mix(day, night, uDark);
-  vec3 c = base * (0.40 + 0.34 * sky + 0.46 * light) + spec * mix(0.22, 0.17, uDark) + rim * mix(vec3(0.0), uCyan * 0.55, uDark);
-  vec3 lit = uCyan * (0.62 + 0.55 * light + 0.18 * sky) + spec * 0.5;
-  c = mix(c, lit, vLit);
-  c += uCyan * uDark * vLit * 0.10;
-  // The dark under him.
-  vec2 d = vMid.xz - uActor.xz - vec2(-0.10, -0.08);
-  c *= 1.0 - 0.55 * uWeight * exp(-dot(d, d) * 5.5) * (1.0 - 0.6 * vStep);
-  gl_FragColor = vec4(c, 1.0 - smoothstep(1.0 - soft, 1.0 + soft, r2));
+  // uKey and uUp already are as the camera sees them.
+  float side = dot(n, uKey), light = max(0.0, side), sky = 0.5 + 0.5 * dot(n, uUp), rim = 1.0 - n.z;
+  float spec = pow(max(0.0, 2.0 * side * n.z - uKey.z), 38.0);
+  vec3 c = vBase * (0.40 + 0.34 * sky + 0.46 * light) + spec * mix(0.22, 0.17, uDark) + uCyan * (rim * rim * rim * 0.55 * uDark);
+  vec3 lit = uCyan * (0.62 + 0.55 * light + 0.18 * sky + 0.10 * uDark) + spec * 0.5;
+  c = mix(c, lit, vLit.x) * vLit.y;
+  gl_FragColor = vec4(c, 1.0 - uSoft * smoothstep(1.0 - soft, 1.0 + soft, r2));
   #include <colorspace_fragment>
 }`;

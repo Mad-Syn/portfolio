@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
 import { at } from "../pace";
-import { canvasTexture, CYAN, type Film, find, type Scene, shadows } from "../world";
+import { canvasTexture, closed, CYAN, type Film, find, type Scene, shadows } from "../world";
 
 const W = 1.16, H = 2.44, BACK = -1.25, NEAR = BACK + 0.62;
 /** Eleven reports, four of them accepted. */
@@ -33,7 +33,7 @@ export function door(f: Film): Scene {
     group,
     props(_f, props) {
       for (const [x, words] of [[shut, ["not in", "scope"]], [open, ["in", "scope"]]] as const) {
-        const frame = find(props, "DoorFrame").clone(), hinge = new Group(), leaf = find(props, "DoorLeaf").clone(), text = new Mesh(new PlaneGeometry(0.92, 0.92), sign([...words]));
+        const frame = closed(find(props, "DoorFrame").clone()), hinge = new Group(), leaf = closed(find(props, "DoorLeaf").clone()), text = new Mesh(new PlaneGeometry(0.92, 0.92), sign([...words]));
         shadows(frame); shadows(leaf);
         frame.position.set(x, 0, BACK); hinge.position.set(x - W / 2, 0, BACK); leaf.position.set(0, 0, 0);
         text.position.set(W / 2, H * 0.80, 0.027);
