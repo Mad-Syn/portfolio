@@ -76,13 +76,16 @@ $$(":scope > section", room).forEach((s) => eye.observe(s));
 /* ── The floating cards: what a screen leaves out ── */
 let card: HTMLElement | null = null;
 const lean = (x: number, y: number) => { card?.style.setProperty("--lean-x", `${(-y * 3.2).toFixed(2)}deg`); card?.style.setProperty("--lean-y", `${(x * 4.2).toFixed(2)}deg`); };
-/** Shows one of the two leaves of a card. */
-const unfold = (box: Element, n: number) => $$("[data-leaf]", box).forEach((t, i) => { t.setAttribute("aria-selected", String(i === n)); t.tabIndex = i === n ? 0 : -1; document.getElementById(t.getAttribute("aria-controls")!)!.toggleAttribute("data-folded", i !== n); if (i === n) $("[data-card]", box)!.scrollTop = 0; });
-document.addEventListener("keydown", (e) => { const t = (e.target as Element).closest?.<HTMLElement>("[data-leaf]"); if (!t || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return; e.stopPropagation(); const box = t.closest("dialog")!, to = 1 - Number(t.dataset.leaf); unfold(box, to); $(`[data-leaf="${to}"]`, box)!.focus(); }, true);
+/** Shows one leaf of a card. */
+const unfold = (box: Element, n: number) => $$("[data-leaf]", box).forEach((t, i) => { t.setAttribute("aria-selected", String(i === n)); t.tabIndex = i === n ? 0 : -1; document.getElementById(t.getAttribute("aria-controls")!)!.toggleAttribute("data-folded", i !== n); if (i !== n) return; $("[data-card]", box)!.scrollTop = 0; const row = t.parentElement!; row.scrollLeft = t.offsetLeft - (row.clientWidth - t.offsetWidth) / 2; });
+const lay = (id: string, n = 0) => { const box = document.getElementById(id) as HTMLDialogElement; card = $("[data-card]", box)!; lean(0, 0); box.showModal(); unfold(box, n); ($<HTMLElement>("[aria-selected=true]", box) ?? $("[data-card-shut]", box)!).focus({ preventScroll: true }); tick("tab"); };
+document.addEventListener("keydown", (e) => { const t = (e.target as Element).closest?.<HTMLElement>("[data-leaf]"); if (!t || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return; e.stopPropagation(); const box = t.closest("dialog")!, all = $$("[data-leaf]", box).length, to = (Number(t.dataset.leaf) + (e.key === "ArrowRight" ? 1 : all - 1)) % all; unfold(box, to); $(`[data-leaf="${to}"]`, box)!.focus(); }, true);
 document.addEventListener("click", (e) => {
-  const el = e.target as Element, id = el.closest<HTMLElement>("[data-more]")?.dataset.more;
+  const el = e.target as Element, ask = el.closest<HTMLElement>("[data-more]"), visit = el.closest<HTMLElement>("[data-visit]");
   const leaf = el.closest<HTMLElement>("[data-leaf]");
-  if (id) { const box = document.getElementById(id) as HTMLDialogElement; card = $("[data-card]", box)!; lean(0, 0); unfold(box, 0); box.showModal(); tick("tab"); }
+  if (ask) lay(ask.dataset.more!, Number(ask.dataset.at ?? 0));
+  // A line of the profile leads to its project, and there straight to the abstract if that was asked for.
+  else if (visit && !flat() && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.button) { e.preventDefault(); visit.closest("dialog")!.close(); enter(ids.indexOf(visit.dataset.visit!)); if (visit.dataset.at) setTimeout(() => { if (open === ids.indexOf(visit.dataset.visit!)) lay(`more-${ids[open]}`, 1); }, 900); }
   else if (leaf) { unfold(leaf.closest("dialog")!, Number(leaf.dataset.leaf)); tick("tab"); }
   else if (el.closest("[data-card-shut]") || (el as HTMLElement).matches("dialog.card")) el.closest("dialog")!.close();
 });
@@ -102,7 +105,7 @@ else {
   void import("./Orbit").then(({ Orbit }) => Orbit.mount($("[data-shelf]")!, ids, photos.map((p) => ({ src: small ? p.dataset.small! : p.dataset.photo!, w: Number(p.dataset.w), h: Number(p.dataset.h) })))).then((o) => {
     orbit = o; root.classList.remove("no-shelf");
     const name = (list: HTMLElement[]) => (i: number) => list.forEach((n, j) => n.classList.toggle("is-on", j === i));
-    o.ring.onFront = (i) => { front = i; name(names)(i); pick.setAttribute("aria-label", `Open ${names[i].dataset.name}`); }; o.wall.wheel.onFront = (i) => { name(titles)(i); groups.forEach((g) => g.setAttribute("aria-pressed", String(g.dataset.kind === photos[i].dataset.of))); $("[data-more-wall]")!.dataset.more = `more-${photos[i].dataset.of}`; };
-    if (open >= 0) o.start(open, pose(steps()[step]));
+    o.ring.onFront = (i) => { front = i; name(names)(i); pick.setAttribute("aria-label", `Open ${names[i].dataset.name}`); }; o.wall.wheel.onFront = (i) => { name(titles)(i); groups.forEach((g) => g.setAttribute("aria-pressed", String(g.dataset.kind === photos[i].dataset.of))); $("[data-more-wall]")!.dataset.at = groups.find((g) => g.dataset.kind === photos[i].dataset.of)!.dataset.behind; };
+    if (open >= 0) { o.start(open, pose(steps()[step])); if (asked === "abstract" && document.getElementById(`more-${ids[open]}-leaf-1`)) lay(`more-${ids[open]}`, 1); }
   }).catch((e: unknown) => { console.warn("The page shows pictures instead of the ring.", e); calm(); });
 }

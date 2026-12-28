@@ -79,8 +79,8 @@ export const education = {
   period: "2023 – Present",
   details: ["GPA 3.48 / 4.00", "126 credits", "Thesis completed", "Expected graduation April 2027"],
   coursework: [
-    "Computational Physics (A)",
     "Introduction to Computational Physics (A)",
+    "Computational Physics",
     "Special Topics in Quantum Physics (A)",
     "Statistical Physics",
     "Advanced Mathematical Physics",

@@ -43,7 +43,7 @@ The security headers exist twice, in `public/_headers` and in `vercel.json`. Cha
 | The menu's four words | `src/lib/nav.ts` |
 | The nine projects: order, tools, people, papers | `src/data/cases.ts` |
 | How a project is told: its question, its steps, and how the thing is held in each | `src/data/show.ts` |
-| What the floating “More info” cards say: stories, facts, abstracts, and the years behind each group of photographs | `src/data/more.ts` |
+| What the floating cards say: the full profile, leaf by leaf, and for each project its story, what he did, what came out of it, and the abstract | `src/data/more.ts` |
 | The logos of the teams | `logo` in `src/data/cases.ts`, the files in `public/media/logos/` |
 | The photographs and their captions | `photographs` in `src/data/profile.ts`, the files by `scripts/sync_real_media.py` |
 | A thing in the ring, one file each | `src/scripts/work/things/*.ts` |
@@ -65,7 +65,9 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - **Cause and effect.** Actions set values in `Effects`; the lattice, the wall, the plates, the doors, the medal and the hall follow them.
 - **One canvas.** It is transparent and lies between two layers of type: large words behind him, small ones in front.
 - **Atoms** are balls drawn on two triangles each. The curve on the wall comes from the same Rust solver as the Lab.
-- **Quality.** `film/Stage.ts` lowers the resolution in steps when frames get slow. He is never simplified while he plays; phones get a lighter figure from the start.
+- **Quality.** `film/Screen.ts` draws the picture and lays it over the page, here and on Work. A graphics card gets four samples per pixel; the graphics inside a processor get one, and the edges are smoothed afterwards, because four samples double their work. When frames get slow the resolution goes down in steps, and comes back when a step did not help. He is never simplified while he plays; phones get a lighter figure from the start. `?quality=0` to `4` holds one step.
+- **Nothing is new in mid-scroll.** The first time something is drawn costs several frames. `film/rehearse.ts` draws one of each kind beforehand, on a single pixel that nobody sees.
+- **Few things to draw.** `film/fuse.ts` joins what never moves apart, and gives his eighteen meshes one shadow. The sheet of atoms is sorted from near to far for eight directions, so hidden atoms cost nothing.
 - **Without the film.** With less motion, without WebGL or without JavaScript, the same eight scenes appear as pictures from `public/media/film/`, with every word and link.
 - **Old addresses** such as `/archive/`, `#archive`, `#case-cvd` and `?lens=security` lead to the new pages; `public/js/intro.js` does that before the first paint. `?sky=day|sunset|night` overrules the visitor's clock.
 - **The ending** has two of him. The one at the desk sits there and types before the camera arrives, so nobody appears out of nowhere.
@@ -78,7 +80,7 @@ The physics in scene 3 is a picture, the numbers are not: the thesis shows balli
 - **One canvas behind the page.** `work/Orbit.ts` draws him, the ring and the photographs; the words are ordinary HTML in front of it. The page has three screens that snap, so nothing of the next one is ever in view.
 - **Two wheels.** The ring and the wall of photographs share `work/Wheel.ts`: it turns by hand, by a word or by the keyboard and always rests with one place in front. The ring is seen from outside, the wall (`work/Wall.ts`) from its middle. The photographs follow each other in four groups (`kind` in `profile.ts`); a word above the wall turns it to the first of its group.
 - **Poses.** Every step of a project says where the thing is held, how large, from which side and how far it has taken shape. `audit projects` photographs each step and fails when a thing covers a word.
-- **Cards.** “More info” opens a sheet that floats in front of the page, so the screens themselves stay short. A project’s card has two leaves, the short story and the abstract; the card of the photo wall follows the group in front and lists teaching, research, competitions, service and organizations by year. Without 3D the same text stands in the page.
+- **Cards.** A card is a sheet that floats in front of the page, so the screens themselves stay short. “Full profile” says everything a CV says, in eight leaves; it is the same card from his own words and from the photo wall, where it opens at the leaf that belongs to the group in front. “Details” tells a project line by line, and “Abstract” opens its abstract, which also has an address: `/work/<id>/#abstract`. Without 3D the same text stands in the page.
 - **Addresses.** `/work/<id>/` is the same page with that project open. Opening, closing and the browser's own back and forward change the address without loading anything.
 - **Without 3D** the same HTML becomes a page to read, with pictures from `public/media/things/`, and every project a page of its own.
 - **From the film.** The laptop on his desk can be clicked, like the words next to it. He turns it with his hands: the clip `TurnLaptop` in `scripts/build_clips.py` and the turn in `08-chip.ts` share their timing.
@@ -119,6 +121,7 @@ npm run build && npm run audit             # everything, about five minutes
 node scripts/audit_3d.mjs files pages      # only some groups; separate processes can run side by side
 npm run bench                              # frame times only; close other programs first
 CHROMIUM_PATH=/path/to/chrome npm run audit
+VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json npm run bench   # the other graphics of a laptop: most visitors, and many browsers, use these
 ```
 
 | Group | What it asks |
