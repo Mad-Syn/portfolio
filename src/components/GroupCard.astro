@@ -1,0 +1,18 @@
+---
+// The card behind the photo wall: what stands behind the group of photographs that is in front, in years.
+import type { Group } from "../data/more";
+import { asset } from "../lib/links";
+import Formula from "./Formula.astro";
+interface Props { id: string; name: string; group: Group }
+const { id, name, group: { logo, note, lists } } = Astro.props;
+---
+<dialog class="card is-group" id={id} aria-labelledby={`${id}-name`}>
+  <div class="card-body" data-card>
+    <div class="card-top">
+      {logo && <img class="card-logo" src={asset(logo.src)} width={logo.w} height={logo.h} alt={logo.alt} loading="lazy" decoding="async" />}
+      <p class="card-name"><strong id={`${id}-name`}>{name}</strong>{note && <span>{note}</span>}</p>
+      <button type="button" class="link card-shut" data-card-shut>Close</button>
+    </div>
+    <div class="card-leaf">{lists.map(([title, rows]) => <section><h3>{title}</h3><ul>{rows.map(([when, what, did]) => <li><span>{when}</span><strong><Formula text={what} /></strong><p>{did}</p></li>)}</ul></section>)}</div>
+  </div>
+</dialog>

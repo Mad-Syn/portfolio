@@ -4,16 +4,19 @@
 import "../styles/work.css";
 import Card from "./Card.astro";
 import Formula from "./Formula.astro";
+import GroupCard from "./GroupCard.astro";
 import Lightbox from "./Lightbox.astro";
 import ThesisChart from "./ThesisChart.astro";
 import { after, type Case, kinds, moment, photos, proofs, vault } from "../data/cases";
 import shots from "../data/moments.generated.json";
-import { about, more } from "../data/more";
+import { about, groups, more } from "../data/more";
 import { shows } from "../data/show";
 import { asset, certZoom, cvDefault } from "../lib/links";
 interface Props { open?: Case }
 const { open } = Astro.props, Hello = open ? "h2" : "h1";
 const href = (h: string) => (h.startsWith("http") ? h : asset(h)), away = (h: string) => (h.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {});
+/** "December 2025 to February 2026" is said in full where there is room, and as "2025 to 2026" in the ring. */
+const years = (when: string) => when.replace(/[A-Z][a-z]+ (?=\d)/g, "");
 const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.folder}/${p.id}${small ? "-720" : ""}.webp`);
 ---
 <div class="work-stage" data-shelf aria-hidden="true"></div>
@@ -31,20 +34,20 @@ const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.fol
     </section>
 
     <section class="round" id="projects" data-ring aria-label="Projects">
-      <ul class="plain">{shows.map(({ item: c, ask }, i) => <li><a href={asset(`work/${c.id}/`)} data-go={i}><img src={asset(`media/things/${c.id}.webp`)} width="960" height="576" alt="" loading="lazy" decoding="async" /><strong><Formula text={c.name} /></strong><span>{ask}</span></a></li>)}</ul>
+      <ul class="plain">{shows.map(({ item: c, ask }, i) => <li><a href={asset(`work/${c.id}/`)} data-go={i}><img src={asset(`media/things/${c.id}.webp`)} width="960" height="576" alt="" loading="lazy" decoding="async" /><strong><Formula text={c.name} /></strong><span>{ask}</span><span class="when">{c.when}</span></a></li>)}</ul>
       <div class="foot">
         <button type="button" class="link" data-turn="-1" aria-label="Previous project">Back</button>
-        <div class="names" aria-live="polite">{shows.map(({ item: c, ask }, i) => <div class:list={["name", !i && "is-on"]} data-name={c.name}><h2><Formula text={c.name} /></h2><p>{ask}</p></div>)}<p class="more"><button type="button" class="link" data-pick>Open</button></p></div>
+        <div class="names" aria-live="polite">{shows.map(({ item: c, ask }, i) => <div class:list={["name", !i && "is-on"]} data-name={c.name}><h2><Formula text={c.name} /></h2><p>{ask} <b>{years(c.when)}</b></p></div>)}<p class="more"><button type="button" class="link" data-pick>Open</button></p></div>
         <button type="button" class="link" data-turn="1" aria-label="Next project">Next</button>
       </div>
     </section>
 
     <section class="round people" id="people" data-wall aria-labelledby="people-title">
       <div class="people-head"><h2 id="people-title" class="people-title">The people I did it with.</h2><p class="kinds" role="group" aria-label="Groups of photographs">{kinds.map((k, i) => <button type="button" data-kind={k} aria-pressed={i ? "false" : "true"}>{k}</button>)}</p></div>
-      <div data-zoom-group>{kinds.map((k) => <><h3 class="plain kind">{k}</h3><ul class="plain">{photos.filter((p) => p.kind === k).map((p) => <li><button type="button" data-zoom data-photo={file(p)} data-of={p.kind} data-small={file(p, true)} data-src={file(p)} data-w={p.w} data-h={p.h} data-alt={p.alt} data-caption={`${p.title}. ${p.line}`} aria-label={`Enlarge photo: ${p.alt}`}><img src={file(p, true)} width="720" height={Math.round((720 * p.h) / p.w)} alt={p.alt} loading="lazy" decoding="async" /></button><strong>{p.title}</strong><span>{p.line}</span></li>)}</ul></>)}</div>
+      <div data-zoom-group>{kinds.map((k) => <><h3 class="plain kind">{k}</h3><ul class="plain">{photos.filter((p) => p.kind === k).map((p) => <li><button type="button" data-zoom data-photo={file(p)} data-of={p.kind} data-small={file(p, true)} data-src={file(p)} data-w={p.w} data-h={p.h} data-alt={p.alt} data-caption={`${p.title}, ${p.when}. ${p.line}`} aria-label={`Enlarge photo: ${p.alt}`}><img src={file(p, true)} width="720" height={Math.round((720 * p.h) / p.w)} alt={p.alt} loading="lazy" decoding="async" /></button><strong>{p.title}</strong><span>{p.line}</span><span class="when">{p.when}</span></li>)}</ul><GroupCard id={`more-${k}`} name={k} group={groups[k]} /></>)}</div>
       <div class="foot">
         <button type="button" class="link" data-turn="-1" aria-label="Previous photo">Back</button>
-        <div class="names" aria-live="polite">{photos.map((p, i) => <div class:list={["name", !i && "is-on"]}><h3>{p.title}</h3><p>{p.line}</p></div>)}<p class="more"><button type="button" class="link" data-papers>{vault.length} certificates</button><a class="link" href={cvDefault} data-cv-open>Download CV</a><a class="link" href={asset("lab/")}>Lab</a></p></div>
+        <div class="names" aria-live="polite">{photos.map((p, i) => <div class:list={["name", !i && "is-on"]}><p class="when">{p.when}</p><h3>{p.title}</h3><p>{p.line}</p></div>)}<p class="more"><button type="button" class="link" data-more="more-Teaching" data-more-wall aria-haspopup="dialog">More info</button><button type="button" class="link" data-papers>{vault.length} certificates</button><a class="link" href={cvDefault} data-cv-open>Download CV</a><a class="link" href={asset("lab/")}>Lab</a></p></div>
         <button type="button" class="link" data-turn="1" aria-label="Next photo">Next</button>
       </div>
       <ul class="plain papers" id="certificates" data-vault data-zoom-group aria-label="Certificates">{vault.map((c) => <li><button type="button" data-zoom {...certZoom(c)} aria-label={`Enlarge certificate: ${c.title}, ${c.year}`}><img src={asset(`media/certificates/${c.id}-640.webp`)} width={c.tw} height={c.th} alt="" loading="lazy" decoding="async" /></button><strong>{c.title}</strong><span>{c.issuer}, {c.year}</span></li>)}</ul>
@@ -53,7 +56,7 @@ const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.fol
 
   {shows.map(({ item: c, ask, first, steps, last }) => { const next = after(c), papers = proofs(c), photo = c.photo ? moment(c.photo) : undefined, shot = shots.find((x) => x.slug === c.photo), Name = c === open ? "h1" : "h2"; return (
     <article class="show" data-show-of={c.id} data-title={`${c.name} · Muhammad`} tabindex="-1" hidden={c !== open} aria-label={c.name}>
-      <section class="step is-first" data-step data-pose={JSON.stringify(first)}><Name class="show-name">{c.name.split(" ").map((w) => <><span><Formula text={w} /></span>{" "}</>)}</Name><div class="show-lead">{c.logo && <img src={asset(c.logo.src)} width={c.logo.w} height={c.logo.h} alt={c.logo.alt} decoding="async" />}<p class="show-ask">{ask}</p></div><img class="flat" src={asset(`media/things/${c.id}.webp`)} width="960" height="576" alt="" loading="lazy" decoding="async" /></section>
+      <section class="step is-first" data-step data-pose={JSON.stringify(first)}><Name class="show-name">{c.name.split(" ").map((w) => <><span><Formula text={w} /></span>{" "}</>)}</Name><div class="show-lead">{c.logo && <img src={asset(c.logo.src)} width={c.logo.w} height={c.logo.h} alt={c.logo.alt} decoding="async" />}<div><p class="when">{c.kind}, {c.when}</p><p class="show-ask">{ask}</p></div></div><img class="flat" src={asset(`media/things/${c.id}.webp`)} width="960" height="576" alt="" loading="lazy" decoding="async" /></section>
       {steps.map((s) => <section class:list={["step", `at-${s.side}`, (s.picture || s.pair) && "has-picture"]} data-step data-pose={JSON.stringify(s.pose)}>
         <div class="say"><h3>{s.title}</h3><p>{s.line}</p></div>
         {s.pair && <div class="picture is-pair" data-zoom-group>{s.pair.map((x) => <button type="button" data-zoom data-src={asset(x.src)} data-w={x.w} data-h={x.h} data-alt={x.alt} data-caption={`${x.alt}.`} aria-label={`Enlarge photo: ${x.alt}`}><img src={asset(x.src)} width={x.w} height={x.h} alt={x.alt} loading="lazy" decoding="async" /></button>)}</div>}
@@ -66,7 +69,7 @@ const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.fol
           <p class="show-links">{c.links?.map(([t, h]) => <a class="link" href={href(h)} {...away(h)}>{t}</a>)}<a class="link" href={asset(`work/${next.id}/`)} data-to={next.id}>Next: <Formula text={next.name} /></a></p>
         </div>
       </section>
-      <Card id={`more-${c.id}`} name={c.name} parts={more[c.id].parts} facts={more[c.id].facts} logo={c.logo} />
+      <Card id={`more-${c.id}`} name={c.name} parts={more[c.id].parts} facts={more[c.id].facts} logo={c.logo} paper={more[c.id].paper} />
       <div class="show-foot"><p class="show-ways"><a class="link" href={`${asset("work/")}#projects`} data-shut>All projects</a><button type="button" class="link" data-more={`more-${c.id}`} aria-haspopup="dialog">More info</button></p><p><button type="button" class="link" data-prev>Back</button><span class="num" data-count aria-live="polite"></span><button type="button" class="link" data-next>Next</button></p></div>
     </article>
   ); })}

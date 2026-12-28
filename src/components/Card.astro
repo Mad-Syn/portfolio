@@ -1,17 +1,27 @@
 ---
-// The floating card behind "More info": what a screen leaves out. Without 3D it stands in the page as a plain section.
+// The floating card behind "More info": what a screen leaves out. A project's card has a second leaf, its abstract. Without 3D it stands in the page as a plain section.
 import type { Logo } from "../data/cases";
-import type { Part } from "../data/more";
+import type { Paper, Part } from "../data/more";
 import { asset } from "../lib/links";
 import Formula from "./Formula.astro";
-interface Props { id: string; name: string; parts: Part[]; label?: string; facts: [label: string, text: string][]; logo?: Logo }
-const { id, name, parts, label, facts, logo } = Astro.props;
+interface Props { id: string; name: string; parts: Part[]; label?: string; facts: [label: string, text: string][]; logo?: Logo; paper?: Paper }
+const { id, name, parts, label, facts, logo, paper } = Astro.props;
 ---
 <dialog class="card" id={id} aria-label={`More about ${name}`}>
   <div class="card-body" data-card>
-    {logo && <img class="card-logo" src={asset(logo.src)} width={logo.w} height={logo.h} alt={logo.alt} loading="lazy" decoding="async" />}
-    <button type="button" class="link card-shut" data-card-shut>Close</button>
-    <div class:list={["card-story", parts.length > 1 && "has-more"]}>{parts.map(([t, text, sign]) => <section>{sign && <img src={asset(sign.src)} width={sign.w} height={sign.h} alt={sign.alt} loading="lazy" decoding="async" />}<div><h3>{t}</h3><p><Formula text={text} /></p></div></section>)}</div>
-    <div class="card-facts">{label && <h3>{label}</h3>}<dl>{facts.map(([t, text]) => <div><dt>{t}</dt><dd><Formula text={text} /></dd></div>)}</dl></div>
+    <div class="card-top">
+      {logo && <img class="card-logo" src={asset(logo.src)} width={logo.w} height={logo.h} alt={logo.alt} loading="lazy" decoding="async" />}
+      {paper && <div class="card-tabs" role="tablist" aria-label={name}>{["In short", paper.tab].map((t, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-leaf-${i}`} aria-selected={i ? "false" : "true"} tabindex={i ? -1 : 0} data-leaf={i}>{t}</button>)}</div>}
+      <button type="button" class="link card-shut" data-card-shut>Close</button>
+    </div>
+    <div class="card-leaf" id={`${id}-leaf-0`} role={paper && "tabpanel"} aria-labelledby={paper && `${id}-tab-0`}>
+      <div class:list={["card-story", parts.length > 1 && "has-more"]}>{parts.map(([t, text]) => <section><h3>{t}</h3><p><Formula text={text} /></p></section>)}</div>
+      <div class="card-facts">{label && <h3>{label}</h3>}<dl>{facts.map(([t, text]) => <div><dt>{t}</dt><dd><Formula text={text} /></dd></div>)}</dl></div>
+    </div>
+    {paper && <article class="card-paper" id={`${id}-leaf-1`} role="tabpanel" aria-labelledby={`${id}-tab-1`} data-folded>
+      <h3><Formula text={paper.title} /></h3>
+      <p class="card-source">{paper.source}{paper.link && <>{" "}<a class="link" href={paper.link[1]} target="_blank" rel="noopener noreferrer">{paper.link[0]}</a></>}</p>
+      <p><Formula text={paper.text} /></p>
+    </article>}
   </div>
 </dialog>

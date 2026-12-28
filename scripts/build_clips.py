@@ -473,6 +473,46 @@ def show(base, seconds=3.0):
     return c
 
 
+# His laptop on the desk, counted from where he sits: its middle, how far it is pushed out, and when it starts to turn. As in 08-chip.ts.
+LAPTOP, PUSH, WAITS, TURNS = np.array([0.0, 0.7425, 0.185]), 0.25, 0.16, 0.95
+
+
+def turn_laptop(base, seconds=2.4):
+    """At the desk: both hands leave the keys, take the laptop by its sides and swing it round, the left pushing, the right drawing. Then they let go, one rests, the other offers it."""
+    c = resample(looped(base, seconds), seconds)
+    n, T = len(c.T), c.T
+    s = np.clip((T - WAITS) / TURNS, 0, 1)
+    k = s * s * (3 - 2 * s)
+    a = (np.pi + 0.12) * k
+    mid = LAPTOP + np.stack([0.03 * k, np.zeros(n), PUSH * np.minimum(1, k * 1.7)], 1)
+    ease = lambda t0, t1: (lambda t: t * t * (3 - 2 * t))(np.clip((T - t0) / (t1 - t0), 0, 1))
+    lean = 0.10 + 0.10 * ease(0, 0.4) - 0.12 * ease(0.62, 1.15)
+    for b in ("spine_01", "spine_03"):
+        rotate(c, b, about([1, 0, 0], lean * 0.5))
+    rotate(c, "spine_03", about([0, 1, 0], -0.12 * ease(0.1, 0.5) + 0.16 * ease(0.62, 1.2)))
+    hip = c.hip
+    for side, sx in (("l", 1), ("r", -1)):
+        keys = hip + np.array([sx * 0.120, 0.265, 0.400])
+        # The corner it holds goes round with the laptop until the arm has done its part.
+        x, z = sx * 0.165, -0.055
+        grip = mid + np.stack([x * np.cos(a) - z * np.sin(a) + sx * 0.030, np.full(n, 0.052), x * np.sin(a) + z * np.cos(a) - 0.075], 1)
+        rest = np.array([0.315, 0.795, 0.170]) + np.zeros((n, 3))
+        offer = np.stack([np.full(n, -0.300), 0.850 + 0.012 * np.sin(2.2 * T), np.full(n, 0.330)], 1)
+        off = ease(0.50, 0.95)[:, None] if side == "l" else ease(0.46, 1.05)[:, None]
+        on = ease(0.0, WAITS + 0.02)[:, None]
+        goal = (keys * (1 - on) + grip * on) * (1 - off) + (rest if side == "l" else offer) * off
+        goal[:, 1] += (0.045 if side == "l" else 0.095) * np.sin(np.pi * off[:, 0])
+        reach(c, side, goal, hip + np.array([sx * 0.62, 0.02, -0.02]))
+        relax_open(c, side)
+        o = off
+        flat, hold, give = unit(np.array([-sx * 0.02, -0.20, 1.0])), unit(np.array([-sx * 0.45, -0.42, 1.0])), unit(np.array([0.15, 0.10, 1.0]))
+        aim_hand(c, side, unit(hold * (1 - o) + (flat if side == "l" else give) * o), unit(np.array([-sx * 0.55, -1.0, 0.0]) * (1 - o) + (np.array([0, -1.0, 0]) if side == "l" else np.array([0.35, 1.0, 0.25])) * o))
+        for f, bend in (("index", 0.30), ("middle", 0.34), ("ring", 0.38), ("pinky", 0.42)):
+            curl(c, side, f, np.stack([bend * (1 - 0.6 * o[:, 0]), bend * 1.3 * (1 - 0.6 * o[:, 0]), bend * (1 - 0.6 * o[:, 0])], 1))
+        curl(c, side, "thumb", (0.10, 0.14, 0.12))
+    return c
+
+
 # ── packing ──────────────────────────────────────────────────────────────────
 def pack_turns(L):
     """Smallest three: the largest part is left out, its place kept in the two low bits of the first number."""
@@ -535,6 +575,7 @@ def main():
     clips["Wave"] = (wave(idle), 24, 0)
     clips["Cheer"] = (cheer(idle), 20, 1)
     clips["No"] = (refuse(idle), 24, 0)
+    clips["TurnLaptop"] = (turn_laptop(sit), 24, 0)
     clips["Write"] = (write_on(idle), 24, 1)
     clips["Show"] = (show(clips["Talk"][0]), 20, 1)
     clips["DeskWave"] = (wave(sit), 24, 0)

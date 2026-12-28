@@ -1,7 +1,7 @@
 ---
 // The latin files of both families have no subscript-two and no Greek mu: "MoS₂" and "μS" would each fetch another file for one sign.
-// A number and its unit stay on one line.
+// A number and its unit stay on one line. "10^−4" is written with a raised exponent.
 interface Props { text: string }
-const bits = Astro.props.text.replaceAll("\u03bc", "\u00b5").replace(/([\d.]) (?=(?:Hz|KB|\u00b5S|eV|nm)\b)/g, "$1\u00a0").split("₂");
+const bits = Astro.props.text.replaceAll("\u03bc", "\u00b5").replace(/([\d.]) (?=(?:Hz|KB|\u00b5S|eV|nm)\b)/g, "$1\u00a0").split(/(₂|₀|\^−?\d+|L-Phe|α-helical|β-sheet)/);
 ---
-{bits.map((t, i) => <>{i > 0 && <span class="sub2">2</span>}{t}</>)}
+{bits.map((t) => t === "₂" || t === "₀" ? <span class="sub2">{t === "₂" ? 2 : 0}</span> : t[0] === "^" ? <sup class="up">{t.slice(1)}</sup> : /^(L-Phe|α-helical|β-sheet)$/.test(t) ? <span class="nb">{t}</span> : t)}

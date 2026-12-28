@@ -6,6 +6,8 @@ import { canvasTexture, type Film, find, type Scene, shadows } from "../world";
 const WINDOW = { w: 0.054, d: 0.0076 }, BODY = 0.0230, BED = 0.735 + 0.0030 + 0.0028, K = 5600;
 /** Where the chip lies on the desk, where he sits behind it, and where on the die the hall stands. */
 const CHIP = new Vector3(0.30, 0, 0.20), SITS = new Vector3(-0.06, 0, -0.36), HALL = 0.27, MID = 6.2, SUNK = 14;
+/** The laptop waits this long, as a share of its turn, until his hands have left the keys and hold it: 0.16 of 0.95 seconds, as in build_clips.py. */
+const HANDS = 0.16 / 0.95;
 
 /** What is on his screen: a few honest lines of his own transport script. */
 const code = () => canvasTexture(1024, 640, (g, w, h) => {
@@ -55,7 +57,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
   const ray = new Vector3();
   let inked = false, laptop: Object3D | null = null, turn = 0, near = 0, leaving = false; const box = new Box3(), corner = new Vector3(); const screen = new MeshBasicMaterial({ toneMapped: false }), HOME = new Vector3(SITS.x, 0.735 + 0.0075, SITS.z + 0.185);
   /** He turns the laptop round to the visitor; film-page.ts changes the page while it turns. `false` puts it back, for somebody who returns. */
-  addEventListener("film-leave", (e) => { leaving = (e as CustomEvent<boolean>).detail; screen.map = upright(leaving ? ring() : code()); if (!leaving) turn = 0; });
+  addEventListener("film-leave", (e) => { leaving = (e as CustomEvent<boolean>).detail; screen.map = upright(leaving ? ring() : code()); turn = leaving ? -HANDS : 0; if (leaving) twin.play("TurnLaptop", { fade: 0.14 }); else twin.play("DeskType", { fade: 0 }); });
   const sit = () => { twin.size = K; twin.grounded = false; twin.pos.copy(SITS).multiplyScalar(K).add(origin); twin.yaw = twin.aim = 0; };
   sit(); twin.play("DeskType", { fade: 0 }); twin.group.visible = false;
   return {
@@ -91,10 +93,11 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
     }],
     update({ S, cam }, dt) {
       if (laptop) {
-        turn = Math.min(1, turn + (leaving ? dt / 0.95 : 0)); near += (+(this.reach && !leaving) - near) * (1 - Math.exp(-dt * 8)); const k = turn * turn * (3 - 2 * turn);
+        turn = Math.min(1, turn + (leaving ? dt / 0.95 : 0)); near += (+(this.reach && !leaving) - near) * (1 - Math.exp(-dt * 8)); const t = Math.max(0, turn), k = t * t * (3 - 2 * t);
         // It slides out from between his arms first, so the lid passes in front of them.
         laptop.rotation.y = Math.PI * (1 - k) - 0.12 * k - 0.13 * near * (1 - k); laptop.position.set(HOME.x + 0.03 * k, HOME.y, HOME.z + 0.25 * Math.min(1, k * 1.7));
-        if (leaving) { twin.gaze = 1; twin.mood.smile = 1; }
+        // Whatever he was about to do at the desk: from here on he turns it round and offers it.
+        if (leaving) { if (twin.clip.name !== "TurnLaptop") twin.play("TurnLaptop", { fade: 0.12, at: (turn + HANDS) * 0.95 }); twin.gaze = turn > 0.5 ? 1 : 0.35; twin.nod = 0; twin.mood.smile = 1; twin.mood.up = turn > 0.6 ? 0.5 : 0; }
       }
       const far = cam.now.far, on = S > at(6, 1.54);
       plate.visible = on && far > 16;

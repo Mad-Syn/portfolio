@@ -43,7 +43,7 @@ The security headers exist twice, in `public/_headers` and in `vercel.json`. Cha
 | The menu's four words | `src/lib/nav.ts` |
 | The nine projects: order, tools, people, papers | `src/data/cases.ts` |
 | How a project is told: its question, its steps, and how the thing is held in each | `src/data/show.ts` |
-| What the floating “More info” cards say | `src/data/more.ts` |
+| What the floating “More info” cards say: stories, facts, abstracts, and the years behind each group of photographs | `src/data/more.ts` |
 | The logos of the teams | `logo` in `src/data/cases.ts`, the files in `public/media/logos/` |
 | The photographs and their captions | `photographs` in `src/data/profile.ts`, the files by `scripts/sync_real_media.py` |
 | A thing in the ring, one file each | `src/scripts/work/things/*.ts` |
@@ -78,10 +78,10 @@ The physics in scene 3 is a picture, the numbers are not: the thesis shows balli
 - **One canvas behind the page.** `work/Orbit.ts` draws him, the ring and the photographs; the words are ordinary HTML in front of it. The page has three screens that snap, so nothing of the next one is ever in view.
 - **Two wheels.** The ring and the wall of photographs share `work/Wheel.ts`: it turns by hand, by a word or by the keyboard and always rests with one place in front. The ring is seen from outside, the wall (`work/Wall.ts`) from its middle. The photographs follow each other in four groups (`kind` in `profile.ts`); a word above the wall turns it to the first of its group.
 - **Poses.** Every step of a project says where the thing is held, how large, from which side and how far it has taken shape. `audit projects` photographs each step and fails when a thing covers a word.
-- **Cards.** “More info” opens a sheet that floats in front of the page, so the screens themselves stay short. Without 3D the same text stands in the page.
+- **Cards.** “More info” opens a sheet that floats in front of the page, so the screens themselves stay short. A project’s card has two leaves, the short story and the abstract; the card of the photo wall follows the group in front and lists teaching, research, competitions, service and organizations by year. Without 3D the same text stands in the page.
 - **Addresses.** `/work/<id>/` is the same page with that project open. Opening, closing and the browser's own back and forward change the address without loading anything.
 - **Without 3D** the same HTML becomes a page to read, with pictures from `public/media/things/`, and every project a page of its own.
-- **From the film.** The laptop on his desk can be clicked, like the words next to it.
+- **From the film.** The laptop on his desk can be clicked, like the words next to it. He turns it with his hands: the clip `TurnLaptop` in `scripts/build_clips.py` and the turn in `08-chip.ts` share their timing.
 
 ## Rebuild the 3D files
 

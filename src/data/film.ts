@@ -12,17 +12,17 @@ export const film = {
   work: "Selected work.",
   /** What I was, what I made, what came of it. */
   levels: [
-    { id: "brin-andreev", title: ["Research", "at BRIN"], role: "Research intern, quantum matter group.", made: "Models of Andreev states in superconducting nanowires.", result: "Reproducible simulations and datasets for the group." },
-    { id: "wayland-desktop", title: ["Wayland", "desktop"], role: "Personal project, my daily Linux desktop.", made: "My own window shader in GLSL, six panels in Rust.", result: "Runs at 144 Hz." },
-    { id: "urbanpulse", title: ["Urban", "Pulse"], role: "Led system and AI in a team of four.", made: "Open CCTV and AI navigation for 235 intersections.", result: "Top 20 of 210, GEMASTIK 18." },
+    { id: "brin-andreev", title: ["Research", "at BRIN"], role: "Research intern, 2025 to 2026.", made: "Models of Andreev states in superconducting nanowires.", result: "Reproducible simulations and datasets for the group." },
+    { id: "wayland-desktop", title: ["Wayland", "desktop"], role: "My daily Linux desktop, 2026.", made: "My own window shader in GLSL, six panels in Rust.", result: "Runs at 144 Hz." },
+    { id: "urbanpulse", title: ["Urban", "Pulse"], role: "Led system and AI in a team of four, 2025.", made: "Open CCTV and AI navigation for 235 intersections.", result: "Top 20 of 210, GEMASTIK 18." },
   ].map((l) => ({ ...l, project: project(l.id) })),
-  medal: { id: "pemfc", title: ["Silver at", "PIMNAS 37."], role: "Led one of 525+ teams from 118 universities.", made: "Turned keratin into a membrane for fuel cells.", result: "Silver medal for our presentation." },
+  medal: { id: "pemfc", title: ["Silver at", "PIMNAS 37."], role: "Led one of 525+ teams from 118 universities, 2024.", made: "Turned keratin into a membrane for fuel cells.", result: "Silver medal for our presentation." },
   scope: ["Only where", "I’m allowed."],
   reports: [
     { proof: "4 of 11 reports accepted.", more: "Sent to CSIRTs and public programs. I check the scope before I test." },
     { proof: "Top\u00a015% worldwide on TryHackMe.", more: "50 hands-on rooms." },
   ],
-  class: { title: ["I coordinated", "99 assistants."], role: "158 classes of Fundamentals of Physics.", result: "450+ students in my own 7\u00a0classes." },
+  class: { title: ["I coordinated", "99 assistants."], role: "158 classes of Fundamentals of Physics, 2025.", result: "450+ students in my own 7\u00a0classes." },
   certificates: `All ${certificates.length} certificates`,
   chip: ["It all fits", "on a chip."],
   build: ["Let’s build", "something."],
