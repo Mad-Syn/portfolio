@@ -55,16 +55,16 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
       <div class="pin front"><div class="told" data-cue="medal"><p class="copy">{film.medal.role}</p><p class="copy">{film.medal.made}</p><p class="proof is-result">{film.medal.result}</p><p class="copy"><a class="link" href={asset(`work/${film.medal.id}/`)}>See the project</a></p></div></div>
     </section>
 
-    <section class="scene s6" data-scene id="security" data-enter="0.6" style={tall(5)} aria-labelledby="scope">
+    <section class="scene s6" data-scene id="security" data-enter="1.0" style={tall(5)} aria-labelledby="scope">
       <Still n={6} alt="Two doors on a white floor. The one marked in scope stands open, and eleven lines run out of it, four of them cyan." />
       <div class="pin back"><h2 id="scope" class="huge" data-cue="scope">{film.scope.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
       <div class="pin front"><div class="told" data-cue="reports">{film.reports.map((r, i) => <><p class="proof">{r.proof}</p><p class="copy">{r.more}{i ? <>{" "}<a class="link" href={asset("work/cvd/")}>See how I work</a></> : null}</p></>)}</div></div>
     </section>
 
-    <section class="scene s7" data-scene id="teaching" data-enter="0.3" style={tall(6)} aria-labelledby="class">
-      <Still n={7} alt="He talks in front of a hall with ninety-nine seated figures without faces." />
+    <section class="scene s7" data-scene id="teaching" data-enter="0.9" style={tall(6)} aria-labelledby="class">
+      <Still n={7} alt="Seen from the back of a lecture hall: ninety-nine seated figures look at him and at a blackboard on wheels with two pendulums." />
       <div class="pin back"><h2 id="class" class="huge" data-cue="class">{film.class.title.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
-      <div class="pin front"><div class="told" data-cue="class"><p class="copy">{film.class.role}</p><p class="proof is-result">{film.class.result}</p><p class="copy"><a class="link" href={asset("work/#certificates")}>{film.certificates}</a></p></div></div>
+      <div class="pin front"><div class="told" data-cue="hall"><p class="copy">{film.class.role}</p><p class="proof is-result">{film.class.result}</p><p class="copy"><a class="link" href={asset("work/#certificates")}>{film.certificates}</a></p></div></div>
     </section>
 
     <section class="scene s8" data-scene id="contact" data-enter="2.05" style={tall(7)} aria-labelledby="build">

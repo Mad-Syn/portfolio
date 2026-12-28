@@ -1,6 +1,6 @@
 import { asset } from "../../lib/asset";
 
-export type ClipName = "Fall" | "Land" | "SitDown" | "StandUp" | "Walk" | "Jog" | "Sprint" | "Idle" | "Talk" | "Interact" | "SitIdle" | "Knock" | "GetUp" | "No" | "Hop" | "Air" | "HopLand" | "Climb" | "Yes" | "Type" | "TypeFast" | "DeskType" | "Look" | "Wave" | "Cheer" | "DeskWave";
+export type ClipName = "Fall" | "Land" | "SitDown" | "StandUp" | "Walk" | "Jog" | "Sprint" | "Idle" | "Talk" | "Interact" | "SitIdle" | "Knock" | "GetUp" | "No" | "Hop" | "Air" | "HopLand" | "Climb" | "Yes" | "Type" | "TypeFast" | "DeskType" | "Look" | "Wave" | "Cheer" | "DeskWave" | "Write" | "Show";
 
 /** A move, unpacked: one turn per bone and frame, the pelvis, and for a few clips the way the whole body travels. */
 export interface Clip { name: ClipName; frames: number; fps: number; loop: boolean; seconds: number; speed: number; turns: Float32Array[]; hip: Float32Array; travel: Float32Array | null }

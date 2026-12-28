@@ -3,8 +3,8 @@
     blender --background --python scripts/build_clips.py    (only for its numpy; nothing is drawn)
 
 Sources: Quaternius' Universal Animation Library 1 and 2 (CC0), read from scripts/.tmp/vendor/. The packs use two skeletons, so each clip is
-carried over in world space: the turn of a bone away from its T-pose is the same on both. Typing, looking around, waving and lying on
-the wall's far side do not exist in the packs; they are posed here with two-bone IK. Three numbers per turn, sixteen bits each.
+carried over in world space: the turn of a bone away from its T-pose is the same on both. Typing, writing on a board, refusing, looking around
+and waving do not exist in the packs; they are posed here with two-bone IK. Three numbers per turn, sixteen bits each.
 """
 import json
 import os
@@ -396,6 +396,83 @@ def cheer(base, seconds=3.0):
     return c
 
 
+def onto(base, c, share):
+    """From `base` to `c` bone by bone, so an arm leaves and rejoins the base pose without a jump. `share` is per frame."""
+    mixed = slerp(base.local(), c.local(), share[:, None, None])
+    for i in ORDER:
+        c.Q[:, i] = mixed[:, i] if PARENT[i] < 0 else mul(c.Q[:, PARENT[i]], mixed[:, i])
+    c.Q = unit(c.Q)
+
+
+def swell(T, seconds, rise, fall):
+    up = np.clip(np.minimum(T / rise, (seconds - T) / fall), 0, 1)
+    return up * up * (3 - 2 * up)
+
+
+def refuse(base, seconds=2.3):
+    """No, thank you: the head goes from side to side, wide enough to be read from afar, and an open palm says the same in front of the chest."""
+    c = looped(base, seconds)
+    n, T, keep = len(c.T), c.T, c.copy()
+    up, swing = swell(T, seconds, 0.30, 0.40), np.sin((T - 0.12) * 2 * np.pi * 1.45)
+    sho = c.places()[:, B["upperarm_r"]]
+    was = c.places()[:, B["hand_r"]]
+    goal = sho + np.stack([0.035 + 0.130 * swing, np.full(n, -0.105), 0.335 - 0.020 * np.abs(swing)], 1)
+    reach(c, "r", was + (goal - was) * up[:, None] + np.array([-0.06, 0, 0.10]) * (np.sin(np.pi * up))[:, None], sho + np.array([-0.62, -0.42, 0.02]))
+    relax_open(c, "r")
+    for f, a in (("index", (0.02, 0.08, 0.05)), ("middle", (0.03, 0.10, 0.06)), ("ring", (0.06, 0.12, 0.08)), ("pinky", (0.09, 0.15, 0.09))):
+        curl(c, "r", f, a)
+    aim_hand(c, "r", unit(np.stack([0.18 + 0.30 * swing, np.ones(n), np.full(n, 0.10)], 1)), np.array([0, 0, 1.0]))
+    onto(keep, c, up)
+    for b, a in (("spine_03", -0.07), ("neck_01", 0.24), ("Head", 0.38)):
+        rotate(c, b, about([0, 1, 0], a * swing * up))
+    rotate(c, "Head", about([1, 0, 0], 0.07 * up))
+    return c
+
+
+def write_on(base, seconds=3.2):
+    """He faces a board and writes on it: small strokes from left to right, then back to the start of the next line."""
+    c = looped(base, seconds)
+    n, T = len(c.T), c.T
+    line = (T / seconds * 2) % 1
+    along = np.where(line < 0.86, line / 0.86, 1 - (line - 0.86) / 0.14)
+    k = np.exp(-0.5 * (np.arange(-3, 4) / 1.3) ** 2); k /= k.sum()
+    along = np.convolve(np.concatenate([along[-4:-1], along, along[1:4]]), k, "valid")
+    busy = np.clip((0.90 - line) / 0.08, 0, 1)
+    sho = c.places()[:, B["upperarm_r"]]
+    w = 2 * np.pi / seconds
+    goal = sho + np.stack([0.02 - 0.27 * along + 0.010 * busy * np.sin(w * 13 * T), 0.135 + 0.022 * busy * np.sin(w * 17 * T) - 0.05 * np.sin(w * T), np.full(n, 0.395)], 1)
+    rotate(c, "clavicle_r", np.broadcast_to(about([0, 0, 1], -0.14), (n, 4)))
+    reach(c, "r", goal, sho + np.array([-0.55, -0.60, 0.05]))
+    relax_open(c, "r")
+    aim_hand(c, "r", unit(np.array([0.10, 0.42, 1.0])), unit(np.array([0.75, -0.55, 0.10])))
+    for f, a in (("index", (0.55, 0.60, 0.25)), ("middle", (0.70, 0.75, 0.35)), ("ring", (0.95, 1.10, 0.60)), ("pinky", (1.05, 1.20, 0.70))):
+        curl(c, "r", f, a)
+    curl(c, "r", "thumb", (0.25, 0.30, 0.30))
+    for b, a in (("spine_03", 0.05), ("neck_01", 0.10), ("Head", 0.12)):
+        rotate(c, b, mul(about([0, 1, 0], -a * (0.5 + 1.2 * along)), np.broadcast_to(about([1, 0, 0], -0.4 * a), (n, 4))))
+    for key in ("Q", "hip"):
+        v = getattr(c, key); v[-1] = v[0]
+    return c
+
+
+def show(base, seconds=3.0):
+    """He talks to the hall, and his left arm keeps pointing at what moves on the board beside him."""
+    c = resample(looped(base, seconds), seconds)
+    n, w = len(c.T), 2 * np.pi / seconds
+    sho = c.places()[:, B["upperarm_l"]]
+    goal = sho + np.stack([0.395 + 0.020 * np.sin(w * c.T), 0.045 + 0.045 * np.sin(2 * w * c.T), -0.085 + 0.035 * np.sin(w * c.T)], 1)
+    reach(c, "l", goal, sho + np.array([0.30, -0.70, 0.05]))
+    relax_open(c, "l")
+    for f, a in (("middle", (0.10, 0.16, 0.10)), ("ring", (0.18, 0.24, 0.14)), ("pinky", (0.24, 0.30, 0.18))):
+        curl(c, "l", f, a)
+    aim_hand(c, "l", unit(np.array([1.0, 0.16, -0.18])), unit(np.array([0.05, 0.55, 1.0])))
+    for b, a in (("spine_03", 0.05), ("Head", 0.05)):
+        rotate(c, b, about([0, 1, 0], a * np.sin(w * c.T)))
+    for key in ("Q", "hip"):
+        v = getattr(c, key); v[-1] = v[0]
+    return c
+
+
 # ── packing ──────────────────────────────────────────────────────────────────
 def pack_turns(L):
     """Smallest three: the largest part is left out, its place kept in the two low bits of the first number."""
@@ -444,10 +521,10 @@ def write(clips):
 def main():
     a, b = Pack(os.path.join(VENDOR, "AnimationLibrary_Godot_Standard.glb")), Pack(os.path.join(VENDOR, "UAL2_Standard.glb"))
     want = [("Fall", a, "Jump_Loop", 15, 1), ("Land", a, "Jump_Land", 24, 0), ("SitDown", a, "Sitting_Enter", 24, 0), ("StandUp", a, "Sitting_Exit", 24, 0), ("Walk", a, "Walk_Loop", 24, 1), ("Jog", a, "Jog_Fwd_Loop", 30, 1), ("Sprint", a, "Sprint_Loop", 30, 1),
-            ("Idle", a, "Idle_Loop", 15, 1), ("Talk", a, "Idle_Talking_Loop", 20, 1), ("Interact", a, "Interact", 24, 0), ("SitIdle", a, "Sitting_Idle_Loop", 15, 1), ("Knock", b, "Hit_Knockback", 30, 0), ("GetUp", b, "LayToIdle", 24, 0), ("No", b, "Idle_No_Loop", 24, 1),
+            ("Idle", a, "Idle_Loop", 15, 1), ("Talk", a, "Idle_Talking_Loop", 20, 1), ("Interact", a, "Interact", 24, 0), ("SitIdle", a, "Sitting_Idle_Loop", 15, 1), ("Knock", b, "Hit_Knockback", 30, 0), ("GetUp", b, "LayToIdle", 24, 0),
             ("Hop", b, "NinjaJump_Start", 30, 0), ("Air", b, "NinjaJump_Idle_Loop", 15, 1), ("HopLand", b, "NinjaJump_Land", 24, 0), ("Climb", b, "ClimbUp_1m_RM", 24, 0), ("Yes", b, "Yes", 20, 0)]
     clips = {name: (carry(pack, clip, fps), fps, loop) for name, pack, clip, fps, loop in want}
-    for name in ("Idle", "No", "Yes", "Talk"):
+    for name in ("Idle", "Yes", "Talk"):
         ease_arms(clips[name][0], 0.12 if name == "Talk" else 0.25)
     sit = carry(a, "Sitting_Idle_Loop", 24)
     idle = ease_arms(carry(a, "Idle_Loop", 24), 0.25)
@@ -457,6 +534,9 @@ def main():
     clips["Look"] = (look(idle), 24, 0)
     clips["Wave"] = (wave(idle), 24, 0)
     clips["Cheer"] = (cheer(idle), 20, 1)
+    clips["No"] = (refuse(idle), 24, 0)
+    clips["Write"] = (write_on(idle), 24, 1)
+    clips["Show"] = (show(clips["Talk"][0]), 20, 1)
     clips["DeskWave"] = (wave(sit), 24, 0)
     size, index = write(clips)
     print("BYTES", size, os.path.getsize(os.path.join(OUT, "clips.json")))

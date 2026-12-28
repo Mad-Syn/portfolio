@@ -22,7 +22,7 @@ export function windows(): Thing {
   pour.position.set(-0.92, 0.28, 0.50);
   set.add(panel, dock, graph, time_, pour); set.position.y = 1.62; group.add(set);
   return {
-    group, middle: 1.62, wide: 4.6,
+    group, frame: [-1.98, 2.13, -0.08, 2.99],
     update(time, on) {
       const apart = part(on, 0.05, 0.6); set.rotation.set(0, -0.34 + 0.07 * Math.sin(time * 0.3), 0); graph.position.z = 0.10 + 0.62 * apart; time_.position.z = 0.10 + 0.34 * apart; pour.position.z = 0.10 + 0.46 * apart; set.position.y = 1.62 + 0.025 * Math.sin(time * 0.8);
       const c = (time * 0.22) % 1, p = c < 0.42 ? 0 : c < 0.60 ? (c - 0.42) / 0.18 : c < 0.74 ? 1 : c < 0.90 ? 1 - (c - 0.74) / 0.16 : 0; u.uP.value = 0.5 - 0.5 * Math.cos(Math.PI * p);

@@ -1,8 +1,8 @@
 import { Color, ExtrudeGeometry, type Group, Mesh, MeshStandardMaterial, Shape } from "three";
 
 export const CYAN = new Color("#1f9ab8");
-/** One project as a thing: how wide it is, how high its middle lies, and how it moves. `on` runs from 0 to 1 once, while it takes shape. */
-export interface Thing { group: Group; wide: number; middle: number; update(time: number, on: number): void }
+/** One project as a thing: its outline as the lens sees it without its shadow (left, right, bottom, top) and how it moves. `on` runs from 0 to 1 once, while it takes shape. */
+export interface Thing { group: Group; frame: [number, number, number, number]; update(time: number, on: number, split?: number): void }
 /** A slab with rounded corners and a fine bevel, standing upright and centred. */
 export function slab(w: number, h: number, d: number, r = 0.06, bevel = 0.012) {
   const s = new Shape(), x = w / 2 - bevel, y = h / 2 - bevel; r = Math.min(r, x, y);

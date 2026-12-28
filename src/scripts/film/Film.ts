@@ -35,7 +35,12 @@ class Director {
   get idle() { return !this.act; }
   get beat() { return this.beats[Math.max(0, this.k)]; }
 
-  private start(k: number) { this.k = k; this.aside = null; this.act = this.beats[k].play(this.f); this.act.next(); }
+  /** The running beat has let the camera go. */
+  freed = false;
+  /** How far the camera may go: up to the first place where somebody still has to be watched. */
+  get gate() { for (let i = Math.max(0, this.k); i < this.beats.length; i++) { const { hold } = this.beats[i]; if (hold !== undefined && !(i === this.k && (this.freed || !this.act))) return hold; } return Infinity; }
+
+  private start(k: number) { this.k = k; this.aside = null; this.freed = false; this.act = this.beats[k].play(this.f); this.act.next(); }
   /** The stage as it looks once beat `k` is over. */
   private settle(k: number) {
     v.copy(this.f.him.pos);
@@ -45,8 +50,8 @@ class Director {
   }
   react(make: () => Act) { if (!this.act && !this.aside) { this.aside = make(); this.aside.next(); } }
 
-  /** The reader has been in the next moment for two thirds of a screen while he is still busy with the last one. */
-  private late(S: number) { const next = this.beats[this.k + 1]; return !!next && !!this.act && (S - next.from) * LONG[Math.min(7, Math.floor(S))] > 0.66; }
+  /** The reader has been in the next moment for two thirds of a screen, or for as long as the beat allows, while he is still busy with the last one. */
+  private late(S: number) { const next = this.beats[this.k + 1]; return !!next && !!this.act && (S - next.from) * LONG[Math.min(7, Math.floor(S))] > (this.beats[this.k].late ?? 0.66); }
 
   update(dt: number, S: number) {
     let want = 0;
@@ -56,7 +61,7 @@ class Director {
     else if (want < this.k) this.settle(want);
     else if (want - this.k > 2 || this.late(S)) { this.settle(want - 1); this.start(want); }
     else if (want > this.k && !this.act) this.start(this.k + 1);
-    const hurry = want > this.k ? 3.2 : 1, step = dt * hurry;
+    const hurry = want > this.k ? this.beats[this.k].hurry ?? 3.2 : 1, step = dt * hurry;
     if (this.act) { if (this.act.next(step).done) this.act = null; }
     else if (this.aside && this.aside.next(step).done) this.aside = null;
     return step;
@@ -78,7 +83,7 @@ export async function mountFilm(host: HTMLElement) {
     const f: Film = {
       him, twin, stage, lattice, fx, plan: p, cam: null as unknown as Camera,
       sound: (kind) => chime(kind),
-      staying: () => director.wanted === director.k,
+      staying: () => director.wanted === director.k, free: () => { director.freed = true; },
       get S() { return S; },
     };
     const end = chip(f), scenes: Scene[] = [fall(), name(), barrier(f), levels(f), medal(f), door(f), hall(f), end];
@@ -112,8 +117,14 @@ export async function mountFilm(host: HTMLElement) {
   });
 
   let tone = "", over = 0, clicks: number[] = [];
+  // At the end his laptop leads to Work. Under the pointer it already turns a little.
+  addEventListener("pointermove", (e) => {
+    const reach = S > DESK && e.pointerType === "mouse" && !!page.w && !(e.target as Element).closest?.("a, button, dialog, [data-menu]") && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.h) * 2);
+    if (reach !== end.reach) document.documentElement.classList.toggle("on-laptop", (end.reach = reach));
+  }, { passive: true });
   addEventListener("click", (e) => {
     if ((e.target as Element).closest("a, button, input, dialog, [data-menu]") || !page.w) return;
+    if (S > DESK && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.h) * 2)) return void document.querySelector<HTMLElement>("[data-leave]")?.click();
     const who = S > DESK ? twin : him, lens = f.cam.lens, a = who.headAt(new Vector3()).project(lens), b = who.pos.clone().project(lens), at = { x: (e.clientX / page.w) * 2 - 1, y: 1 - (e.clientY / page.h) * 2 };
     const high = Math.abs(a.y - b.y) || 0.2, aspect = page.w / page.h;
     if (a.z > 1 || Math.abs(at.x - (a.x + b.x) / 2) * aspect > high * 0.42 || at.y > Math.max(a.y, b.y) + high * 0.2 || at.y < Math.min(a.y, b.y) - high * 0.1) return;
@@ -147,7 +158,7 @@ export async function mountFilm(host: HTMLElement) {
   });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stats.lost++; });
 
-  let frames = 0, since = performance.now();
+  let frames = 0, since = performance.now(), gate = Infinity, lag = 0;
   const frame = () => {
     if (motion.paused) return;
     S = page.S;
@@ -164,7 +175,10 @@ export async function mountFilm(host: HTMLElement) {
     bodyUniforms.uTime.value = page.time; bodyUniforms.uPixel.value = canvas.height * 1.4;
 
     const { cam, lattice: { u } } = f;
-    cam.update(page.soft, him.pos, him.headAt(focus), dt, page.time, page.w / page.h);
+    // Where the camera had to wait it catches up softly once it may go on.
+    const next = director.gate; if (next !== gate) { lag += Math.min(page.soft, gate) - Math.min(page.soft, next); gate = next; }
+    lag *= Math.exp(-dt * 2.6);
+    cam.update(Math.min(page.soft, gate) + lag, him.pos, him.headAt(focus), dt, page.time, page.w / page.h);
     // He looks at the visitor, or at the pointer while it is moving.
     const p0 = page.pointer, fresh = performance.now() - p0.moved < 3500;
     if (fresh) him.look.set(p0.x, p0.y, 0.5).unproject(cam.lens).sub(cam.lens.position).normalize().multiplyScalar(cam.now.far * 0.55).add(cam.lens.position); else him.look.copy(cam.lens.position);

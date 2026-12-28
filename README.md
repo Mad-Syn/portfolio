@@ -2,7 +2,7 @@
 
 Muhammad's portfolio as a short film with one actor: "From atoms to code". He falls onto a sheet of MoS₂, runs his name into the atoms, hits a wall, passes it as a wave, climbs three projects and a podium with a silver medal in his hand, opens the one door he is allowed to open, fills a hall with 99 assistants, and its floor turns out to be a chip on his desk. Scrolling chooses the moment; what he does there runs in real time.
 
-The film is the home page; `/work/` holds the proof. He says hello there once, then nine projects stand on a white shelf as still 3D things. A click opens one in place: how it was done, its data drawn from numbers, the tools, the people and the papers. Awards, certificates and teaching follow. `/lab/` has two exhibits to play with.
+The film is the home page; it says what came of things. `/work/` says how they were done, on three whole screens in one room. He says hello; then nine projects stand in a ring around him, each with the question it answers, and a click holds one up close for five or six short steps; then he turns round, and photographs of the people stand around the visitor, with 13 certificates behind one link. `/lab/` has two exhibits to play with.
 
 Three colours: white, black `#0f0f0f` and the cyan of his HIMASIKA ITS jacket, `#1f9ab8`. Small cyan words on white use `#137a95`, which reaches 4.5:1. Words are set in Plus Jakarta Sans, numbers in JetBrains Mono. There are no cards, pills, shadows or glass; a link is a word with a line under it.
 
@@ -41,12 +41,16 @@ The security headers exist twice, in `public/_headers` and in `vercel.json`. Cha
 | Where the camera is, wide and tall | `src/scripts/film/keys.ts` |
 | How long a scene lasts, when its words show, how fast the page may travel | `src/scripts/film/pace.ts` |
 | The menu's four words | `src/lib/nav.ts` |
-| Everything on the work page and in the cases, except the facts themselves | `src/data/cases.ts` |
-| A thing on the shelf, one file each | `src/scripts/work/things/*.ts`, placed by `src/scripts/work/Shelf.ts` |
-| The charts of the cases | `src/components/CaseChart.astro`, thesis numbers in `src/data/thesis.generated.json` |
+| The nine projects: order, tools, people, papers | `src/data/cases.ts` |
+| How a project is told: its question, its steps, and how the thing is held in each | `src/data/show.ts` |
+| What the floating “More info” cards say | `src/data/more.ts` |
+| The logos of the teams | `logo` in `src/data/cases.ts`, the files in `public/media/logos/` |
+| The photographs and their captions | `photographs` in `src/data/profile.ts`, the files by `scripts/sync_real_media.py` |
+| A thing in the ring, one file each | `src/scripts/work/things/*.ts` |
+| The thesis chart | `src/components/ThesisChart.astro`, numbers in `src/data/thesis.generated.json` |
 | His face, hair, jacket, shoes | `scripts/build_actor.py` |
 | His moves | `scripts/build_clips.py` |
-| Desk, laptop, doors, chip, listener | `scripts/build_props.py`, `scripts/laptop_kit.py` |
+| Desk, laptop, doors, chip, listener (the blackboard is `src/scripts/film/board.ts`) | `scripts/build_props.py`, `scripts/laptop_kit.py` |
 
 A link that starts with `PLACEHOLDER:` is left out of the page until it gets a real address.
 
@@ -55,6 +59,8 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - **Timeline.** `film/Timeline.ts` turns the scroll position into one number, S: the whole part is the scene, the rest how far into it the reader is. It measures the page when the layout changes and never inside a frame.
 - **Words.** Every line has its own stretch of the page in `pace.ts` and is shown for exactly that long, whatever he is doing. Nothing to read ever waits for an animation. A hard flick over a line is slowed to a speed an eye can follow; the page never stops.
 - **Beats.** Each scene lists beats: a name, the S at which it begins, `play` and `end`. `play` is a generator that acts in real time; `end` puts the stage where it is once the beat is over. `Film.ts` runs them in order. When the reader is ahead, the stage hurries at 2.5 times the pace; when it falls three beats behind, or the reader goes back, it cuts to the right place with a short fade. That is why no jump leaves a scene half done.
+- **The camera waits.** A beat may name a place the camera does not pass until he is done (`hold`), how fast he may hurry and how late he may be. That is how somebody who never stops scrolling still sees him shake his head at the first door.
+- **The board.** `film/board.ts` rolls in on wheels. `film/chalk.ts` is his handwriting, stroke by stroke, and `film/pendulum.ts` solves the motion of both pendulums; the audit checks their energy and period.
 - **Actor.** `film/Actor.ts` blends clips from the pose that is on screen, so an interruption never shows a rest pose. Walking picks the gait that fits the speed, a planted foot is held by two-bone IK, and breath, blinking and a glance at the pointer lie on top.
 - **Cause and effect.** Actions set values in `Effects`; the lattice, the wall, the plates, the doors, the medal and the hall follow them.
 - **One canvas.** It is transparent and lies between two layers of type: large words behind him, small ones in front.
@@ -66,6 +72,16 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - A click on him gets an answer. Five quick ones set off the overdrive.
 
 The physics in scene 3 is a picture, the numbers are not: the thesis shows ballistic transmission of T = 1.757 at the Fermi energy for n = 12, L = 12, which is 68.057 µS. The page makes no claim beyond that.
+
+## How the Work page works
+
+- **One canvas behind the page.** `work/Orbit.ts` draws him, the ring and the photographs; the words are ordinary HTML in front of it. The page has three screens that snap, so nothing of the next one is ever in view.
+- **Two wheels.** The ring and the wall of photographs share `work/Wheel.ts`: it turns by hand, by a word or by the keyboard and always rests with one place in front. The ring is seen from outside, the wall (`work/Wall.ts`) from its middle. The photographs follow each other in four groups (`kind` in `profile.ts`); a word above the wall turns it to the first of its group.
+- **Poses.** Every step of a project says where the thing is held, how large, from which side and how far it has taken shape. `audit projects` photographs each step and fails when a thing covers a word.
+- **Cards.** “More info” opens a sheet that floats in front of the page, so the screens themselves stay short. Without 3D the same text stands in the page.
+- **Addresses.** `/work/<id>/` is the same page with that project open. Opening, closing and the browser's own back and forward change the address without loading anything.
+- **Without 3D** the same HTML becomes a page to read, with pictures from `public/media/things/`, and every project a page of its own.
+- **From the film.** The laptop on his desk can be clicked, like the words next to it.
 
 ## Rebuild the 3D files
 
@@ -109,7 +125,8 @@ CHROMIUM_PATH=/path/to/chrome npm run audit
 | --- | --- |
 | `files` | Security headers, no inline scripts, maps, paths, phone numbers or placeholders; budgets; facts; none of the phrases and devices that belong to other sites |
 | `pages` | Twelve pages at four widths: overflow, contrast, no round boxes or shadows, dialogs, keyboard, redirects, 404 |
-| `work` | The shelf: a project opens in place and closes again, back and forward, certificates, photographs, phones, less motion, and the laptop at the end of the film |
+| `work` | The ring turns, a project opens in place and closes again, back and forward, photographs, certificates, thumbs, no 3D, and the laptop at the end of the film |
+| `projects` | All nine by their own address, step by step: no thing covers a word |
 | `alive`, `phone` | At steps of 450 px: he is on screen, the picture moves while nobody touches it, a planted foot does not slide |
 | `pace` | A wheel, calm, brisk and hard, and a thumb: how many seconds every line can be read |
 | `causes` | In every scene he acts and the effect follows, wide and tall |

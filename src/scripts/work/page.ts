@@ -1,41 +1,103 @@
+import type { Pose } from "../../data/show";
 import { initLightbox } from "../lightbox";
 import { tick } from "../SoundEngine";
-import { $, $$, reducedMotion } from "../util";
-import type { Shelf } from "./Shelf";
+import { $, $$, clamp, reducedMotion } from "../util";
+import type { Orbit } from "./Orbit";
 
 initLightbox();
-const index = $("[data-view=index]"), view = $("[data-view=case]")!, root = document.documentElement;
-let shelf: Shelf | null = null, home = 0, title = document.title;
+const root = document.documentElement, room = $("[data-room]")!, ring = $("[data-ring]")!, wall = $("[data-wall]")!, pick = $<HTMLButtonElement>("[data-pick]")!;
+const shows = $$("[data-show-of]"), ids = shows.map((s) => s.dataset.showOf!), names = $$(".name", ring), titles = $$(".name", wall), doors = $$<HTMLAnchorElement>("[data-go]"), photos = $$("[data-photo]"), groups = $$<HTMLButtonElement>("[data-kind]");
+const home = $<HTMLAnchorElement>("[data-shut]")!.href.split("#")[0], start = shows.findIndex((s) => !s.hidden), title = start < 0 ? document.title : "Work · Muhammad";
+let orbit: Orbit | null = null, front = 0, open = -1, step = 0, later = 0;
+/** Without 3D every link is an ordinary link, and every step of a project stands on its page. */
+const flat = () => root.classList.contains("no-shelf"), dialog = () => !!$("dialog[open]") || !$("[data-menu]")!.hidden;
+const steps = () => $$("[data-step]", shows[open]), pose = (el: HTMLElement) => JSON.parse(el.dataset.pose!) as Pose;
 
+/* ── One project, step by step ── */
+function go(to: number, first = false) {
+  const all = steps(), s = shows[open]; to = clamp(to, 0, all.length - 1); if (to === step && !first) return; step = to;
+  all.forEach((e, i) => { e.classList.toggle("is-on", i === step); e.inert = i !== step; });
+  $("[data-count]", s)!.textContent = `${step + 1} / ${all.length}`; $<HTMLButtonElement>("[data-prev]", s)!.disabled = step === 0; $<HTMLButtonElement>("[data-next]", s)!.disabled = step === all.length - 1;
+  if (!first) { orbit?.hold(pose(all[step])); tick("tab"); }
+}
+function show(i: number) {
+  clearTimeout(later); if (open >= 0) shows[open].hidden = true;
+  open = i; shows[i].hidden = false; room.inert = true; document.title = shows[i].dataset.title!; go(0, true); orbit?.take(i, pose(steps()[0])); shows[i].focus({ preventScroll: true });
+}
+function shut() { clearTimeout(later); if (open < 0) return; shows[open].hidden = true; open = -1; room.inert = false; document.title = title; orbit?.back(); pick.focus({ preventScroll: true }); }
+
+/* ── Addresses: a project that is opened here can be left with the browser's own way back ── */
+const enter = (i: number) => { history.pushState({ inside: true }, "", doors[i].href); show(i); tick("tab"); };
+function leave() { if (history.state?.inside) history.back(); else { history.pushState(null, "", `${home}#projects`); shut(); } }
+function next(id: string) { const i = ids.indexOf(id); history.replaceState(history.state, "", doors[i].href); shows[open].hidden = true; orbit?.back(); orbit?.ring.to(i); later = window.setTimeout(() => show(i), 620); }
+addEventListener("popstate", () => { if (flat()) return; const i = ids.indexOf(location.pathname.replace(/\/$/, "").split("/").pop()!); if (i < 0) shut(); else if (i !== open) show(i); });
+
+document.addEventListener("click", (e) => {
+  const el = e.target as Element, on = (s: string) => el.closest<HTMLElement>(s); let hit: HTMLElement | null;
+  if (on("[data-papers]")) return void $<HTMLButtonElement>("[data-vault] button")!.click();
+  if (flat() || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  if ((hit = on("[data-go]"))) { e.preventDefault(); enter(Number(hit.dataset.go)); } else if ((hit = on("[data-to]"))) { e.preventDefault(); next(hit.dataset.to!); } else if (on("[data-shut]")) { e.preventDefault(); leave(); }
+  else if (on("[data-prev]")) go(step - 1); else if (on("[data-next]")) go(step + 1); else if (on("[data-pick]")) enter(front);
+  else if ((hit = on("[data-kind]"))) { orbit?.wall.wheel.to(photos.findIndex((p) => p.dataset.of === hit!.dataset.kind)); tick("tab"); }
+  else if ((hit = on("[data-turn]"))) { (wall.contains(hit) ? orbit?.wall.wheel : orbit?.ring)?.by(Number(hit.dataset.turn)); tick("tab"); }
+});
+doors.forEach((a, i) => a.addEventListener("focus", () => orbit?.ring.to(i))); photos.forEach((b, i) => b.addEventListener("focus", () => orbit?.wall.wheel.to(i)));
+
+/* ── The hand turns the ring and the wall; a tap opens what lies under it ── */
+let hand: { x: number; from: number; t: number; v: number; on: HTMLElement } | null = null;
+for (const part of [ring, wall]) part.addEventListener("pointerdown", (e) => { if (!orbit || e.button || (e.target as Element).closest("a, button")) return; hand = { x: e.clientX, from: e.clientX, t: performance.now(), v: 0, on: part }; });
+addEventListener("pointermove", (e) => {
+  if (!orbit) return;
+  if (!hand) {
+    const over = (e.target as Element).closest?.("a, button, dialog, .menu") || e.pointerType !== "mouse" || open >= 0 ? null : (e.target as Element).closest?.<HTMLElement>("[data-ring], [data-wall]");
+    orbit.over = over === ring ? orbit.under(e.clientX, e.clientY) : -1; orbit.wall.over = over === wall ? orbit.wall.under(e.clientX, e.clientY) : -1;
+    ring.classList.toggle("is-over", orbit.over >= 0); wall.classList.toggle("is-over", orbit.wall.over >= 0); return;
+  }
+  const dx = e.clientX - hand.x, now = performance.now(); hand.v = hand.v * 0.6 + (dx / Math.max(1, now - hand.t)) * 0.4; hand.x = e.clientX; hand.t = now; orbit.drag(dx, hand.on === wall); if (Math.abs(e.clientX - hand.from) > 6) hand.on.classList.add("is-held");
+}, { passive: true });
+for (const type of ["pointerup", "pointercancel"] as const) addEventListener(type, (e) => {
+  if (!hand || !orbit) return; const { on, from, t, v } = hand, tap = Math.abs(e.clientX - from) < 6 && type === "pointerup"; hand = null; on.classList.remove("is-held");
+  orbit.rest(!tap && performance.now() - t < 80 ? v : 0, on === wall); if (!tap) return;
+  const i = on === wall ? orbit.wall.under(e.clientX, e.clientY) : orbit.under(e.clientX, e.clientY); if (i < 0) return;
+  if (on === ring) enter(i); else if (i === orbit.wall.wheel.front) photos[i].click(); else orbit.wall.wheel.to(i);
+});
+
+/* ── Inside a project one turn of the wheel, one swipe or one arrow key is one step ── */
+let quiet = 0, pull = 0, swipe: [number, number] | null = null;
+addEventListener("wheel", (e) => { if (open < 0 || flat() || dialog()) return; const now = performance.now(); if (now < quiet) return; pull += e.deltaY; if (Math.abs(pull) < 40) return; go(step + Math.sign(pull)); pull = 0; quiet = now + 620; }, { passive: true });
+addEventListener("touchstart", (e) => { swipe = open >= 0 && !flat() && !dialog() ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+addEventListener("touchend", (e) => { if (!swipe) return; const dx = e.changedTouches[0].clientX - swipe[0], dy = e.changedTouches[0].clientY - swipe[1]; swipe = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 46) go(step - Math.sign(Math.abs(dx) > Math.abs(dy) ? dx : dy)); }, { passive: true });
+for (const s of shows) s.addEventListener("keydown", (e) => { if (flat() || dialog()) return; const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (e.key === "Escape") leave(); else if (by) { e.preventDefault(); go(step + by); } });
+
+/* ── The words of a screen are only there while it is, so none of them passes over him on the way ── */
+const eye = new IntersectionObserver((l) => l.forEach((e) => e.target.classList.toggle("is-here", e.intersectionRatio > 0.7)), { threshold: [0.7] });
+$$(":scope > section", room).forEach((s) => eye.observe(s));
+
+/* ── The floating cards: what a screen leaves out ── */
+let card: HTMLElement | null = null;
+const lean = (x: number, y: number) => { card?.style.setProperty("--lean-x", `${(-y * 3.2).toFixed(2)}deg`); card?.style.setProperty("--lean-y", `${(x * 4.2).toFixed(2)}deg`); };
+document.addEventListener("click", (e) => {
+  const el = e.target as Element, id = el.closest<HTMLElement>("[data-more]")?.dataset.more;
+  if (id) { const box = document.getElementById(id) as HTMLDialogElement; card = $("[data-card]", box)!; lean(0, 0); box.showModal(); tick("tab"); }
+  else if (el.closest("[data-card-shut]") || (el as HTMLElement).matches("dialog.card")) el.closest("dialog")!.close();
+});
+// It leans towards the pointer a little, as a sheet of paper that hangs in the air would.
+addEventListener("pointermove", (e) => { if (card && e.pointerType === "mouse" && card.closest("dialog")!.open && !reducedMotion()) lean((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
+
+/* ── The start ── */
 /** Old names of parts of this page. */
-const OLD: Record<string, string> = { bio: "about", education: "about", story: "about", roles: "teaching", record: "awards", vault: "certificates", services: "about", process: "projects" };
-if (index && OLD[location.hash.slice(1)]) { const el = document.getElementById(OLD[location.hash.slice(1)]); requestAnimationFrame(() => el?.scrollIntoView()); }
-
-const pages = new Map<string, Promise<HTMLElement>>();
-/** A case is a page of its own. Here only its article is fetched and laid in place, so the thing can travel from the shelf to its head. */
-const fetchCase = (url: string) => { let p = pages.get(url); if (!p) { p = fetch(url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); }).then((t) => { const d = new DOMParser().parseFromString(t, "text/html"), a = d.querySelector<HTMLElement>("[data-case]")!; a.dataset.title = d.title; return a; }); pages.set(url, p); p.catch(() => pages.delete(url)); } return p; };
-
-const settle = () => { shelf?.gather(); $$("[data-show]:not(.is-in)").forEach((e) => eye.observe(e)); };
-async function open(url: string, push = true) {
-  try {
-    const article = document.importNode(await fetchCase(url), true);
-    if (!index?.hidden) home = scrollY;
-    view.replaceChildren(article); view.hidden = false; if (index) index.hidden = true;
-    if (push) history.pushState({ case: url }, "", url);
-    document.title = article.dataset.title ?? title; scrollTo({ top: 0, behavior: "instant" }); tick("tab"); settle(); article.focus({ preventScroll: true });
-  } catch { location.href = url; }
+const OLD: Record<string, string> = { bio: "about", education: "about", story: "about", services: "about", process: "projects", roles: "people", teaching: "people", awards: "certificates", honors: "certificates", record: "certificates", vault: "certificates" };
+const asked = location.hash.slice(1), part = OLD[asked] ?? asked;
+if (start < 0 && part) requestAnimationFrame(() => { document.getElementById(part === "certificates" && !flat() ? "people" : part)?.scrollIntoView({ behavior: "instant" }); if (part === "certificates" && !flat()) $<HTMLButtonElement>("[data-papers]")!.click(); });
+const calm = () => { root.classList.add("no-shelf"); $$("[data-step]").forEach((e) => (e.inert = false)); room.inert = start >= 0; };
+if (reducedMotion()) calm();
+else {
+  if (start >= 0) { open = start; room.inert = true; go(0, true); scrollTo({ top: ring.offsetTop, behavior: "instant" }); }
+  const small = Math.min(screen.width, screen.height) < 700;
+  void import("./Orbit").then(({ Orbit }) => Orbit.mount($("[data-shelf]")!, ids, photos.map((p) => ({ src: small ? p.dataset.small! : p.dataset.photo!, w: Number(p.dataset.w), h: Number(p.dataset.h) })))).then((o) => {
+    orbit = o; root.classList.remove("no-shelf");
+    const name = (list: HTMLElement[]) => (i: number) => list.forEach((n, j) => n.classList.toggle("is-on", j === i));
+    o.ring.onFront = (i) => { front = i; name(names)(i); pick.setAttribute("aria-label", `Open ${names[i].dataset.name}`); }; o.wall.wheel.onFront = (i) => { name(titles)(i); groups.forEach((g) => g.setAttribute("aria-pressed", String(g.dataset.kind === photos[i].dataset.of))); };
+    if (open >= 0) o.start(open, pose(steps()[step]));
+  }).catch((e: unknown) => { console.warn("The page shows pictures instead of the ring.", e); calm(); });
 }
-function close() { if (!index) return void (location.href = $<HTMLAnchorElement>("[data-back]")!.href); view.hidden = true; view.replaceChildren(); index.hidden = false; document.title = title; scrollTo({ top: home, behavior: "instant" }); settle(); }
-
-if (index) {
-  document.addEventListener("click", (e) => {
-    const a = (e.target as Element).closest<HTMLAnchorElement>("a"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
-    if (a.matches("[data-open]")) { e.preventDefault(); void open(a.href); } else if (a.matches("[data-back]")) { e.preventDefault(); if (history.state?.case) history.back(); else close(); }
-  });
-  for (const type of ["pointerover", "focusin"]) document.addEventListener(type, (e) => { const a = (e.target as Element).closest<HTMLAnchorElement>("a[data-open]"); if (a) void fetchCase(a.href).catch(() => {}); });
-  addEventListener("popstate", () => { const url = history.state?.case as string | undefined; if (url) void open(url, false); else if (!view.hidden) close(); });
-}
-const eye = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); eye.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
-$$("[data-show]").forEach((e) => eye.observe(e));
-
-if (reducedMotion()) root.classList.add("no-shelf"); else void import("./Shelf").then(({ Shelf }) => Shelf.mount($("[data-shelf]")!)).then((s) => { shelf = s; }).catch((e: unknown) => { console.warn("The shelf shows pictures instead.", e); root.classList.add("no-shelf"); });

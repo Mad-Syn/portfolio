@@ -131,7 +131,7 @@ export const projects: Project[] = [
     approach: [
       "Built and operated an end-to-end Linux HPC/SLURM workflow (8–32 MPI ranks, 16 CPUs, 64 GiB RAM).",
       "Automated multi-stage DFT (Quantum ESPRESSO), Wannierization (Wannier90) and transport (Kwant) computations.",
-      "Ran up to 54-atom DFT relaxations and 432-site device simulations.",
+      "Ran up to 54-atom DFT relaxations and device simulations of 810 to 2,880 sites.",
       "Extracted quantitative conductance and I–V metrics for every geometry.",
     ],
     outcomes: [
@@ -502,6 +502,8 @@ export const moments: Moment[] = [
     story: "UrbanPulse joins open CCTV with AI navigation across Surabaya’s 235 intersections. I led the system and AI architecture in a team of four, and we finished in the national top 20.",
     facts: [{ k: "Scope", v: "National Smart City · Top 20 of 210 teams" }, { k: "Role", v: "System and AI architecture" }],
   },
+  { id: "brin-2026", year: "2026", title: "Internship at BRIN", detail: "Research Center for Quantum Physics, December 2025 to February 2026.", alt: "Muhammad with his supervisor and a fellow intern in front of the BRIN logo" },
+  { id: "biosensor-2025", year: "2025", title: "The Sensing Aura team", detail: "At the progress review of PKM 2025, ITS.", alt: "Five people in navy ITS jackets in front of the banner PKP2 ITS 2025, one of them holding a tablet with the project" },
   { id: "csirt", tab: "4× CSIRT accepted", year: "2026", title: "Accepted CSIRT disclosures", detail: "Four reports accepted by government CSIRTs.", alt: "Accepted CSIRT disclosures" },
   { id: "isopa-2024", tab: "1st ISoPA, presenter", year: "2024", title: "Presenting at the 1st ISoPA", event: "ISoPA", badge: "Presenter", detail: "Universitas Negeri Surabaya. Keratin membranes for fuel cells.", alt: "Presenting at the 1st ISoPA", certificate: "isopa-2024" },
   {
@@ -529,12 +531,26 @@ export const leadership: { period: string; title: string; detail: string }[] = [
   { period: "2023 – 2025", title: "Campus Organizations, ITS", detail: "Vice GM, MetaSense Research Team (BEM FSAD); Staff, R&T Division (BEM ITS); SRE ITS; Secretary, ILITS Bengkulu." },
 ];
 
-/** Photos of the same work, cut to 4:3 by scripts/sync_real_media.py. */
-export const leadershipPhotos: { id: string; title: string; note: string; alt: string }[] = [
-  { id: "asdos-class", title: "Physics TA", note: "7 classes", alt: "Eleven students and teaching assistants in front of a whiteboard full of mechanics equations" },
-  { id: "aslab-modern", title: "Modern Physics Lab", note: "ITS", alt: "Seven people with reports and laptops in front of the Department of Physics sign at ITS" },
-  { id: "kkn-tematik", title: "KKN Tematik", note: "Rp 27M grant", alt: "Students in navy ITS jackets and two officials on stage at the closing of the literacy programme" },
-  { id: "bem-fsad", title: "BEM FSAD", note: "Vice GM", alt: "Twelve members of the MetaSense team in matching mint jackets" },
+/** The people of the last screen of the Work page, in four groups that follow each other on the wall. Cut by scripts/sync_real_media.py. */
+export const kinds = ["Teaching", "Research", "Competitions", "Community"] as const;
+export const photographs: { id: string; kind: (typeof kinds)[number]; folder: "leadership" | "moments"; title: string; line: string; alt: string }[] = [
+  { id: "asdos-lift", kind: "Teaching", folder: "leadership", title: "Teaching physics", line: "I was a teaching assistant at ITS from 2024 to 2026.", alt: "Muhammad in his black and cyan HIMASIKA jacket among students in front of the lifts at ITS" },
+  { id: "asdos-vectors", kind: "Teaching", folder: "leadership", title: "First session", line: "Vectors and motion, September 2026.", alt: "Muhammad writes a vector problem on a glass board" },
+  { id: "asdos-team", kind: "Teaching", folder: "leadership", title: "The assistants", line: "Fellow assistants of Fundamentals of Physics.", alt: "About forty teaching assistants in a classroom at ITS, many of them making a hand sign" },
+  { id: "asdos-dynamics", kind: "Teaching", folder: "leadership", title: "Dynamics", line: "Forces, pulleys and slopes, October 2026.", alt: "Muhammad explains free-body diagrams at a whiteboard to a class" },
+  { id: "asdos-physics", kind: "Teaching", folder: "leadership", title: "The physics crew", line: "Assistants from my own department.", alt: "Thirteen teaching assistants in front of a whiteboard, some holding the textbook" },
+  { id: "asdos-hall", kind: "Teaching", folder: "leadership", title: "A full class", line: "Fundamentals of Physics, ITS.", alt: "About forty students and assistants in a classroom at ITS" },
+  { id: "asdos-class", kind: "Teaching", folder: "leadership", title: "Mechanics", line: "A whiteboard full of it.", alt: "Eleven students and teaching assistants in front of a whiteboard full of mechanics equations" },
+  { id: "aslab-modern", kind: "Teaching", folder: "leadership", title: "Modern Physics Lab", line: "I guided students through ferromagnetic hysteresis.", alt: "Seven people with reports and laptops in front of the Department of Physics sign at ITS" },
+  { id: "brin-2026", kind: "Research", folder: "moments", title: "At BRIN", line: "My internship, with my supervisor Dr. Edi Suprayoga.", alt: "Three people in front of the BRIN logo, making a hand sign" },
+  { id: "biosensor-2025", kind: "Research", folder: "moments", title: "Sensing Aura", line: "The biosensor team, at our progress review in 2025.", alt: "Five people in navy ITS jackets in front of the banner PKP2 ITS 2025" },
+  { id: "bem-fsad", kind: "Research", folder: "leadership", title: "MetaSense", line: "The student research team I helped lead.", alt: "Twelve members of the MetaSense team in matching mint jackets" },
+  { id: "pimnas-37", kind: "Competitions", folder: "moments", title: "Silver at PIMNAS 37", line: "Team Quack.cell on stage, October 2024.", alt: "The team on the PIMNAS 37 stage in navy ITS jackets, holding the ITS flag and the second-place prize board" },
+  { id: "gemastik-final", kind: "Competitions", folder: "leadership", title: "GEMASTIK final", line: "Making faces at the national final.", alt: "Three team members in navy ITS jackets making faces in front of the banner of the GEMASTIK 2025 final" },
+  { id: "gyiif-2026", kind: "Competitions", folder: "moments", title: "The weak-lensing team", line: "Gold in Physics at the 4th GYIIF, January 2026.", alt: "Six team members outside the Fisika Madya laboratory at ITS with their certificates, one of them holding up the gold medal" },
+  { id: "gyiif-2023", kind: "Competitions", folder: "moments", title: "Where it began", line: "My high-school team in Bogor, January 2023.", alt: "Seven people in blue embroidered blazers holding up gold medals at the 1st GYIIF" },
+  { id: "kkn-handover", kind: "Community", folder: "leadership", title: "Kuncir, Nganjuk", line: "I led ten students through a literacy program here.", alt: "Muhammad hands a plaque to a woman from the village of Kuncir, with students in navy ITS jackets beside them" },
+  { id: "kkn-tematik", kind: "Community", folder: "leadership", title: "Closing day", line: "The literacy program, on its last day.", alt: "Students in navy ITS jackets and two officials on stage at the closing of the literacy programme" },
 ];
 
 /* ───────────────────────────── Social ───────────────────────────── */

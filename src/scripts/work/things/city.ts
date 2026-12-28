@@ -17,7 +17,7 @@ export function city(): Thing {
   const goal = solid(new Mesh(new ConeGeometry(0.11, 0.34, 24).rotateX(Math.PI).translate(0, 0.17, 0), new MeshBasicMaterial({ color: CYAN, toneMapped: false }))); goal.position.set(-half + 8 * CELL, 0.16, -half + 2 * CELL); turn.add(goal);
   turn.scale.setScalar(0.80); turn.add(base, blocks, cars); group.add(turn);
   return {
-    group, middle: 0.98, wide: 4.7,
+    group, frame: [-2.76, 2.64, -1.05, 2.53],
     update(time, on) {
       turn.rotation.set(0.50, -0.62 + 0.10 * Math.sin(time * 0.18) + on * 0.10, 0); turn.position.y = 0.92 + 0.02 * Math.sin(time * 0.9);
       lots.forEach(([x, z, w, d, h], i) => { const up = part(on, 0.02 + 0.34 * rand(i + 77), 0.40 + 0.34 * rand(i + 77)); blocks.setMatrixAt(i, m.compose(v.set(x, 0.12, z), q.identity(), s.set(w, Math.max(0.012, h * up), d))); }); blocks.instanceMatrix.needsUpdate = true;

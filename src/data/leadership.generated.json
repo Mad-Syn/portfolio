@@ -18,5 +18,45 @@
     "slug": "bem-fsad",
     "w": 1137,
     "h": 853
+  },
+  {
+    "slug": "asdos-lift",
+    "w": 1280,
+    "h": 960
+  },
+  {
+    "slug": "asdos-hall",
+    "w": 1280,
+    "h": 960
+  },
+  {
+    "slug": "kkn-handover",
+    "w": 1280,
+    "h": 960
+  },
+  {
+    "slug": "gemastik-final",
+    "w": 961,
+    "h": 721
+  },
+  {
+    "slug": "asdos-vectors",
+    "w": 956,
+    "h": 717
+  },
+  {
+    "slug": "asdos-dynamics",
+    "w": 1014,
+    "h": 760
+  },
+  {
+    "slug": "asdos-team",
+    "w": 1280,
+    "h": 720
+  },
+  {
+    "slug": "asdos-physics",
+    "w": 1280,
+    "h": 720
   }
 ]

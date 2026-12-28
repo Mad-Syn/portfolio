@@ -121,10 +121,9 @@ shade = lambda color, floor=0.25: (lambda p, n, ao: srgb(color)[None] * (floor +
 
 
 def cloth(p, n, ao):
-    """Dark jacket with a cyan collar, dark trousers; the page tints whole figures through their instance colour."""
+    """Dark jacket and trousers. The cyan collar is drawn by the page (07-class.ts): between so few corners a colour would run."""
     up = p[:, 2]
     rgb = np.repeat(srgb("#2b3036")[None], len(p), 0)
-    rgb[(up > 1.000) & (np.abs(p[:, 0]) < 0.10)] = srgb("#1f9ab8")
     rgb[up < 0.052] = srgb("#e9eceb")
     return rgb * (0.30 + 0.70 * ao)[:, None]
 

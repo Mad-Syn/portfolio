@@ -42,11 +42,12 @@
 .s6 .huge { left: 43.5%; top: 12svh; }
 .s6 .told { left: calc(43.5% + 0.5rem); top: calc(12svh + var(--fs-huge) * 2.08); max-width: 32rem; }
 .s6 .told .copy + .proof { margin-top: 1.05rem; }
-.s7 .huge { left: 34%; top: 11svh; }
-.s7 .told { left: var(--edge); bottom: 5svh; max-width: 32rem; }
+.s7 .huge { left: calc(var(--edge) - 0.04em); top: 11svh; }
+.s7 .told { left: var(--edge); top: calc(11svh + var(--fs-huge) * 2.12); max-width: 32rem; }
 .s8 .huge { left: calc(var(--edge) - 0.04em); top: 15svh; }
 .s8 .reach { left: var(--edge); top: calc(15svh + var(--fs-huge) * 2.15); display: grid; gap: 0.7rem; justify-items: start; }
 .s8 .to-work { font-size: clamp(1.5rem, 2.3vw, 2.8rem); font-weight: 600; letter-spacing: -0.035em; } .s8 .first { align-items: baseline; margin-bottom: 0.4rem; }
+.on-laptop { cursor: pointer; }
 .is-film .film-stage, .is-film .film-back, .is-film .pin { transition: opacity 0.32s ease; } .is-leaving :is(.film-stage, .pin, .bar) { opacity: 0; }
 .s8 .row { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .s8 .reach .copy { padding-top: 0.9rem; }
@@ -59,11 +60,11 @@
   .s3 .huge.num { font-size: 14.2vw; } .s2 .told { right: var(--edge); } .s3 .number { bottom: calc(5svh + 9.6rem); } .s3 .told { right: var(--edge); bottom: 5svh; }
   .s4 .label { top: 12svh; } .s4 .huge { font-size: 14.6vw; top: calc(12svh + 2.1rem); } .s4 .told { right: var(--edge); top: calc(12svh + 2.8rem + 14.6vw * 1.95); } .s4 .all { left: auto; right: var(--edge); bottom: auto; top: calc(12svh - 0.7rem); }
   .s6 .huge { top: 12svh; } .s6 .told { left: var(--edge); right: var(--edge); top: calc(12svh + min(var(--fs-huge), 17.2vw) * 2.08); } .s6 .told .copy + .proof { margin-top: 0.7rem; }
-  .s7 .huge { top: 12svh; font-size: 14.4vw; } .s7 .told { right: var(--edge); bottom: 5svh; }
+  .s7 .huge { top: 12svh; font-size: 14.4vw; } .s7 .told { right: var(--edge); top: calc(12svh + 14.4vw * 2.1); }
   .s8 .huge { top: 12svh; } .s8 .reach { top: calc(12svh + min(var(--fs-huge), 17.2vw) * 2.12); gap: 0.35rem; }
 }
 /* Low, wide windows: the lines under the headline keep clear of the lower edge. */
-@media (max-height: 44rem) and (min-aspect-ratio: 20 / 19) { .scene .huge { font-size: min(var(--fs-huge), 19svh); } .s1 .copy, .s6 .told { top: calc(15svh + 19svh * 2.12); } .s4 .told { top: calc(13svh + 3.4rem + 19svh * 1.95); } .s8 .reach { top: calc(12svh + 19svh * 2.1); gap: 0.2rem; } .s8 .huge { top: 12svh; } }
+@media (max-height: 44rem) and (min-aspect-ratio: 20 / 19) { .scene .huge { font-size: min(var(--fs-huge), 19svh); } .s1 .copy, .s6 .told { top: calc(15svh + 19svh * 2.12); } .s4 .told { top: calc(13svh + 3.4rem + 19svh * 1.95); } .s7 .told { top: calc(11svh + 19svh * 2.1); } .s8 .reach { top: calc(12svh + 19svh * 2.1); gap: 0.2rem; } .s8 .huge { top: 12svh; } }
 
 /* ── The same seven scenes as pictures: no JavaScript, no WebGL, or less motion ── */
 html:not(.is-film) { --bg: var(--white); --ink: var(--black); --accent: var(--cyan-ink); }

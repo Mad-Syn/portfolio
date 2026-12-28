@@ -2,15 +2,15 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, PlaneG
 import { at } from "../pace";
 import { canvasTexture, CYAN, type Film, find, type Scene, shadows } from "../world";
 
-const W = 1.16, H = 2.44, BACK = -1.25;
+const W = 1.16, H = 2.44, BACK = -1.25, NEAR = BACK + 0.62;
 /** Eleven reports, four of them accepted. */
 const LINES = 11, ACCEPTED = [2, 4, 7, 9];
 
 const sign = (words: string[]) => new MeshBasicMaterial({ transparent: true, map: canvasTexture(512, 512, (g, w) => { g.fillStyle = "#fff"; g.textAlign = "center"; g.font = '500 92px "Plus Jakarta Sans Variable", sans-serif'; words.forEach((t, i) => g.fillText(t, w / 2, 220 + i * 104)); }) });
 
-/** Two doors. He leaves the first alone and opens the second; the light behind it draws eleven lines, and four turn cyan. */
+/** Two doors. At the first his hand is already on its way to the handle when he reads the sign: he takes it back, shakes his head and goes on. The second he opens; the light behind it draws eleven lines, and four turn cyan. */
 export function door(f: Film): Scene {
-  const group = new Group(), { shut, open, floor } = f.plan, leaves: Group[] = [];
+  const group = new Group(), { shut, open, floor } = f.plan, leaves: Group[] = [], BY = shut + 0.98;
   const u = { uGrow: { value: 0 }, uYes: { value: 0 }, uTime: { value: 0 }, uCyan: { value: CYAN } };
   const pos: number[] = [], along: number[] = [], index: number[] = [];
   for (let i = 0; i < LINES; i++) {
@@ -42,25 +42,29 @@ export function door(f: Film): Scene {
     },
     beats: [
       {
-        name: "refuse", from: at(4, 1.45),
+        name: "refuse", from: at(4, 1.28), hold: at(5, 0.36), hurry: 1.35, late: 1.5,
         *play({ him, staying }) {
           him.grounded = true; him.gaze = 0; him.mood.smile = 0.2; f.fx.to("level", 4, 0); f.fx.to("weight", 0, 0);
-          yield* him.go(shut - 0.42, 0.25, 6.2);
+          yield* him.go(BY, NEAR, staying() ? 6.8 : 9);
           him.pos.y = floor;
-          him.aim = Math.PI * 0.82; him.watch = new Vector3(shut, floor + 1.7, BACK); him.gaze = 0.9;
-          yield* him.wait(staying() ? 0.7 : 0.3);
-          him.watch = null; him.aim = 0.12; him.gaze = 0.25; him.mood.down = 0.6;
-          yield* him.act("No", { fade: 0.3, rate: 1.1, until: staying() ? 2.5 : 1.3 });
-          him.play("Idle", { fade: 0.3 }); him.mood.down = 0; him.gaze = 0.8;
+          him.aim = -2.35; him.watch = new Vector3(shut + 0.45, floor + 1.02, BACK); him.gaze = 0.9;
+          yield* him.wait(staying() ? 0.24 : 0.06);
+          // The hand stops short of the handle.
+          yield* him.act("Interact", { fade: 0.18, rate: 1.4, until: staying() ? 0.62 : 0.52 }); him.rate = 0;
+          him.watch = new Vector3(shut, floor + 1.95, BACK); him.mood.up = 1; him.mood.smile = 0;
+          yield* him.wait(staying() ? 0.55 : 0.12);
+          him.watch = null; him.aim = 0.10; him.gaze = 0.35; him.mood.up = 0; him.mood.down = 0.7;
+          yield* him.act("No", { fade: 0.26, until: staying() ? 2.3 : 1.35 });
+          him.play("Idle", { fade: 0.3 }); him.mood.down = 0; him.mood.smile = 0.5; him.gaze = 0.8;
         },
         end({ him, fx }) {
           him.grounded = true; him.gaze = 0.8; him.mood.smile = 0.2; him.mood.down = 0;
-          him.place(shut - 0.42, floor, 0.25, 0.12, "Idle");
+          him.place(BY, floor, NEAR, 0.10, "Idle");
           fx.to("level", 4, 0); fx.to("weight", 0, 0); fx.to("door", 0, 3); fx.to("lines", 0, 5); fx.to("yes", 0, 5);
         },
       },
       {
-        name: "door", from: at(5, 0.26),
+        name: "door", from: at(5, 0.56),
         *play({ him, fx, sound }) {
           him.grounded = true; him.gaze = 0; him.mood.down = 0;
           yield* him.go(open - 0.30, BACK + 0.95, 5.2);

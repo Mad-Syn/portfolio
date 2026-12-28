@@ -4,13 +4,13 @@
   var d = document.documentElement, src = document.currentScript.src, base = src.slice(0, src.lastIndexOf("js/intro.js"));
   var film = d.dataset.page === "film", asked = null, lens = null, h = location.hash.slice(1);
   try { var q = new URLSearchParams(location.search); asked = q.get("sky"); lens = q.get("lens"); } catch (e) {}
-  // The archive became part of Work. Its parts are tabs there, under the same or a new name.
+  // The archive became part of Work. work/page.ts knows the old names of its parts.
   if (d.dataset.page === "archive") { location.replace(base + "work/" + (h ? "#" + h : "#about")); return; }
   if (film) {
     // Until V11 projects, the archive and the filters lived on the home page.
     var id = (h.match(/^case-([a-z0-9-]+)$/) || [])[1], to = null;
     if (id) to = "work/" + (/^r\w+ku-noir$/.test(id) ? "wayland-desktop" : id) + "/";
-    else if (h === "honors") to = "work/#awards";
+    else if (h === "honors") to = "work/#certificates";
     else if (h === "archive" || h === "about") to = "work/#about";
     else if (h === "lab") to = "lab/";
     else if (lens) to = "work/";
@@ -20,7 +20,7 @@
   var hour = new Date().getHours();
   d.dataset.sky = asked === "day" || asked === "sunset" || asked === "night" ? asked : hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 19 ? "sunset" : "night";
   d.classList.replace("no-js", "js");
-  // Things on the shelf are drawn live. If they never arrive, their pictures are shown.
+  // The things on the Work page are drawn live. If they never arrive, their pictures are shown.
   setTimeout(function () { if (!window.__work) d.classList.add("no-shelf"); }, 6000);
   if (!film || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   d.classList.add("is-film");

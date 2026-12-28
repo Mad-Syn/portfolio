@@ -1,0 +1,137 @@
+import { ACESFilmicToneMapping, DirectionalLight, Euler, Fog, Group, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, type ShadowMaterial, Vector3, WebGLRenderer } from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { Pose } from "../../data/show";
+import { asset } from "../../lib/asset";
+import { type Act, Actor } from "../film/Actor";
+import { loadClips } from "../film/clips";
+import { clamp } from "../util";
+import { ground, MAKERS } from "./things";
+import type { Thing } from "./things/kit";
+import { type Photo, Wall } from "./Wall";
+import { Wheel } from "./Wheel";
+
+/** At the middle of the ring the window is ten metres high. */
+const VIEW = 10, FOV = 30, FAR = VIEW / 2 / Math.tan((FOV * Math.PI) / 360);
+const ease = (t: number) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const a = new Vector3(), b = new Vector3(), q = new Quaternion(), still = new Quaternion(), turned = new Euler();
+interface Item { id: string; thing: Thing; group: Group; shade: ShadowMaterial; on: number; split: number; hover: number; x: number; y: number; r: number; z: number }
+
+/** Three screens in one room. He says hello; then everything he made stands around him, and one thing can be taken out and held up close; then he turns round, and photographs stand around the visitor. */
+export class Orbit {
+  private readonly scene = new Scene(); private readonly lens = new PerspectiveCamera(FOV, 1, 0.5, 120); private readonly items: Item[]; private readonly seat: Thing; private readonly seatGroup = new Group();
+  private him: Actor | null = null; private act: Act | null = null; private lift = 0; private w = 1; private h = 1; private time = 0; private last = performance.now(); private readonly small = Math.min(screen.width, screen.height) < 700;
+  private readonly pointer = { x: 0, y: 0, sx: 0, sy: 0, at: -1e9 };
+  /** How far the ring has closed around him (0 to 1), how far the photographs have come after it, and how far one thing has been taken out. */
+  private around = 0; private hall = 0; private out = 0; private taken = -1; private pose: Required<Pose> | null = null; private aim: Pose | null = null;
+  readonly ring: Wheel; readonly wall: Wall; private page = 1; over = -1;
+
+  static async mount(host: HTMLElement, ids: string[], photos: Photo[]) {
+    const canvas = document.createElement("canvas"), context = canvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "high-performance" });
+    if (!context) throw new Error("WebGL 2 is missing");
+    await document.fonts.ready;
+    return new Orbit(host, new WebGLRenderer({ canvas, context, alpha: true, antialias: true }), ids, photos);
+  }
+
+  private constructor(private readonly host: HTMLElement, private readonly gl: WebGLRenderer, private readonly ids: string[], photos: Photo[]) {
+    gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.setClearColor(0, 0);
+    const pm = new PMREMGenerator(gl); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.42; pm.dispose();
+    // What is far away fades into the white of the page.
+    this.scene.fog = new Fog("#ffffff", FAR + 0.5, FAR + 21);
+    const key = new DirectionalLight("#ffffff", 2.7), rim = new DirectionalLight("#cdeef6", 1.0); key.position.set(2.4, 10, 8.5); rim.position.set(-6, 5, -7);
+    key.castShadow = true; key.shadow.mapSize.setScalar(this.small ? 1536 : 2560); key.shadow.radius = 6; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; Object.assign(key.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8, near: 1, far: 34 });
+    this.scene.add(key, rim, new HemisphereLight("#ffffff", "#aab4b8", 0.45));
+    this.items = ids.map((id) => { const thing = MAKERS[id](), group = new Group(), shade = ground(), floor = new Mesh(new PlaneGeometry(6.4, 4.2), shade); floor.rotation.x = -Math.PI / 2; floor.position.z = -0.6; floor.receiveShadow = true; floor.renderOrder = -1; group.add(thing.group, floor); this.scene.add(group); return { id, thing, group, shade, on: 1, split: 0, hover: 0, x: 0, y: 0, r: 0, z: 0 }; });
+    this.ring = new Wheel(ids.length); this.wall = new Wall(photos); this.scene.add(this.wall.group); this.seat = MAKERS.about(); this.seatGroup.add(this.seat.group); this.scene.add(this.seatGroup);
+    gl.domElement.setAttribute("aria-hidden", "true"); host.append(gl.domElement);
+    const size = () => { this.w = innerWidth; this.h = innerHeight; this.page = document.querySelector<HTMLElement>("[data-ring]")?.offsetHeight || this.h; gl.setPixelRatio(Math.min(devicePixelRatio, this.small ? 1.5 : 1.75)); gl.setSize(this.w, this.h, false); this.lens.aspect = this.w / this.h; this.lens.updateProjectionMatrix(); };
+    addEventListener("resize", size); size();
+    addEventListener("pointermove", (e) => Object.assign(this.pointer, { x: (e.clientX / this.w) * 2 - 1, y: 1 - (e.clientY / this.h) * 2, at: performance.now() }), { passive: true });
+    void this.welcome(); requestAnimationFrame(this.frame);
+  }
+
+  /** The hand moves the ring or the wall by this many pixels, and lets go of it. */
+  private angle(px: number, wall: boolean) { return wall ? this.wall.angle(px, this.wide(), this.h) : px / (this.radius() * (this.h / VIEW)) / 1.1; }
+  drag(px: number, wall: boolean) { (wall ? this.wall.wheel : this.ring).drag(this.angle(px, wall)); }
+  rest(pxPerMs: number, wall: boolean) { (wall ? this.wall.wheel : this.ring).rest(this.angle(pxPerMs * 1000, wall)); }
+  /** Shows a project that was asked for by its address: no way there, it is simply open. */
+  start(i: number, pose: Pose) { this.around = 1; this.take(i, pose); this.out = 1; this.pose!.on = 0; this.ring.turn = i * this.ring.step; }
+  take(i: number, pose: Pose) { this.taken = i; this.aim = pose; const it = this.items[i]; this.pose = { ...pose, at: pose.at ?? [0, 0], split: 0, low: 0, on: it.on }; this.ring.to(i); }
+  hold(pose: Pose) { this.aim = pose; }
+  back() { this.aim = null; }
+  /** The thing under a point of the screen, the nearest first. */
+  under(x: number, y: number) { let best = -1; this.items.forEach((it, i) => { if (it.group.visible && Math.hypot(x - it.x, (y - it.y) * 1.25) < it.r && (best < 0 || it.z > this.items[best].z)) best = i; }); return best; }
+
+  /** Size of the wall: the photograph in front fills about half of a wide window and nearly all of a narrow one. */
+  private wide() { const half = ((this.w / this.h) * VIEW) / 2, tall = this.w / this.h < 0.8; return Math.min(tall ? half * 1.68 : half * 1.02, tall ? 5 : 6.9) / 6.67; }
+  private radius() { return clamp((this.w / this.h) * (VIEW / 2) * 0.725, 2.1, 6.9); }
+  private async welcome() {
+    const [body, moves] = await Promise.all([new GLTFLoader().loadAsync(asset(this.small ? "models/actor-lite.glb" : "models/actor.glb")), loadClips()]), him = (this.him = new Actor(body.scene, moves.clips, moves.bones, false));
+    this.scene.add(him.group); this.act = this.greet(him); this.act.next();
+  }
+  private *greet(him: Actor): Act {
+    him.place(0, 0, 0, 0.12, "Fall", 0); him.mood.smile = 0.8; this.lift = 5;
+    for (let v = 3; this.lift > 0; ) { const dt: number = yield; v += 22 * dt; this.lift = Math.max(0, this.lift - v * dt); }
+    yield* him.act("Land", { fade: 0.06, until: 0.8 }); yield* him.act("SitDown", { fade: 0.2, rate: 1.1 }); him.play("SitIdle", { fade: 0.3 }); him.gaze = 1; him.mood.smile = 1;
+    yield* him.wait(0.3); yield* him.act("DeskWave", { fade: 0.3 }); him.play("SitIdle", { fade: 0.35 });
+  }
+
+  private readonly frame = (t: number) => {
+    requestAnimationFrame(this.frame);
+    const dt = Math.min((t - this.last) / 1000, 0.05); this.last = t; if (document.hidden) return; this.time += dt;
+    const { pointer: p, w, h } = this, wide = w / h, half = (wide * VIEW) / 2, soft = (r: number) => 1 - Math.exp(-dt * r), tall = wide < 0.8;
+    p.sx += (p.x - p.sx) * soft(5); p.sy += (p.y - p.sy) * soft(5);
+    if (this.out < 1) { this.around += (clamp(scrollY / this.page, 0, 1) - this.around) * soft(9); this.hall += (clamp(scrollY / this.page - 1, 0, 1) - this.hall) * soft(6); if (this.around > 0.6 && this.him) void this.wall.hang(this.gl); }
+    this.ring.update(soft(5.5)); this.wall.wheel.update(soft(5.5));
+    this.out = clamp(this.out + (this.aim ? dt / 0.95 : -dt / 0.85), 0, 1); if (!this.aim && this.out === 0) { this.taken = -1; this.pose = null; }
+    const e = ease(this.out), k0 = ease(this.around), k1 = ease(this.hall), R = this.radius(), size = Math.min(1, R / 5.3), deep = clamp(R, 3.4, 5.6), high = tall ? 0.34 : 0.38, away = e * 46;
+    // The floor lies so that the nearest thing always stands just above its name.
+    const floor = (((tall ? -1.95 : -2.55) * (FAR - deep * Math.cos(high))) / FAR + deep * Math.sin(high)) / Math.cos(high), el = mix(mix(mix(0.06, high, k0), 0, k1), 0, e); this.lens.position.set(p.sx * 0.35 * k0 * (1 - e), Math.sin(el) * FAR - p.sy * 0.12 * k0, Math.cos(el) * FAR); this.lens.lookAt(0, 0, 0);
+
+    this.items.forEach((it, i) => {
+      const { thing: g, group } = it, [l, r, lo, hi] = g.frame, mine = i === this.taken, enter = ease((this.around - 0.18 - (i % 3) * 0.05) / 0.62), leave = ease((this.hall - (i % 3) * 0.04) / 0.55), came = enter * (1 - leave), angle = this.ring.angle(i) + (1 - enter) * 1.5 - leave * 1.5, W = r - l, H = hi - lo;
+      it.hover += (+(this.over === i && !this.aim) - it.hover) * soft(8);
+      // Its place in the ring.
+      const close = clamp((Math.cos(angle) - 0.70) / 0.30, 0, 1), s = Math.min(2.2 / W, Math.sqrt(3.1 / (W * H))) * mix(0.54, 1, clamp((size - 0.38) / 0.62, 0, 1)) * came * (1 + 0.08 * it.hover + 0.30 * ease(close)), far = R * (1 + (1 - came) * 1.3), bob = 0.05 * Math.sin(this.time * 0.9 + i * 1.7);
+      a.set(Math.sin(angle) * far - ((l + r) / 2) * s, floor - lo * s + bob, Math.cos(angle) * deep * (far / R)); let scale = s; still.setFromEuler(turned.set(0, -Math.sin(angle) * 0.35 + it.hover * 0.15, 0)); if (!mine) a.z -= away;
+      let on = 1, split = 0, shade = 0.2 * came;
+      if (mine && this.pose) {
+        // Held up close: its own size, side and shape for every step.
+        const o = this.pose, n = this.aim ?? o, f = soft(this.out < 1 ? 30 : 3.6); for (const key of ["x", "y", "zoom", "yaw", "pitch", "on"] as const) o[key] += (n[key] - o[key]) * (key === "on" ? soft(1.6) : f);
+        const at = n.at ?? [0, 0]; o.at[0] += (at[0] - o.at[0]) * f; o.at[1] += (at[1] - o.at[1]) * f; o.split += ((n.split ?? 0) - o.split) * soft(3); o.low += ((n.low ?? 0) - o.low) * f;
+        const big = Math.min((tall ? half * 1.75 : half * 0.98) / W, (VIEW * (tall ? 0.36 : 0.49)) / H) * (tall ? (1 + (o.zoom - 1) * 0.6) * Math.max(0.001, 1 - 0.62 * Math.max(0, o.low - 0.5) * 2) : o.zoom), near = turned.set(o.pitch - p.sy * 0.05, o.yaw + p.sx * 0.12 + 0.03 * Math.sin(this.time * 0.5), 0);
+        q.setFromEuler(near); b.set((l + r) / 2 + o.at[0], (lo + hi) / 2 + o.at[1], 0).multiplyScalar(big).applyQuaternion(q); b.set(tall ? -b.x : o.x * half - b.x, (tall ? 1.55 - 1.95 * Math.min(1, o.low) : o.y * VIEW * 0.5) - b.y, -b.z);
+        a.lerp(b, e); scale = s * (big / Math.max(0.001, s)) ** e; still.slerp(q, e); on = mix(1, o.on, e); split = o.split * e; shade *= 1 - e;
+      }
+      it.on = on; it.split = split; it.shade.opacity = shade; group.visible = (came > 0.004 || (mine && e > 0)) && (mine || e < 0.97); if (!group.visible) return;
+      group.position.copy(a); group.scale.setScalar(Math.max(0.0001, scale)); group.quaternion.copy(still); g.update(this.time, on, split);
+      // Where it is on the screen, for the hand.
+      a.set(group.position.x + ((l + r) / 2) * scale, group.position.y + ((lo + hi) / 2) * scale, group.position.z); it.z = a.z; const d = FAR / (FAR - a.z); a.project(this.lens); it.x = ((a.x + 1) / 2) * w; it.y = ((1 - a.y) / 2) * h; it.r = Math.max(W, H) * 0.46 * scale * d * (h / VIEW);
+    });
+
+    // Then the photographs: the visitor stands in the middle of them.
+    const wall = this.wide(), photo = tall ? 1.75 : 0.40; this.wall.update(dt, this.hall * (1 - e), wall, photo, this.lens, w, h);
+
+    // He starts beside his own words, slides to the middle of the ring, and at the end turns round to look at the photographs too.
+    const [l, r, lo, hi] = this.seat.frame, alone = Math.min((tall ? half * 1.7 : half * 0.80) / (r - l), (VIEW * (tall ? 0.30 : 0.56)) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), tall ? 0.5 : 0.95, k1);
+    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), half * (tall ? -0.5 : -0.66), k1), sy = mix(mix(tall ? 2.35 : -0.1, tall ? 1.15 : 1.30, k0), tall ? -1.1 : -2.5, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
+    this.seatGroup.visible = e < 0.97; this.seatGroup.position.set(sx, sy, sz); this.seatGroup.scale.setScalar(k); this.seatGroup.rotation.y = back; this.seat.update(this.time, Math.min(1, this.time / 1.6));
+    const { him } = this;
+    if (him) {
+      him.group.visible = this.seatGroup.visible;
+      if (him.group.visible) {
+        if (this.act?.next(dt).done) this.act = null;
+        him.size = k; him.yaw = him.aim = 0.12 + back; him.pos.set(sx + (0.02 * Math.cos(back) + 0.34 * Math.sin(back)) * k, sy + this.lift * k, sz + (0.34 * Math.cos(back) - 0.02 * Math.sin(back)) * k);
+        const busy = t - p.at < 3500; a.copy(this.lens.position).multiplyScalar(0.6); if (busy) { a.x += p.x * half * 0.8; a.y += p.y * VIEW * 0.32; }
+        // On the last screen his eyes belong to the photograph in front.
+        him.look.copy(a).lerp(this.wall.front, k1); him.update(dt);
+      }
+    }
+    this.gl.render(this.scene, this.lens);
+    if (!this.live) { this.live = true; this.host.classList.add("is-live"); document.documentElement.classList.add("has-shelf"); }
+    Object.assign(this.stats, { calls: this.gl.info.render.calls, triangles: this.gl.info.render.triangles, front: this.ids[this.ring.front], photo: this.wall.wheel.front, hung: this.wall.hung, around: +this.around.toFixed(2), hall: +this.hall.toFixed(2), out: +this.out.toFixed(2), here: !!him, greeting: !!this.act });
+  };
+  private live = false;
+  /** `hold` lets scripts/still.mjs pose a thing for its picture. */
+  readonly stats: Record<string, unknown> = (window.__work = { hold: (pose: Pose) => this.hold(pose) });
+}

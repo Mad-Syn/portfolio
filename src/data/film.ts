@@ -22,7 +22,7 @@ export const film = {
     { proof: "4 of 11 reports accepted.", more: "Sent to CSIRTs and public programs. I check the scope before I test." },
     { proof: "Top\u00a015% worldwide on TryHackMe.", more: "50 hands-on rooms." },
   ],
-  class: { title: ["99 assistants.", "158 classes."], role: "I coordinated them all for Fundamentals of Physics.", result: "450+ students in my own 7\u00a0classes." },
+  class: { title: ["I coordinated", "99 assistants."], role: "158 classes of Fundamentals of Physics.", result: "450+ students in my own 7\u00a0classes." },
   certificates: `All ${certificates.length} certificates`,
   chip: ["It all fits", "on a chip."],
   build: ["Let’s build", "something."],

@@ -11,21 +11,23 @@ const paper = (yes: boolean) => canvasTexture(384, 540, (g, w, h) => {
 
 /** Eleven reports stand in an arc. A wave runs through them, and the four that were accepted step forward in cyan. */
 export function reports(): Thing {
-  const group = new Group(), cards: { hinge: Group; skin: MeshStandardMaterial; yes: boolean; i: number }[] = [], body = slab(0.62, 0.87, 0.035, 0.03, 0.006), plain = paper(false), ticked = paper(true), white = new Color("#ffffff"), lit = new Color("#5cc7de");
+  const group = new Group(), cards: { hinge: Group; skin: MeshStandardMaterial; yes: boolean; i: number; z: number }[] = [], body = slab(0.62, 0.87, 0.035, 0.03, 0.006), plain = paper(false), ticked = paper(true), white = new Color("#ffffff"), lit = new Color("#5cc7de");
+  // The map covers the front from corner to corner.
+  for (const map of [plain, ticked]) { map.repeat.set(1 / 0.62, 1 / 0.87); map.offset.set(0.5, 0.5); }
   for (let i = 0; i < 11; i++) {
     const a = (i / 10 - 0.5) * 1.75, hinge = new Group(), yes = ACCEPTED.includes(i), skin = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.6, map: yes ? ticked : plain });
-    // The map covers the front from corner to corner.
-    skin.map!.repeat.set(1 / 0.62, 1 / 0.87); skin.map!.offset.set(0.5, 0.5);
-    const card = solid(new Mesh(body, [skin, new MeshStandardMaterial({ color: "#dfe4e6", roughness: 0.6 })])); card.position.y = 0.435;
-    hinge.add(card); hinge.position.set(Math.sin(a) * 2.35, 0, Math.cos(a) * 2.0 - 2.2); hinge.rotation.y = a * 0.62; group.add(hinge); cards.push({ hinge, skin, yes, i });
+    const card = solid(new Mesh(body, [skin, new MeshStandardMaterial({ color: "#dfe4e6", roughness: 0.6 })])); card.position.y = 0.435; card.scale.setScalar(1.3); card.position.y *= 1.3;
+    hinge.add(card); hinge.position.set(Math.sin(a) * 2.35, 0, Math.cos(a) * 2.0 - 2.2); hinge.rotation.y = a * 0.42 - 0.34; group.add(hinge); cards.push({ hinge, skin, yes, i, z: hinge.position.z });
   }
   return {
-    group, middle: 0.72, wide: 5.0,
-    update(time, on) {
+    group, frame: [-1.97, 2.01, 0.05, 1.76],
+    update(time, on, split = 0) {
       for (const c of cards) {
         const wave = part(on, 0.10 + c.i * 0.045, 0.30 + c.i * 0.045), bump = Math.sin(wave * Math.PI), step = c.yes ? part(on, 0.62, 0.95) : 0;
-        c.hinge.rotation.x = -bump * 0.42; c.hinge.position.y = step * (0.30 + 0.035 * Math.sin(time * 1.5 + c.i)); c.hinge.scale.setScalar(1 + step * 0.14);
-        c.skin.color.lerpColors(white, lit, step);
+        c.hinge.rotation.x = -bump * 0.42; c.hinge.position.y = step * (0.34 + 0.035 * Math.sin(time * 1.5 + c.i)); c.hinge.scale.setScalar(1 + step * 0.14);
+        // One report alone can be taken out of the row; a tick appears only once somebody has accepted it.
+        const alone = c.i === 5 ? split : 0; c.hinge.position.z = c.z + alone * 1.5; c.hinge.position.y += alone * 0.12; if (c.yes) { const map = step > 0.5 ? ticked : plain; if (c.skin.map !== map) c.skin.map = map; }
+        c.skin.color.lerpColors(white, lit, Math.max(step, alone));
       }
     },
   };

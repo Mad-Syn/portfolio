@@ -26,5 +26,19 @@
     "w": 1280,
     "h": 853,
     "name": "gyiif-2023"
+  },
+  {
+    "slug": "brin-2026",
+    "src": "media/moments/brin-2026.webp",
+    "w": 1280,
+    "h": 720,
+    "name": "brin-2026"
+  },
+  {
+    "slug": "biosensor-2025",
+    "src": "media/moments/biosensor-2025.webp",
+    "w": 960,
+    "h": 720,
+    "name": "biosensor-2025"
   }
 ]

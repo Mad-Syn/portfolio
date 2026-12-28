@@ -16,7 +16,7 @@ export function plan(tall: boolean) {
   const last = { x: levels[2].x + w, w: 6.8, h: 6.8 * 0.566, top: levels[2].top + 1.035 };
   const floor = last.top, edge = last.x + last.w;
   return {
-    tall, start, long, wall, thick, levels: [...levels, last], floor, edge, shut: edge + 7.6, open: edge + 13.0, hall: edge + 27,
+    tall, start, long, wall, thick, levels: [...levels, last], floor, edge, shut: edge + 6.4, open: edge + 13.0, hall: edge + 23.6,
     from: -13,
     name: tall ? [{ text: "MUHA", x: start, z: -6.0, w: long, h: 4.5 }, { text: "MMAD", x: start, z: 1.5, w: long, h: 4.5 }] : [{ text: "MUHAMMAD", x: start, z: -2.35, w: long, h: 4.7 }],
   };
@@ -41,10 +41,18 @@ export interface Film {
   sound(kind: "land" | "step" | "hit" | "pass" | "hop" | "level" | "door" | "line" | "row" | "wave" | "chip"): void;
   /** True while the reader is still inside the running beat. */
   staying(): boolean;
+  /** Lets the camera go on before the running beat is over. */
+  free(): void;
   readonly S: number;
 }
 /** A moment of the story. It begins when the page reaches `from`; `end` is how the stage looks once it is over. */
-export interface Beat { name: string; from: number; play(f: Film): Act; end(f: Film): void }
+export interface Beat {
+  name: string; from: number; play(f: Film): Act; end(f: Film): void;
+  /** The camera does not go past this place until he is done here, or until he calls `free()`: what he does must be seen, however the page is scrolled. */
+  hold?: number;
+  /** How much faster he acts when the page is ahead of him, and how many screens it may be ahead before the film cuts. */
+  hurry?: number; late?: number;
+}
 export interface Scene { group?: Object3D; beats: Beat[]; props?(f: Film, props: Group): void; update?(f: Film, dt: number, time: number): void }
 
 export const find = (g: Object3D, name: string) => { const o = g.getObjectByName(name); if (!o) throw new Error(`${name} is missing`); return o; };

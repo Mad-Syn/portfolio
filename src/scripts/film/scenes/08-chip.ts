@@ -1,11 +1,11 @@
-import { Group, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from "three";
+import { Box3, Group, type Camera, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from "three";
 import { at } from "../pace";
 import { canvasTexture, type Film, find, type Scene, shadows } from "../world";
 
 /** The window of the chip in metres, as the model builder cut it, and one metre of the desk in metres of the film. */
 const WINDOW = { w: 0.054, d: 0.0076 }, BODY = 0.0230, BED = 0.735 + 0.0030 + 0.0028, K = 5600;
 /** Where the chip lies on the desk, where he sits behind it, and where on the die the hall stands. */
-const CHIP = new Vector3(0.30, 0, 0.20), SITS = new Vector3(-0.06, 0, -0.36), HALL = 0.27, MID = -6.6, SUNK = 14;
+const CHIP = new Vector3(0.30, 0, 0.20), SITS = new Vector3(-0.06, 0, -0.36), HALL = 0.27, MID = 6.2, SUNK = 14;
 
 /** What is on his screen: a few honest lines of his own transport script. */
 const code = () => canvasTexture(1024, 640, (g, w, h) => {
@@ -16,11 +16,12 @@ const code = () => canvasTexture(1024, 640, (g, w, h) => {
 
 /** The model counts the picture from the top, a canvas from the bottom. */
 const upright = (t: Texture) => { t.flipY = false; return t; };
-/** What is on it when he turns it round: the shelf of the Work page. */
-const shelf = () => canvasTexture(1024, 640, (g, w, h) => {
-  g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); g.fillStyle = "#0f0f0f"; g.font = '500 92px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("Projects", 56, 128);
-  const tone = ["#5cc4dd", "#15191c", "#dfe5e7", "#1f9ab8", "#c4d1d6", "#15191c"];
-  tone.forEach((c, i) => { const x = 60 + (i % 3) * 312, y = 190 + Math.floor(i / 3) * 214; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, 270, 132, 14); g.fill(); g.fillStyle = "#0f0f0f"; g.fillRect(x, y + 150, [180, 140, 200, 160, 120, 190][i], 12); });
+/** What is on it when he turns it round: the Work page, his things in a ring around him. */
+const ring = () => canvasTexture(1024, 640, (g, w, h) => {
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); const tone = ["#5cc4dd", "#15191c", "#dfe5e7", "#1f9ab8", "#c4d1d6", "#15191c", "#5cc4dd", "#dfe5e7", "#1f9ab8"];
+  g.fillStyle = "#c4d1d6"; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(w / 2 - 90 + i * 30, 268 + (i % 2) * 16, 20, 0, 7); g.fill(); } g.fillStyle = "#15191c"; g.beginPath(); g.roundRect(w / 2 - 30, 172, 60, 92, 24); g.fill(); g.beginPath(); g.arc(w / 2, 148, 27, 0, 7); g.fill();
+  tone.forEach((c, i) => { const a = (i / 9) * Math.PI * 2, z = 0.72 + 0.28 * Math.cos(a), x = w / 2 + Math.sin(a) * 370, y = 270 + Math.cos(a) * 140; g.fillStyle = c; g.beginPath(); g.roundRect(x - 72 * z, y - 42 * z, 144 * z, 84 * z, 12 * z); g.fill(); });
+  g.fillStyle = "#0f0f0f"; g.fillRect(w / 2 - 170, 506, 340, 30); g.fillRect(w / 2 - 110, 560, 220, 12);
 });
 
 /** The die: the white floor of the hall, seen from far enough away to be a circuit. The hall itself is one block of it. */
@@ -42,7 +43,7 @@ const die = () => canvasTexture(4096, 576, (g, w, h) => {
 });
 
 /** The camera keeps pulling back until the floor of the hall is a die, the die sits in a chip, and the chip lies on his desk. */
-export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle: Vector3 } {
+export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle: Vector3; laptopAt(lens: Camera, x: number, y: number): boolean; reach: boolean } {
   const { hall, floor } = f.plan, group = new Group(), { twin } = f, middle = new Vector3(hall - HALL * WINDOW.w * K, floor, MID);
   // The die lies a little below the rim of the window.
   const origin = new Vector3(middle.x, floor - SUNK, middle.z).sub(new Vector3(CHIP.x, BED, CHIP.z).multiplyScalar(K));
@@ -52,13 +53,20 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
   plate.rotation.x = -Math.PI / 2; plate.position.copy(middle); plate.position.y -= 0.08; plate.visible = false;
   const all = new Group(); all.add(group, plate);
   const ray = new Vector3();
-  let inked = false, laptop: Object3D | null = null, turn = 0, leaving = false; const screen = new MeshBasicMaterial({ toneMapped: false }), HOME = new Vector3(SITS.x, 0.735 + 0.0075, SITS.z + 0.185);
+  let inked = false, laptop: Object3D | null = null, turn = 0, near = 0, leaving = false; const box = new Box3(), corner = new Vector3(); const screen = new MeshBasicMaterial({ toneMapped: false }), HOME = new Vector3(SITS.x, 0.735 + 0.0075, SITS.z + 0.185);
   /** He turns the laptop round to the visitor; film-page.ts changes the page while it turns. `false` puts it back, for somebody who returns. */
-  addEventListener("film-leave", (e) => { leaving = (e as CustomEvent<boolean>).detail; screen.map = upright(leaving ? shelf() : code()); if (!leaving) turn = 0; });
+  addEventListener("film-leave", (e) => { leaving = (e as CustomEvent<boolean>).detail; screen.map = upright(leaving ? ring() : code()); if (!leaving) turn = 0; });
   const sit = () => { twin.size = K; twin.grounded = false; twin.pos.copy(SITS).multiplyScalar(K).add(origin); twin.yaw = twin.aim = 0; };
   sit(); twin.play("DeskType", { fade: 0 }); twin.group.visible = false;
   return {
-    group: all, scale: K, origin, middle,
+    group: all, scale: K, origin, middle, reach: false,
+    /** Whether his laptop lies under this point of the picture (-1 to 1). It is a way to Work, like the words next to it. */
+    laptopAt(lens, x, y) {
+      if (!laptop || !group.visible || leaving) return false;
+      box.setFromObject(laptop); let l = 9, r = -9, lo = 9, hi = -9;
+      for (let i = 0; i < 8; i++) { corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(lens); l = Math.min(l, corner.x); r = Math.max(r, corner.x); lo = Math.min(lo, corner.y); hi = Math.max(hi, corner.y); }
+      return x > l && x < r && y > lo && y < hi;
+    },
     props(_f, props) {
       laptop = find(props, "Laptop").clone(); const put = (n: string, x: number, y: number, z: number, turn = 0) => { const o = find(props, n).clone(); o.position.set(x, y, z); o.rotation.y = turn; shadows(o); group.add(o); return o; };
       shadows(laptop);
@@ -83,12 +91,12 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
     }],
     update({ S, cam }, dt) {
       if (laptop) {
-        turn = Math.min(1, turn + (leaving ? dt / 0.95 : 0)); const k = turn * turn * (3 - 2 * turn);
+        turn = Math.min(1, turn + (leaving ? dt / 0.95 : 0)); near += (+(this.reach && !leaving) - near) * (1 - Math.exp(-dt * 8)); const k = turn * turn * (3 - 2 * turn);
         // It slides out from between his arms first, so the lid passes in front of them.
-        laptop.rotation.y = Math.PI * (1 - k) - 0.12 * k; laptop.position.set(HOME.x + 0.03 * k, HOME.y, HOME.z + 0.25 * Math.min(1, k * 1.7));
+        laptop.rotation.y = Math.PI * (1 - k) - 0.12 * k - 0.13 * near * (1 - k); laptop.position.set(HOME.x + 0.03 * k, HOME.y, HOME.z + 0.25 * Math.min(1, k * 1.7));
         if (leaving) { twin.gaze = 1; twin.mood.smile = 1; }
       }
-      const far = cam.now.far, on = S > at(6, 1.44);
+      const far = cam.now.far, on = S > at(6, 1.54);
       plate.visible = on && far > 16;
       // The rim of the window comes in from the edges of the picture: it is only drawn once it lies outside of it.
       group.visible = twin.group.visible = on && far > 27;

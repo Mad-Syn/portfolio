@@ -7,7 +7,7 @@ export function lens(): Thing {
   const mass = solid(new Mesh(new SphereGeometry(0.46, 48, 32), matte("#15191c", 0.16, 0.6))); group.add(net, mass);
   const G = 90, m = new Matrix4(), q = new Quaternion(), v = new Vector3(), s = new Vector3(), up = new Vector3(0, 1, 0), stars = new InstancedMesh(new SphereGeometry(1, 14, 10), new MeshStandardMaterial({ color: CYAN, roughness: 0.4, emissive: CYAN, emissiveIntensity: 0.25 }), G), rand = (i: number) => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); }; stars.castShadow = true; group.add(stars);
   const deep = (r: number, k: number) => 1.30 - k * 1.15 / (0.55 + r * r * 1.5); let was = -1;
-  return { group, middle: 0.95, wide: 5.1, update(time, on) {
+  return { group, frame: [-2.62, 2.61, -0.79, 1.62], update(time, on) {
     const k = part(on, 0.05, 0.8); mass.position.y = deep(0, k) + 0.44; mass.rotation.y = time * 0.2; group.rotation.y = 0.3 + 0.04 * Math.sin(time * 0.3);
     if (Math.abs(k - was) < 1e-4) return; was = k; let n = 0;
     for (const flip of [0, 1]) for (let i = 0; i < N; i++) { const a = (i / (N - 1) * 2 - 1) * R; for (let j = 0; j < K; j++) for (const e of [j, j + 1]) { const b = (e / K * 2 - 1) * R, x = flip ? b : a, z = flip ? a : b, r = Math.hypot(x, z), inside = r < R; seg[n++] = inside ? x : (x / r) * R; seg[n++] = deep(Math.min(r, R), k); seg[n++] = inside ? z : (z / r) * R; } }

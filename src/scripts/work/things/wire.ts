@@ -12,5 +12,5 @@ export function wire(): Thing {
   all.rotation.set(0.30, -0.50, 0); group.add(all);
   // Full height between the contacts, dying away inside them.
   const hull = (x: number) => { const out = Math.max(0, Math.abs(x) - 0.72); return Math.exp(-out * 2.6); };
-  return { group, middle: 0.72, wide: 4.5, update(time, on) { const k = part(on, 0.1, 0.8); for (let i = 0; i <= N; i++) { const x = (i / N - 0.5) * 3.7, y = hull(x) * Math.cos(x * 8.7) * Math.cos(time * 1.4) * 0.46 * k; pos.set([x, y, -D, x, y, D], i * 6); } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); } };
+  return { group, frame: [-2.46, 2.49, -1.19, 1.44], update(time, on) { const k = part(on, 0.1, 0.8); for (let i = 0; i <= N; i++) { const x = (i / N - 0.5) * 3.7, y = hull(x) * Math.cos(x * 8.7) * Math.cos(time * 1.4) * 0.46 * k; pos.set([x, y, -D, x, y, D], i * 6); } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); } };
 }
