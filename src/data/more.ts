@@ -23,7 +23,7 @@ export const about = {
     ["Why both", "Physics taught me to take a system apart and to test every guess. I read a web application the same way."],
     ["After hours", "I keep tuning my Linux desktop, and I play Ghost of Tsushima, Fallout and Assassin’s Creed."],
   ] as Part[],
-  seeking: { title: "What I’m looking for in 2027", facts: [["First", "Junior security engineer or penetration tester"], ["Also", "Scientific computing, data and AI"], ["Now", "Remote or part-time"], ["From April 2027", "Full-time, once I have graduated"], ["Where", "Surabaya, Tokyo or remote"]] as [string, string][] },
+  seeking: { title: "What I’m looking for", facts: [["First", "Junior security engineer or penetration tester"], ["Also", "Scientific computing, data and AI"], ["When", "Now, remote or full-time"], ["Where", "Surabaya, Tokyo or remote"]] as [string, string][] },
 };
 
 export const more: Record<string, More> = {

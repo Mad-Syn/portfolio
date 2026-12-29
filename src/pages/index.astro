@@ -74,16 +74,16 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
 
     <section class="scene s8" data-scene id="contact" data-enter="2.05" style={tall(7)} aria-labelledby="build">
       <Still n={8} alt="Muhammad at his desk, typing. In front of him lies a chip, and in its window the whole world of the film." />
-      <div class="pin back">
-        <h2 id="build" class="huge" data-cue="contact">{film.build.map((t) => <><span>{t}</span>{" "}</>)}</h2>
-      </div>
       <div class="pin front">
         <p class="huge" data-cue="chip">{film.chip.map((t) => <><span>{t}</span>{" "}</>)}</p>
-        <div class="reach copy" data-cue="contact">
-          <span class="row first"><a class="link to-work" href={asset("work/")} data-leave>See my work</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></span>
-          <span class="row"><a class="link" href={`mailto:${profile.email}`}>{profile.email}</a><CopyButton value={profile.email} /></span>
-          <span class="row">{profiles.map((p) => <a class="link" href={p.href} target="_blank" rel="noopener noreferrer">{p.label}</a>)}</span>
-          <p class="copy">{film.open}</p>
+        <div class="reach" data-cue="contact">
+          <h2 id="build" class="huge">{film.build.map((t) => <><span>{t}</span>{" "}</>)}</h2>
+          <p class="proof">{film.open}</p>
+          <p class="row first"><a class="link to-work" href={asset("work/")} data-leave>See my work</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
+          <dl>
+            <div><dt>Email</dt><dd class="row"><a class="link" href={`mailto:${profile.email}`}>{profile.email}</a><CopyButton value={profile.email} /></dd></div>
+            <div><dt>Profiles</dt><dd class="row">{profiles.map((p) => <a class="link" href={p.href} target="_blank" rel="noopener noreferrer">{p.label}</a>)}</dd></div>
+          </dl>
         </div>
       </div>
     </section>

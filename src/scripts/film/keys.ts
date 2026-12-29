@@ -1,9 +1,11 @@
-import type { Vector3 } from "three";
-import type { Key, Room } from "./Camera";
+import { PerspectiveCamera, Vector3 } from "three";
+import type { Beside, Key, Room } from "./Camera";
 import { at } from "./pace";
 import type { Plan } from "./world";
 
 type Point = [number, number, number];
+/** At his desk: how high the top of his hair is, and how far behind the middle of the desk he sits. */
+const HEAD = 1.5, SITS = -0.36;
 /** The camera's way through the film: one set for wide screens, one for tall ones. Lenses are in millimetres, as on a full-frame camera. */
 export function cameraKeys(p: Plan, desk: { scale: number; origin: Vector3; middle: Vector3 }): Key[] {
   const { wall, thick, start, long, floor, open, levels } = p, back = wall + thick, name = start + long / 2, { middle: m } = desk, podium = levels[3], k = desk.scale / 4210;
@@ -16,6 +18,12 @@ export function cameraKeys(p: Plan, desk: { scale: number; origin: Vector3; midd
   const stand = (scene: number, q: number, [x, y, z]: Point, [a, b, c]: Point, mm: number) => world(scene, q, [podium.x + podium.w / 2 + x, podium.top + y, z], [podium.x + podium.w / 2 + a, podium.top + b, c], mm);
   /** On a tall screen: what has to be seen, from this to that share of the height, stays clear of the words above and below it. */
   const clear = (key: Key, box: Room["box"], above?: string, below?: string): Key => ({ ...key, room: { box, above, below } });
+  /** The desk as a whole, for wide screens: its corners, its feet, his head and the lamp, as this camera sees them. */
+  const whole = (scene: number, q: number, from: Point, to: Point, mm: number): Key => {
+    const eye = new PerspectiveCamera((2 * Math.atan(12 / mm) * 180) / Math.PI, 1, 0.01, 50), v = new Vector3(), box: Beside["box"] = [9, -9, 9, -9]; eye.position.set(...from); eye.lookAt(...to); eye.updateMatrixWorld();
+    for (const x of [-0.8, 0.8]) for (const [y, z] of [[0.735, 0.37], [0.735, -0.37], [0, 0.345], [0, -0.345], [HEAD, SITS]] as const) { v.set(y === HEAD ? 0 : x, y, z).project(eye); box[0] = Math.min(box[0], v.x / 2); box[1] = Math.max(box[1], v.x / 2); box[2] = Math.min(box[2], -v.y / 2); box[3] = Math.max(box[3], -v.y / 2); }
+    return { ...world(scene, q, on(...from), on(...to), mm), beside: { cue: "contact", box } };
+  };
   return p.tall ? [
     clear(him(0, 0, [0.5, 1.30, 5.5], [0, 1.46, 0], 31), [0.47, 0.89], "title"), clear(him(0, 0.86, [-0.75, 1.45, 5.2], [0.05, 1.33, 0], 33), [0.47, 0.88], "title"),
     him(1, 0, [-2.6, 2.3, 7.4], [0.9, 1.5, 0], 30), clear(world(1, 0.42, [name, 44, 4.0], [name, 0, -1.2], 24), [0.36, 0.7], undefined, "its"), clear(world(1, 1.3, [name, 46, 2.0], [name, 0, -1.2], 24), [0.36, 0.7], undefined, "its"), him(1, 1.6, [-6.6, 2.7, 1.9], [2.4, 1.8, -0.2], 26),
@@ -43,6 +51,6 @@ export function cameraKeys(p: Plan, desk: { scale: number; origin: Vector3; midd
     world(5, 0.84, [open + 3.4, floor + 3.3, 7.4], [open + 2.1, floor + 1.35, 0.7], 32), world(5, 1.80, [open + 3.0, floor + 4.1, 8.0], [open + 2.2, floor + 1.25, 0.8], 32),
     him(5, 2.03, [2.2, 2.0, 7.4], [0.2, 2.1, 0], 30), him(6, 0.06, [0.5, 1.75, 6.4], [0.02, 2.14, -0.4], 32), him(6, 0.28, [0.2, 1.9, 6.8], [-0.02, 2.14, -0.4], 32), him(6, 0.86, [-0.6, 6.2, 19.2], [-0.1, 2.35, 3.0], 34), him(6, 1.32, [-1.2, 6.5, 19.6], [-0.1, 2.35, 3.0], 34),
     him(6, 1.55, [1.1, 3.3, 8.0], [1.0, 1.6, 0], 34), him(7, 0, [1.1, 4.8, 9.2], [1.0, 1.3, 0.6], 34), him(7, 0.3, [0.8, 36, 11.4], [1.2, 0.5, 6.2], 32), world(7, 0.58, [m.x - 20 * k, floor + 250 * k, m.z + 230 * k], [m.x - 14 * k, floor, m.z - 34 * k], 30), world(7, 1.22, [m.x - 50 * k, floor + 235 * k, m.z + 255 * k], [m.x - 14 * k, floor, m.z - 34 * k], 30),
-    world(7, 1.62, on(-0.05, 1.52, 1.95), on(-0.44, 1.00, 0), 36), world(7, 3.2, on(-0.30, 1.40, 1.90), on(-0.44, 1.00, 0), 36),
+    whole(7, 1.62, [-0.30, 1.42, 3.9], [0, 0.8, 0], 40), whole(7, 3.2, [-0.75, 1.34, 3.8], [0, 0.8, 0], 40),
   ];
 }

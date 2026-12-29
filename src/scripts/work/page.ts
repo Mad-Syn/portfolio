@@ -16,10 +16,14 @@ const steps = () => $$("[data-step]", shows[open]), pose = (el: HTMLElement) => 
 /* ── On a tall screen the words lie above and below the things. Here the room between them is measured, whenever the layout changes and never in between ── */
 /** Upper edge of an element inside `root`, whatever moves it at the moment. */
 const topOf = (el: HTMLElement, root: HTMLElement) => { let y = 0; for (let e: HTMLElement | null = el; e && e !== root; e = e.offsetParent as HTMLElement | null) y += e.offsetTop; return y; }, endOf = (el: HTMLElement, root: HTMLElement) => topOf(el, root) + el.offsetHeight;
+/** The margin of the page: where its words begin. */
+const margin = () => parseFloat(getComputedStyle(bar).paddingLeft);
+/** Around the photographs the air grows with the window. */
+const air = () => Math.max(AIR, innerHeight * 0.026);
 const AIR = 12, bar = $("[data-bar]")!, hi = $(".hi")!, head = $(".people-head")!;
-const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as HTMLElement, hi) - AIR] as Band, ring: [bar.offsetHeight, topOf($(".names", ring)!, ring) - AIR] as Band, wall: [endOf(head, wall) + AIR, topOf($(".names", wall)!, wall) - AIR] as Band });
+const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as HTMLElement, hi) - AIR] as Band, ring: [bar.offsetHeight, topOf($(".names", ring)!, ring) - AIR] as Band, wall: [endOf(head, wall) + air(), topOf($(".names", wall)!, wall) - air()] as Band });
 const room4 = (el: HTMLElement): Band | undefined => { if (!orbit?.tall) return; const s = shows[open], above = $(".picture", el) ?? $(".show-name", el), below = $(".say, .show-lead", el)!; return [(above ? endOf(above, s) : bar.offsetHeight) + AIR, topOf(below, s) - AIR]; };
-function measure() { if (!orbit) return; orbit.keep(bands()); if (open >= 0) { const el = steps()[step]; orbit.hold(pose(el), room4(el)); } }
+function measure() { if (!orbit) return; orbit.keep(bands(), margin()); if (open >= 0) { const el = steps()[step]; orbit.hold(pose(el), room4(el)); } }
 
 /* ── One project, step by step ── */
 function go(to: number, first = false) {

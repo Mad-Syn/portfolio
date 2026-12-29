@@ -32,12 +32,14 @@ export const onResize = (fn: () => void) => void resized.push(fn);
 /** Upper and lower edge of the words of each cue in the window, in pixels, and the lower edge of the menu bar. On a tall screen the picture keeps to what they leave free. */
 export const words: Record<string, [top: number, bottom: number]> = {};
 export let bar = 0;
+/** Left and right edge of the same words. On a wide screen the last picture stands beside them. */
+export const sides: Record<string, [left: number, right: number]> = {};
 
 function measure() {
   page.w = innerWidth; page.h = $(".pin")?.offsetHeight || innerHeight; page.deep = $("[data-stage]")?.offsetHeight || innerHeight; page.tall = page.h > page.w * 1.05;
   bar = $("[data-bar]")?.offsetHeight ?? 0;
-  for (const cue in words) delete words[cue];
-  for (const { el } of lines) { const cue = el.dataset.cue!, top = el.offsetTop, bottom = top + el.offsetHeight, w = words[cue]; words[cue] = w ? [Math.min(w[0], top), Math.max(w[1], bottom)] : [top, bottom]; }
+  for (const cue in words) { delete words[cue]; delete sides[cue]; }
+  for (const { el } of lines) { const cue = el.dataset.cue!, top = el.offsetTop, bottom = top + el.offsetHeight, w = words[cue]; words[cue] = w ? [Math.min(w[0], top), Math.max(w[1], bottom)] : [top, bottom]; sides[cue] = [Math.min(sides[cue]?.[0] ?? 1e9, el.offsetLeft), Math.max(sides[cue]?.[1] ?? 0, el.offsetLeft + el.offsetWidth)]; }
   const y = scrollY;
   for (const p of parts) { const r = p.el.getBoundingClientRect(); p.top = r.top + y; p.height = r.height; }
   // A scene lasts until the next one begins, although the two overlap on the page.

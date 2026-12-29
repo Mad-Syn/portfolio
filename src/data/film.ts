@@ -5,8 +5,8 @@ const project = (id: string) => projects.find((p) => p.id === id)!;
 export const film = {
   title: ["From atoms", "to code."],
   who: "Muhammad. Cybersecurity, computational physics, AI systems.",
-  /** For a recruiter with ten seconds: what I look for, and from when. The same as `seeking` in more.ts. */
-  seeking: "Looking for a junior security role. Remote now, full-time from April 2027.",
+  /** For a recruiter with ten seconds: what I look for, and when I can start. The same as `seeking` in more.ts. */
+  seeking: "Looking for a junior security role. Remote or full-time, available now.",
   /** One proof per scene: the short line first, what stands behind it below. */
   where: { proof: "Physics at ITS Surabaya.", more: "Interned at BRIN, Indonesia’s national research agency." },
   wall: "A wall.",
@@ -28,5 +28,5 @@ export const film = {
   certificates: `All ${certificates.length} certificates`,
   chip: ["It all fits", "on a chip."],
   build: ["Let’s build", "something."],
-  open: "Open to 2027 roles, Japan or remote.",
+  open: "Remote or full-time, available now.",
 } as const;

@@ -64,11 +64,12 @@ export class Orbit {
   get tall() { return this.h > this.w * 1.05; }
   /** A phone on its side: laid out like a wide window, but so low that everything has to be a little smaller. */
   get low() { return !this.tall && this.h < 432; }
-  keep(bands: Bands) { this.band = bands; }
+  /** `edge` is the margin of the page. */
+  keep(bands: Bands, edge: number) { this.band = bands; const m = VIEW / this.h; this.wall.fit({ ...this.metres(bands.wall), half: (this.w * m) / 2, edge: edge * m, one: this.tall }, FAR); }
   /** Middle and height of a band in metres at the middle of the ring. */
   private metres([top, bottom]: Band) { return { mid: (0.5 - (top + bottom) / 2 / this.h) * VIEW, high: (Math.max(0, bottom - top) / this.h) * VIEW }; }
   /** The hand moves the ring or the wall by this many pixels, and lets go of it. */
-  private angle(px: number, wall: boolean) { return wall ? this.wall.angle(px, this.wide(), this.h) : px / (this.radius() * (this.h / VIEW)) / 1.1; }
+  private angle(px: number, wall: boolean) { return wall ? this.wall.angle(px, this.h) : px / (this.radius() * (this.h / VIEW)) / 1.1; }
   drag(px: number, wall: boolean) { (wall ? this.wall.wheel : this.ring).drag(this.angle(px, wall)); }
   rest(pxPerMs: number, wall: boolean) { (wall ? this.wall.wheel : this.ring).rest(this.angle(pxPerMs * 1000, wall)); }
   /** Shows a project that was asked for by its address: no way there, it is simply open. */
@@ -82,10 +83,6 @@ export class Orbit {
   /** A thing or a photograph gives way under the finger too, and comes back by itself. */
   press(x: number, y: number, wall: boolean) { if (wall) this.wall.press(x, y); else { const i = this.under(x, y); if (i >= 0) this.items[i].hover = -1.5; } }
 
-  /** Size of the wall: the photograph in front fills about half of a wide window and nearly all of a narrow one. */
-  private wide() { const half = ((this.w / this.h) * VIEW) / 2; if (!this.tall && !this.low) return Math.min(half * 1.02, 6.9) / 6.67; return Math.min(Math.min(half * 1.78, 5) / 6.67, Wall.sizeFor(this.gallery().high)); }
-  /** On a tall screen the band between the headline and the caption belongs to the photograph alone: he would be as small as a stamp there. */
-  private gallery() { return this.band ? this.metres(this.band.wall) : { mid: 1.4, high: 5 }; }
   /** How high a thing of this size stands on the screen when it is held like this. */
   private reach(it: Item, W: number, H: number, o: Required<Pose>) { const p = Math.abs(Math.sin(o.pitch)), y = Math.abs(Math.sin(o.yaw)); return Math.cos(o.pitch) * (H + Math.abs(o.at[1])) + p * (y * (W + Math.abs(o.at[0])) + Math.cos(o.yaw) * it.deep); }
   private radius() { return clamp((this.w / this.h) * (VIEW / 2) * 0.725, 2.1, 6.9); }
@@ -135,12 +132,12 @@ export class Orbit {
     });
 
     // Then the photographs: the visitor stands in the middle of them.
-    const wall = this.wide(), gallery = tall || short ? this.gallery() : null; this.wall.update(dt, this.hall * (1 - e), wall, gallery ? gallery.mid : 0.40, gallery ? gallery.high : 99, this.lens, w, h, this.deep);
+    this.wall.update(dt, this.hall * (1 - e), this.lens, w, h, this.deep);
 
-    // He starts beside his own words, slides to the middle of the ring, and at the end turns round to look at the photographs too.
-    const [l, r, lo, hi] = this.seat.frame, hello = bands ? this.metres(bands.hello) : { mid: 2.35, high: 3 }, alone = Math.min((tall ? half * 2.5 : half * 0.80) / (r - l), (tall ? hello.high : VIEW * 0.56) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), tall ? 0.8 : short ? 0.75 : 0.95, k1);
-    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), half * (tall ? -0.5 : -0.66), k1), sy = mix(mix(tall ? hello.mid : -0.1, tall ? base + 3.1 : short ? base + 3.85 : 1.30, k0), tall ? -8.5 : short ? -1.9 : -2.5, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
-    this.seatGroup.visible = e < 0.97; this.seatGroup.position.set(sx, sy, sz); this.seatGroup.scale.setScalar(k); this.seatGroup.rotation.y = back; this.seat.update(this.time, Math.min(1, this.time / 1.6));
+    // He starts beside his own words, slides to the middle of the ring, and leaves the last screen to the photographs.
+    const [l, r, lo, hi] = this.seat.frame, hello = bands ? this.metres(bands.hello) : { mid: 2.35, high: 3 }, alone = Math.min((tall ? half * 2.5 : half * 0.80) / (r - l), (tall ? hello.high : VIEW * 0.56) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), 0.8, k1);
+    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), half * -0.5, k1), sy = mix(mix(tall ? hello.mid : -0.1, tall ? base + 3.1 : short ? base + 3.85 : 1.30, k0), -8.5, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
+    this.seatGroup.visible = e < 0.97 && this.hall < 0.985; this.seatGroup.position.set(sx, sy, sz); this.seatGroup.scale.setScalar(k); this.seatGroup.rotation.y = back; this.seat.update(this.time, Math.min(1, this.time / 1.6));
     const { him } = this;
     if (him) {
       him.group.visible = this.seatGroup.visible;

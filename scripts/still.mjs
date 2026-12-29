@@ -1,5 +1,5 @@
 // The eight scenes and the things of the Work page as pictures, for visitors without JavaScript, without WebGL, or with reduced motion; and the icons drawn from favicon.svg.
-//   npm run build && npm run still      (then build again, so that dist/ has them)
+//   npm run build && npm run still      (then build again, so that dist/ has them; `npm run still 8` draws only that scene)
 import { mkdirSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 import { open } from "./browser.mjs";
@@ -7,6 +7,7 @@ import { at } from "../src/scripts/film/pace.ts";
 
 /** Where to stop in each scene, and how long he needs to finish what he does there. */
 const SCENES = [[at(0, 0.07), 4600], [at(1, 1.1), 5200], [at(2, 1.85), 7500], [at(3, 0.6), 6500], [at(4, 1.05), 7000], [at(5, 1.5), 8000], [at(6, 0.62), 7500], [at(7, 2.1), 6000]];
+const ONLY = Number(process.argv[2]) || 0;
 mkdirSync("public/media/film", { recursive: true });
 const { browser, url, done } = await open();
 if (process.argv[2] !== "things") await Promise.all([["", 1440, 900, 1], ["-tall", 520, 613, 1.5]].flatMap(([name, width, height, deviceScaleFactor]) => [SCENES.slice(0, 4), SCENES.slice(4)].map(async (list, half) => {
@@ -14,13 +15,17 @@ if (process.argv[2] !== "things") await Promise.all([["", 1440, 900, 1], ["-tall
   await page.goto(`${url}?sky=day&quality=0`);
   await page.waitForFunction(() => window.__film?.ready);
   await page.addStyleTag({ content: ".pin, .bar { opacity: 0 !important; }" });
+  // The desk stands beside or below the last words. In its picture there are none, so it takes the middle.
+  await page.addStyleTag({ content: ".s8 .reach { display: none; }" }); await page.evaluate(() => dispatchEvent(new Event("resize")));
   for (const [i, [S, wait]] of list.entries()) {
+    if (ONLY && ONLY !== i + 1 + half * 4) continue;
     await page.evaluate((S) => scrollTo({ top: window.__film.yOf(S), behavior: "instant" }), S);
     await page.waitForTimeout(wait);
     const file = `public/media/film/${i + 1 + half * 4}${name}.webp`, { size } = await sharp(await page.screenshot()).webp({ quality: 78 }).toFile(file);
     console.log(file, Math.round(size / 1024), "KB");
   }
 })));
+if (ONLY) { await done(); process.exit(0); }
 mkdirSync("public/media/things", { recursive: true });
 const keep = async (id, picture) => { const file = `public/media/things/${id}.webp`, { size } = await sharp(picture).resize(960, 576).webp({ quality: 82 }).toFile(file); console.log(file, Math.round(size / 1024), "KB"); }, only = "body * { visibility: hidden; } .work-stage, .work-stage * { visibility: visible; }";
 await Promise.all([

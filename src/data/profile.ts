@@ -36,7 +36,7 @@ export const profile = {
   location: "Surabaya, Indonesia",
   email: "muhammadsigarlaki@gmail.com",
   /** Hero copy */
-  availability: { lead: "Available for 2027 engineering & security roles", places: "Surabaya / Tokyo / Remote" },
+  availability: { lead: "Available now, remote or full-time", places: "Surabaya / Tokyo / Remote" },
   credentials: ["ITS Physics", "GPA 3.48", "Ex-BRIN Intern", "4× CSIRT Accepted"],
   /** `**…**` is emphasis, set in the accent colour. */
   statement:
@@ -415,7 +415,7 @@ export const pillars: { domain: Category; title: string; body: string; tools: st
 export const exploring: { title: string; note: string; open?: string }[] = [
   { title: "MoS₂ thesis defense", note: "Preparing", open: "mos2-thesis" },
   { title: "TryHackMe security track", note: "In progress", open: "thm-lab" },
-  { title: "2027 roles in Japan and global remote", note: "Open to offers" },
+  { title: "A junior security role, remote or full-time", note: "Available now" },
 ];
 
 export const stack: { group: string; domain: Category; items: string[] }[] = [

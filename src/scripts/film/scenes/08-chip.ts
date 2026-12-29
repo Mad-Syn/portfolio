@@ -1,4 +1,4 @@
-import { Box3, Group, type Camera, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from "three";
+import { Box3, Group, type Camera, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, ShadowMaterial, type Texture, Vector3 } from "three";
 import { at } from "../pace";
 import { canvasTexture, casts, closed, type Film, find, type Scene, shadows } from "../world";
 
@@ -56,6 +56,9 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
   // As long as the floor covers the whole picture it is drawn first, and what lies under it costs nothing.
   plate.renderOrder = -1;
   const all = new Group(); all.add(group, plate);
+  // The floor under the desk is only its shadow, fading towards the edge. From above, where the camera comes from, the desk hides it.
+  const shade = new ShadowMaterial({ opacity: 0.13 }), under = new Mesh(new PlaneGeometry(2.3, 1.7), shade); under.rotation.x = -Math.PI / 2; under.position.set(0.1, 0, -0.1); under.receiveShadow = true; under.renderOrder = 2; group.add(under);
+  shade.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("void main() {", "varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0;"); s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec2 vAt; void main() {").replace("opacity * (", "opacity * (1.0 - smoothstep(0.35, 1.0, length(vAt))) * ("); };
   const ray = new Vector3();
   let inked = false, laptop: Object3D | null = null, turn = 0, near = 0, leaving = false; const box = new Box3(), corner = new Vector3(); const screen = new MeshBasicMaterial({ toneMapped: false }), HOME = new Vector3(SITS.x, 0.735 + 0.0075, SITS.z + 0.185);
   /** He turns the laptop round to the visitor; film-page.ts changes the page while it turns. `false` puts it back, for somebody who returns. */
@@ -103,7 +106,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
         if (leaving) { if (twin.clip.name !== "TurnLaptop") twin.play("TurnLaptop", { fade: 0.12, at: (turn + HANDS) * 0.95 }); twin.gaze = turn > 0.5 ? 1 : 0.35; twin.nod = 0; twin.mood.smile = 1; twin.mood.up = turn > 0.6 ? 0.5 : 0; }
       }
       const far = cam.now.far, on = S > at(6, 1.54);
-      plate.visible = on && far > 16;
+      plate.visible = on && far > 16; under.visible = far > K * 1.2;
       // The rim of the window comes in from the edges of the picture: it is only drawn once it lies outside of it.
       group.visible = twin.group.visible = on && far > 27; f.him.group.visible = far < 2000;
       // The sun shines either on the hall or on the desk, as in Film.ts: whatever stands in the other one is kilometres away from the light.
