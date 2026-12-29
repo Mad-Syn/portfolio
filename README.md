@@ -61,13 +61,14 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - **Beats.** Each scene lists beats: a name, the S at which it begins, `play` and `end`. `play` is a generator that acts in real time; `end` puts the stage where it is once the beat is over. `Film.ts` runs them in order. When the reader is ahead, the stage hurries at 2.5 times the pace; when it falls three beats behind, or the reader goes back, it cuts to the right place with a short fade. That is why no jump leaves a scene half done.
 - **The camera waits.** A beat may name a place the camera does not pass until he is done (`hold`), how fast he may hurry and how late he may be. That is how somebody who never stops scrolling still sees him shake his head at the first door.
 - **The board.** `film/board.ts` rolls in on wheels. `film/chalk.ts` is his handwriting, stroke by stroke, and `film/pendulum.ts` solves the motion of both pendulums; the audit checks their energy and period.
-- **Actor.** `film/Actor.ts` blends clips from the pose that is on screen, so an interruption never shows a rest pose. Walking picks the gait that fits the speed, a planted foot is held by two-bone IK, and breath, blinking and a glance at the pointer lie on top.
+- **Actor.** `film/Actor.ts` blends clips from the pose that is on screen, so an interruption never shows a rest pose. While he sits, types or talks he keeps his head up and only his eyes go down to the keys: a bowed head hides the face and looks flat from above (`UPRIGHT`). Walking picks the gait that fits the speed, a planted foot is held by two-bone IK, and breath, blinking and a glance at the pointer lie on top.
 - **Cause and effect.** Actions set values in `Effects`; the lattice, the wall, the plates, the doors, the medal and the hall follow them.
 - **One canvas.** It is transparent and lies between two layers of type: large words behind him, small ones in front.
 - **Atoms** are balls drawn on two triangles each. The curve on the wall comes from the same Rust solver as the Lab.
 - **Tall screens.** Words keep their size on every phone, so on a short one they take a larger share of the window. `Timeline.ts` measures them when the layout changes, each tall key in `film/keys.ts` names what has to be seen and the words it must keep clear of, and `film/Camera.ts` moves the picture into the room that is left. The canvas is as tall as the window can get, so a phone's address bar moves nothing.
-- **Sound.** On from the start, for everybody who has not turned it off; that choice is remembered. Browsers hold a page silent until its first tap, click or key, so it fades in there.
-- **Quality.** `film/Screen.ts` draws the picture and lays it over the page, here and on Work. A graphics card gets four samples per pixel; the graphics inside a processor get one, and the edges are smoothed afterwards, because four samples double their work. When frames get slow the resolution goes down in steps, and comes back when a step did not help. He is never simplified while he plays; phones get a lighter figure from the start. `?quality=0` to `4` holds one step.
+- **Sound.** On from the start, for everybody who has not turned it off; that choice is remembered. Most browsers hold a page silent until its first tap, click or key. The page asks at once and starts by itself where that is allowed; otherwise the first tap anywhere brings the sound in, also one on the Sound button. The three bars next to the word move only while there is something to hear.
+- **Pressing.** `press.ts` lets every link and button give way under the finger and spring back, and `tick` in `SoundEngine.ts` answers with a click: with rising notes when something opens, falling ones when it closes, a higher or lower one for next and back.
+- **Quality.** `film/Screen.ts` draws the picture and lays it over the page, here and on Work. A graphics card gets four samples per pixel; the graphics inside a processor get one, and the edges are smoothed afterwards, because four samples double their work. When frames get slow the resolution goes down in steps, and comes back when a step did not help. He is never simplified while he plays; phones get a figure with lighter clothes from the start, but nearly the same head. A phone is drawn at up to 2.25 pixels per pixel of the page, one with little memory at 1.5. `?quality=0` to `4` holds one step.
 - **Nothing is new in mid-scroll.** The first time something is drawn costs several frames. `film/rehearse.ts` draws one of each kind beforehand, on a single pixel that nobody sees.
 - **Few things to draw.** `film/fuse.ts` joins what never moves apart, and gives his eighteen meshes one shadow. The sheet of atoms is sorted from near to far for eight directions, so hidden atoms cost nothing.
 - **Without the film.** With less motion, without WebGL or without JavaScript, the same eight scenes appear as pictures from `public/media/film/`, with every word and link.
@@ -81,7 +82,7 @@ The physics in scene 3 is a picture, the numbers are not: the thesis shows balli
 
 - **One canvas behind the page.** `work/Orbit.ts` draws him, the ring and the photographs; the words are ordinary HTML in front of it. The page has three screens that snap, so nothing of the next one is ever in view.
 - **Two wheels.** The ring and the wall of photographs share `work/Wheel.ts`: it turns by hand, by a word or by the keyboard and always rests with one place in front. The ring is seen from outside, the wall (`work/Wall.ts`) from its middle. The photographs follow each other in four groups (`kind` in `profile.ts`); a word above the wall turns it to the first of its group.
-- **Phones.** Where the window is taller than wide, `work/page.ts` measures the room between the words and `work/Orbit.ts` fits him, the ring, the photographs and every thing into it.
+- **Phones.** A screen ends in two rows with one job each: the upper one turns to the next thing, the lower one leads elsewhere. Where the window is taller than wide, `work/page.ts` measures the room between the words and `work/Orbit.ts` fits him, the ring, the photographs and every thing into it.
 - **Poses.** Every step of a project says where the thing is held, how large, from which side and how far it has taken shape. `audit projects` photographs each step and fails when a thing covers a word.
 - **Cards.** A card is a sheet that floats in front of the page, so the screens themselves stay short. “Full profile” says everything a CV says, in eight leaves; it is the same card from his own words and from the photo wall, where it opens at the leaf that belongs to the group in front. “Details” tells a project line by line, and “Abstract” opens its abstract, which also has an address: `/work/<id>/#abstract`. Without 3D the same text stands in the page.
 - **Addresses.** `/work/<id>/` is the same page with that project open. Opening, closing and the browser's own back and forward change the address without loading anything.
@@ -105,7 +106,7 @@ npm run props      # props.glb
 npm run build && npm run still && npm run og && npm run build      # refresh the pictures and the social card
 ```
 
-Only the skeleton and the hands come from the pack. Face, hair and clothes are distance fields in Python; the head is the one he has had since the first figure of this site. Typing, looking around and waving are posed by hand, all other moves are carried over from the two animation libraries.
+Only the skeleton and the hands come from the pack. Face, hair and clothes are distance fields in Python; the head, with its parted hair and dark oval eyes, is the one of the first figures of this site (V5 to V10). Typing, looking around and waving are posed by hand, all other moves are carried over from the two animation libraries.
 
 ## Photos
 
@@ -122,6 +123,7 @@ It crops and shrinks the award and leadership photos, drops all metadata, and wr
 ```sh
 npm run build && npm run audit             # everything, about eight minutes
 node scripts/audit_3d.mjs files pages      # only some groups; separate processes can run side by side
+SIZES=0,3 node scripts/audit_3d.mjs phones  # `phones` and `steps` on some of the six sizes only
 npm run bench                              # frame times only; close other programs first
 CHROMIUM_PATH=/path/to/chrome npm run audit
 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json npm run bench   # the other graphics of a laptop: most visitors, and many browsers, use these

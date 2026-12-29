@@ -109,7 +109,7 @@ export function startTimeline() {
   document.addEventListener("click", (e) => {
     // Every link that leads to a place on this page, also when it is written as a full address, as in the menu.
     const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-    if (!a || a.origin !== location.origin || a.pathname !== location.pathname || a.search) return;
+    if (!a || a.origin !== location.origin || a.pathname !== location.pathname || (a.search && a.search !== location.search)) return;
     const id = a.hash.slice(1) || "top";
     if (a.classList.contains("skip") || e.ctrlKey || e.metaKey) return;
     const el = id === "top" ? document.body : document.getElementById(id);

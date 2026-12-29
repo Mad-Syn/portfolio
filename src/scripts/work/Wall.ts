@@ -53,6 +53,7 @@ export class Wall {
     });
   }
   under(x: number, y: number) { return this.prints.findIndex((p) => Math.abs(x - p.box[0]) < p.box[2] && Math.abs(y - p.box[1]) < p.box[3]); }
+  press(x: number, y: number) { const i = this.under(x, y); if (i >= 0) this.prints[i].hover = -2; }
   /** The hand moves the wall by this many pixels. */
   angle(px: number, size: number, h: number) { return ((px / (R * size * 0.76 * (h / 10))) * this.wheel.step) / APART; }
   get front() { return this.prints[Math.max(0, this.wheel.front)].mesh.position; }

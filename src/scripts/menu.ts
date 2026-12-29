@@ -13,7 +13,7 @@ export function initMenu() {
     menu.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     dispatchEvent(new CustomEvent("overlay"));
-    tick("tab");
+    tick(open ? "open" : "shut");
     if (open) close.focus({ preventScroll: true });
     else if (back) toggle.focus({ preventScroll: true });
   };

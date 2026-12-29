@@ -3,8 +3,8 @@
     blender --background --python scripts/build_actor.py [-- --quick] [-- --views wide,face,...]
 
 The skeleton and the hands come from Quaternius' Universal Base Characters (CC0), read from scripts/.tmp/vendor/; see README.md for the
-download. The head is the one Muhammad has had since the first figure of this site and wants to keep: same face, eyes, brows, smile and
-hair, on a taller body. It and everything he wears are modelled here as distance fields (sdf_kit.py). One unit of those fields is a third of a metre. He stands in a T-pose
+download. The head is the one of the first figures of this site (V5 to V10), which Muhammad calls perfect: same face, eyes, brows, smile and
+parted hair, on a taller body. The phone gets nearly the same head: his face is what people look at. It and everything he wears are modelled here as distance fields (sdf_kit.py). One unit of those fields is a third of a metre. He stands in a T-pose
 and looks along -Y; his left hand is +X.
 """
 import math
@@ -304,34 +304,28 @@ def lock(az, z_end, *, sweep=0.0, lift=0.10, flick=0.05, width=0.13, crown=CROWN
     return np.array(pts), np.array(rad), nrm, np.interp(np.linspace(0, 1, 17), [0, 0.6, 1], [flat, flat, 1.25])
 
 
-# The hair falls from a parting high on his right side and is swept across the forehead to his left.
-PART = norm((-0.200, -0.060, 0.985))
-TOP = norm(CROWN + PART)  # between the whorl and the parting
+# Parted a little off the middle and swept to both sides, as on the first figures of this site: the forehead shows, and the face looks longer for it.
+TOP = norm(CROWN + norm((0.070, -0.02, 1.0)))  # between the whorl and the parting
 
 LOCKS = []
-# Underlayer: close to the head, short over the ears, tapered at the nape.
-for az, z, w in [(1.24, 2.285, 0.104), (1.54, 2.235, 0.112), (1.88, 2.140, 0.124), (2.24, 2.050, 0.128), (2.60, 1.990, 0.130), (2.96, 1.960, 0.130)]:
+# Underlayer: long, to the ears and the nape.
+for az, z, w in [(1.22, 2.250, 0.125), (1.52, 2.205, 0.135), (1.86, 2.120, 0.140), (2.22, 2.030, 0.140), (2.58, 1.965, 0.140), (2.95, 1.930, 0.140)]:
     for s in (1, -1):
-        LOCKS.append(lock(s * (az + rng.uniform(-0.04, 0.04)), z + rng.uniform(-0.02, 0.03), sweep=-s * rng.uniform(0.15, 0.40), lift=0.070, flick=rng.uniform(0.00, 0.03), width=w))
-# Top layer: long loose sweeps over the crown. They stand up more than the sides, and more on his left, where the wind takes them.
-for az, z, sw, fl, w, li in [(1.30, 2.400, -0.95, 0.10, 0.104, 0.165), (1.62, 2.350, -0.85, 0.12, 0.110, 0.150), (2.02, 2.290, -0.70, 0.10, 0.122, 0.150), (2.52, 2.210, -0.50, 0.08, 0.130, 0.155),
-                             (-1.34, 2.360, 0.30, 0.02, 0.108, 0.125), (-1.70, 2.300, 0.40, 0.03, 0.116, 0.130), (-2.16, 2.235, 0.50, 0.06, 0.128, 0.140), (-2.66, 2.180, 0.40, 0.07, 0.132, 0.150), (3.10, 2.170, 0.30, 0.06, 0.134, 0.155)]:
-    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w))
-# The fringe. On his right of the parting three strands fall straight down; the others all run to his left, long and short in turn, so the
-# forehead shows between their points.
+        LOCKS.append(lock(s * (az + rng.uniform(-0.04, 0.04)), z + rng.uniform(-0.03, 0.02), sweep=-s * rng.uniform(0.15, 0.45), lift=0.115, flick=rng.uniform(0.02, 0.07), width=w))
+# Top layer: fewer, wider and longer sweeps with loose tips.
+for az, z, sw, fl in [(1.42, 2.335, -0.70, 0.10), (2.00, 2.260, -0.60, 0.12), (2.62, 2.190, -0.45, 0.10), (-1.40, 2.345, 0.75, 0.12), (-1.98, 2.255, 0.65, 0.10), (-2.60, 2.200, 0.50, 0.12), (3.12, 2.150, 0.35, 0.10)]:
+    LOCKS.append(lock(az, z, sweep=sw, lift=0.185, flick=fl, width=0.150))
+# Fringe: parted a little off-center and swept to both sides, the forehead showing in between.
+PART = norm((0.070, -0.02, 1.0))
 for az, z, sw, w, li, fl in [
-    (-1.14, 2.275, 0.14, 0.094, 0.125, 0.00), (-0.92, 2.365, 0.10, 0.086, 0.150, 0.00), (-0.72, 2.455, 0.02, 0.072, 0.170, 0.00),
-    (-0.36, 2.560, -0.30, 0.074, 0.205, 0.00), (-0.12, 2.480, -0.60, 0.086, 0.212, 0.00), (0.13, 2.520, -0.78, 0.074, 0.222, 0.01), (0.34, 2.440, -0.90, 0.090, 0.214, 0.02),
-    (0.58, 2.476, -0.95, 0.078, 0.216, 0.03), (0.78, 2.385, -0.92, 0.092, 0.200, 0.05), (1.02, 2.315, -0.80, 0.092, 0.180, 0.08),
+    (-1.02, 2.265, 0.62, 0.130, 0.165, 0.06), (-0.76, 2.345, 0.62, 0.128, 0.180, 0.04), (-0.50, 2.395, 0.58, 0.118, 0.190, 0.03), (-0.26, 2.440, 0.50, 0.098, 0.195, 0.02),
+    (1.04, 2.265, -0.58, 0.128, 0.165, 0.06), (0.79, 2.345, -0.58, 0.126, 0.180, 0.04), (0.54, 2.405, -0.52, 0.112, 0.190, 0.03), (0.33, 2.465, -0.42, 0.088, 0.195, 0.02),
 ]:
-    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=PART, flat=2.1, tip=0.10))
-# Thin strands over it: they cross the others at a flatter angle and fall into the gaps.
-for az, z, sw, w, li, fl, c in [(-0.54, 2.500, -0.10, 0.028, 0.200, 0.02, PART), (-0.25, 2.455, -0.45, 0.030, 0.225, 0.02, PART), (0.02, 2.440, -0.80, 0.030, 0.235, 0.02, PART), (0.24, 2.415, -0.98, 0.032, 0.236, 0.03, PART),
-                                (0.47, 2.400, -1.05, 0.034, 0.236, 0.04, PART), (0.69, 2.360, -1.02, 0.036, 0.226, 0.06, PART),
-                                # and these stand out from the outline on his left, and a few from the crown
-                                (1.10, 2.430, -0.95, 0.044, 0.205, 0.34, PART), (1.30, 2.480, -0.95, 0.046, 0.205, 0.46, PART), (1.52, 2.440, -0.85, 0.044, 0.190, 0.38, PART), (1.78, 2.400, -0.75, 0.046, 0.180, 0.30, CROWN),
-                                (-1.26, 2.330, 0.20, 0.036, 0.140, 0.08, PART), (2.34, 2.36, -0.8, 0.050, 0.195, 0.24, CROWN), (-2.3, 2.36, 0.8, 0.050, 0.180, 0.18, CROWN)]:
-    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=c, flat=1.6, tip=0.10))
+    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=PART))
+# Loose thin strands that break the outline.
+for az, z, sw, w, li, fl, c in [(-0.10, 2.500, 0.34, 0.046, 0.215, 0.02, PART), (-0.62, 2.350, 0.60, 0.050, 0.215, 0.05, PART), (0.66, 2.360, -0.55, 0.050, 0.215, 0.05, PART), (1.25, 2.320, -0.5, 0.055, 0.21, 0.16, PART),
+                                (-1.22, 2.300, 0.5, 0.055, 0.21, 0.17, PART), (2.4, 2.32, -0.9, 0.060, 0.24, 0.20, CROWN), (-2.3, 2.34, 0.9, 0.060, 0.24, 0.20, CROWN)]:
+    LOCKS.append(lock(az, z, sweep=sw, lift=li, flick=fl, width=w, crown=c, flat=1.7))
 
 
 H, HO = 0.275, np.array([0, 0.016, 1.0670])  # the head's own unit in metres, and where its origin lies on this body
@@ -361,21 +355,21 @@ def head(p):
 
 def hair(p):
     a = np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05))
-    line = np.interp(a, [0, 0.5, 0.9, 1.25, 1.75, 2.3, math.pi], [2.700, 2.640, 2.490, 2.360, 2.225, 2.050, 1.995])
+    line = np.interp(a, [0, 0.5, 0.9, 1.25, 1.75, 2.3, math.pi], [2.700, 2.640, 2.480, 2.350, 2.215, 2.030, 1.975])
     d = smax(ellipsoid(p, HC, HR * 1.050), line - p[:, 2], 0.05)
     # Every lock starts on the crown. A smooth cap fills the whorl between their roots, so the top of the head is one clean curve.
     out = (p - HC.astype(np.float32)) / HR.astype(np.float32)
     away = np.arccos(np.clip(out @ TOP.astype(np.float32) / np.maximum(length(out), 1e-4), -1, 1))
-    cap = ellipsoid(p, HC, HR * 1.150) + 0.34 * smoothstep(0.16, 0.85, away)
+    cap = ellipsoid(p, HC, HR * 1.165) + 0.34 * smoothstep(0.16, 0.95, away)
     for pts, rad, nrm, flat in LOCKS:
         lo, hi = pts.min(0) - 0.24, pts.max(0) + 0.24
         near = np.all((p > lo) & (p < hi), 1)
         if near.any():
-            d[near] = smin(d[near], ribbon(p[near], pts, rad, nrm, flat, 0.0062, 2.6), 0.008)
+            d[near] = smin(d[near], ribbon(p[near], pts, rad, nrm, flat, 0.0042, 2.6), 0.014)
     return smin(d, cap, 0.070)
 
 
-hair_proxy = lambda p: smax(ellipsoid(p, HC, HR * 1.10), np.interp(np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05)), [0, 0.6, 1.1, 1.6, math.pi], [2.56, 2.47, 2.33, 2.20, 1.95]) - p[:, 2], 0.05)
+hair_proxy = lambda p: smax(ellipsoid(p, HC, HR * 1.13), np.interp(np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - 0.05)), [0, 0.6, 1.1, 1.6, math.pi], [2.56, 2.47, 2.33, 2.20, 1.95]) - p[:, 2], 0.05)
 
 
 def blush(p, n, rgb):
@@ -396,7 +390,7 @@ def neck_weights(p):
 
 def sheen(p, n, rgb):
     r = length((p - HC.astype(np.float32)) / HR.astype(np.float32))
-    return rgb * (0.60 + 0.70 * smoothstep(1.03, 1.24, r))[:, None]
+    return rgb * (0.62 + 0.62 * smoothstep(1.03, 1.24, r))[:, None]
 
 
 # ── weights: which bones carry a piece of cloth ──────────────────────────────
@@ -464,7 +458,7 @@ M = {
     "jacket": k.material("Jacket", "#1c1f24", 0.62), "facing": k.material("Facing", "#1f9ab8", 0.66), "shirt": k.material("Shirt", "#f3f1ec", 0.86), "trousers": k.material("Trousers", "#20242a", 0.90),
     "sneaker": k.material("Sneaker", "#f1efe9", 0.60), "midsole": k.material("Midsole", "#dedad0", 0.70), "sole": k.material("Sole", "#1b1c1d", 0.78), "tongue": k.material("Tongue", "#cfcabf", 0.85), "lace": k.material("Lace", "#ffffff", 0.7),
     "skin": k.material("Skin", "#c89674", 0.58), "detail": k.material("FaceDetail", "#ffffff", 0.55), "eye": k.material("Eyes", "#ffffff", 0.16), "brow": k.material("Brows", "#17120f", 0.75),
-    "hair": k.material("Hair", "#181a1f", 0.74), "trim": k.material("Trims", "#ffffff", 0.42), "patch": k.material("Patches", "#ffffff", 0.80, vertex_color=False),
+    "hair": k.material("Hair", "#18181b", 0.55), "trim": k.material("Trims", "#ffffff", 0.42), "patch": k.material("Patches", "#ffffff", 0.80, vertex_color=False),
 }
 neck_proxy = lambda p: capsule(p, (0, 0.12, 4.3), (0, 0.06, 4.9), 0.20, 0.20)
 worn = lambda p: np.minimum(np.minimum(jacket(p), facing(p)), np.minimum(shirt(p), neck_proxy(p)))
@@ -483,12 +477,12 @@ parts = [
 ]
 if LITE:
     for q in parts:
-        q.target = int(q.target * 0.30)
+        q.target = int(q.target * 0.55)
 obs = k.build_parts(parts, U, cache=None if "--fresh" in ARGS else os.path.join(TMP, "cache"))
-locks = [Part("Face", head, (-0.62, -0.60, 1.16), (0.62, 0.56, 2.92), 0.0165, 3600, M["skin"], scene=lambda p: np.minimum(head(p), hair(p)), color=tinted("#8a4a38", 0.12, blush), weights=neck_weights, reach=0.30),
-         Part("Hair", hair, (-0.84, -0.74, 1.78), (0.84, 0.84, 3.16), 0.0140, 5600, M["hair"], scene=lambda p: np.minimum(hair(p), head(p)), color=tinted("#050506", 0.0, sheen), weights=only("Head"), reach=0.16)]
+locks = [Part("Face", head, (-0.62, -0.60, 1.16), (0.62, 0.56, 2.92), 0.0150, 5000, M["skin"], scene=lambda p: np.minimum(head(p), hair(p)), color=tinted("#8a4a38", 0.12, blush), weights=neck_weights, reach=0.30),
+         Part("Hair", hair, (-0.84, -0.74, 1.78), (0.84, 0.84, 3.16), 0.0140, 9000, M["hair"], scene=lambda p: np.minimum(hair(p), head(p)), color=tinted("#050506", 0.0, sheen), weights=only("Head"), reach=0.16)]
 if LITE:
-    locks[0].target, locks[1].target = 1700, 2900
+    locks[0].target, locks[1].target = 3400, 6200
 obs.update(k.build_parts(locks, 1.0, cache=None if "--fresh" in ARGS else os.path.join(TMP, "cache")))
 for name in ("Face", "Hair"):
     me = obs[name].data
@@ -702,7 +696,7 @@ for name, (host_of, anchor) in riders.items():
             g.add([int(j)], float(kept[j, i]), "REPLACE")
 
 # ── the face: eyes, lashes, brows, mouth. Every expression is the same mesh again, moved ──
-SIDES = 5 if LITE else 7
+SIDES = 7
 
 
 def face_front(xs, zs, off=0.0):
@@ -711,7 +705,7 @@ def face_front(xs, zs, off=0.0):
 
 EYE_X, EYE_Z = 0.166, 2.292
 INK, LIP = srgb("#17120f"), srgb("#7d3f35")
-LASH_X, LASH_Z = np.linspace(-0.066, 0.078, 9), np.array([0.040, 0.064, 0.079, 0.087, 0.088, 0.083, 0.070, 0.050, 0.032])
+LASH_X, LASH_Z = np.linspace(-0.062, 0.074, 9), np.array([0.040, 0.063, 0.077, 0.084, 0.085, 0.080, 0.068, 0.050, 0.034])
 
 
 def features(grin=0.0, shut=0.0):
@@ -732,10 +726,10 @@ def brow_pair(up=0.0, inner=0.0):
     """A brow is thick at its root and thin at its tail. `up` lifts it, `inner` lowers its root towards the nose."""
     chunks = []
     for s in (1, -1):
-        x = np.linspace(0.078, 0.272, 11)
-        z = 2.436 + np.array([-0.006, 0.003, 0.010, 0.016, 0.020, 0.022, 0.021, 0.017, 0.010, 0.000, -0.012]) + up * 0.040 - inner * np.linspace(0.034, -0.012, 11)
-        row = face_front(s * (x - inner * 0.012), z, 0.006)
-        chunks.append((tube([r[0] for r in row], [0.009, 0.018, 0.022, 0.024, 0.0235, 0.022, 0.020, 0.0175, 0.0145, 0.010, 0.004], SIDES + 1, [(r[1], 0.60) for r in row]), (1, 1, 1)))
+        x = np.linspace(0.082, 0.268, 9)
+        z = 2.432 + np.array([-0.004, 0.005, 0.012, 0.018, 0.021, 0.021, 0.016, 0.005, -0.012]) + up * 0.040 - inner * np.linspace(0.034, -0.012, 9)
+        row = face_front(s * (x - inner * 0.012), z, 0.004)
+        chunks.append((tube([r[0] for r in row], [0.008, 0.018, 0.022, 0.023, 0.022, 0.020, 0.016, 0.011, 0.004], SIDES + 1, [(r[1], 0.55) for r in row]), (1, 1, 1)))
     return chunks
 
 
@@ -757,8 +751,8 @@ def ball(center, normal, size, seg):
 
 
 def eye_pair(shut=0.0, across=0.0, high=0.0):
-    """White, dark and two glints per eye. A glance slides all but the white; a blink flattens them into the head."""
-    big, small = (10, 6) if LITE else (16, 8)
+    """One dark oval and two glints per eye, no white. A glance slides them, a blink flattens them into the head."""
+    big, small = (16, 8) if LITE else (20, 10)
     chunks = []
     for s in (1, -1):
         (c, n), = face_front([s * EYE_X], [EYE_Z], -0.004)
@@ -768,10 +762,9 @@ def eye_pair(shut=0.0, across=0.0, high=0.0):
         right = norm(np.cross((0, 0, 1), n)) * -1
         look = right * across * 0.0155 + np.array([0, 0, 1]) * high * 0.0120
         chunks += [
-            (ball(c - n * 0.003 + sink, n, np.array([0.0685, 0.0215, 0.0800]) * flat, big), srgb("#f3eee4")),
-            (ball(c + n * 0.0035 + sink + look, n, np.array([0.0500, 0.0245, 0.0665]) * flat, big), srgb("#120d0b")),
-            (ball(c + n * 0.0255 + sink + look + np.array([-0.016, 0, 0.026 * flat[2]]), n, np.array([0.0125, 0.006, 0.0155]) * flat, small), (1, 1, 1)),
-            (ball(c + n * 0.0245 + sink + look + np.array([0.017, 0, -0.027 * flat[2]]), n, np.array([0.007, 0.004, 0.008]) * flat, small), (1, 1, 1)),
+            (ball(c + sink + look, n, np.array([0.0500, 0.0240, 0.0730]) * flat, big), srgb("#0d0b0a")),
+            (ball(c + n * 0.0215 + sink + look + np.array([-0.017, 0, 0.028 * flat[2]]), n, np.array([0.0125, 0.006, 0.0155]) * flat, small), (1, 1, 1)),
+            (ball(c + n * 0.0205 + sink + look + np.array([0.018, 0, -0.030 * flat[2]]), n, np.array([0.007, 0.004, 0.008]) * flat, small), (1, 1, 1)),
         ]
     return chunks
 

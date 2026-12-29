@@ -10,6 +10,7 @@ const isRow = (r: Row | [string, string]): r is Row => !Array.isArray(r);
 <dialog class="card is-profile" id={id} aria-label="Full profile">
   <div class="card-body" data-card>
     <div class="card-top">
+      <strong class="card-name">Full profile</strong>
       <div class="card-tabs" role="tablist" aria-label="Full profile">{tabs.map((t, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-leaf-${i}`} aria-selected={i ? "false" : "true"} tabindex={i ? -1 : 0} data-leaf={i}>{t}</button>)}</div>
       <button type="button" class="link card-shut" data-card-shut>Close</button>
     </div>

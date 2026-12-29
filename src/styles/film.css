@@ -27,8 +27,8 @@
 .is-film h1[data-cue].is-on { transform: none; transition: opacity 0.18s ease, transform 0.95s cubic-bezier(0.2, 1.35, 0.4, 1), visibility 0s; }
 
 .s1 .huge { left: 43.5%; top: 15svh; }
-.s1 .copy { left: calc(43.5% + 0.5rem); top: calc(15svh + var(--fs-huge) * 2.12); max-width: 21rem; }
-.s1 .skip-film { right: var(--edge); bottom: 4.5svh; }
+.s1 .lead { left: calc(43.5% + 0.5rem); right: var(--edge); top: calc(15svh + var(--fs-huge) * 2.12); }
+.s1 .ways { display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
 .s2 .told { left: var(--edge); bottom: 6svh; max-width: 30rem; }
 .s3 .huge { left: calc(var(--edge) - 0.04em); }
 .s3 .wall { top: 17svh; }
@@ -60,8 +60,7 @@
   .scene { --big: min(var(--fs-huge), 17.2vw, 9.2svh); --head: calc(var(--bar) + 2.6svh); }
   .scene .huge { font-size: var(--big); left: calc(var(--edge) - 0.04em) !important; top: var(--head); }
   .scene .told { left: var(--edge); right: var(--edge); }
-  .s1 .copy { left: var(--edge); top: calc(var(--head) + var(--big) * 2.12); }
-  .s1 .skip-film { left: var(--edge); right: auto; bottom: 3.5svh; }
+  .s1 .lead { left: var(--edge); top: calc(var(--head) + var(--big) * 2.12); } .s1 .copy:not(.ways) + .copy:not(.ways) { margin-top: 0.3rem; } .s1 .ways { gap: 0 1.15rem; }
   .s3 .huge.num { top: auto; font-size: min(14.2vw, 8svh); } .s3 .number { bottom: calc(5svh + 9.4rem); } .s2 .told, .s3 .told { bottom: 5svh; }
   .s4 { --big: min(14.6vw, 8svh); } .s4 .label { top: calc(var(--bar) + 0.4svh); } .s4 .huge { top: calc(var(--bar) + 0.4svh + 2rem); } .s4 .told { top: calc(var(--bar) + 0.4svh + 2.6rem + var(--big) * 1.95); } .s4 .all { left: auto; right: var(--edge); bottom: auto; top: calc(var(--bar) + 0.4svh - 0.7rem); }
   .s5 .huge { top: var(--head); } .s5 .told { top: calc(var(--head) + 0.6rem + var(--big) * 1.95); }
@@ -71,15 +70,15 @@
 }
 /* A phone: nothing that can stand in one line takes two. */
 @media (max-aspect-ratio: 20 / 19) and (max-width: 32rem) { .s8 .reach { gap: 0; } .s8 .row { gap: 0 1.1rem; } .s8 .reach .copy { padding-top: 0.55rem; } .s8 .reach .row:not(.first) { font-size: 1rem; } }
-@media (max-aspect-ratio: 20 / 19) and (max-width: 21.9rem) { .s8 .row { gap: 0 0.8rem; } .s8 .reach .row:not(.first) { font-size: 0.875rem; } }
+@media (max-aspect-ratio: 20 / 19) and (max-width: 21.9rem) { .s8 .row { gap: 0 0.8rem; } .s8 .reach .row:not(.first) { font-size: 0.875rem; } .s1 .lead .copy { font-size: 0.9375rem; } .s1 .ways { gap: 0 0.8rem; } }
 /* Low, wide windows: the lines under the headline keep clear of the lower edge. */
-@media (max-height: 44rem) and (min-aspect-ratio: 20 / 19) { .scene .huge { font-size: min(var(--fs-huge), 19svh); } .s1 .copy, .s6 .told { top: calc(15svh + 19svh * 2.12); } .s4 .told { top: calc(13svh + 3.4rem + 19svh * 1.95); } .s7 .told { top: calc(11svh + 19svh * 2.1); } .s8 .reach { top: calc(12svh + 19svh * 2.1); gap: 0.2rem; } .s8 .huge { top: 12svh; } }
+@media (max-height: 44rem) and (min-aspect-ratio: 20 / 19) { .scene .huge { font-size: min(var(--fs-huge), 19svh); } .s1 .lead, .s6 .told { top: calc(15svh + 19svh * 2.12); } .s4 .told { top: calc(13svh + 3.4rem + 19svh * 1.95); } .s7 .told { top: calc(11svh + 19svh * 2.1); } .s8 .reach { top: calc(12svh + 19svh * 2.1); gap: 0.2rem; } .s8 .huge { top: 12svh; } }
 
 /* A phone on its side: words on one half, the picture on the other. */
 @media (max-height: 27rem) and (min-aspect-ratio: 20 / 19) {
   .scene { --big: min(var(--fs-huge), 14.5svh); --head: calc(var(--bar) + 1svh); } .scene .huge { font-size: var(--big); top: var(--head); } .scene .told { max-width: 39vw; }
   .scene .copy { font-size: 0.9375rem; line-height: 1.35; } .scene .proof { font-size: 1.1rem; }
-  .s1 .copy { top: calc(var(--head) + var(--big) * 2.12); } .s2 .told, .s3 .told { bottom: 5svh; } .scene.s2 .told { max-width: none; } .s3 .huge.num { top: auto; bottom: calc(5svh + 5.9rem); } .s3 .told { max-width: 44vw; }
+  /* The headline on one line: then every word stands above the atoms. */ .scene.s1 { --big: min(5.3vw, 12svh); } .s1 .huge { left: 49%; } .s1 .huge > span { display: inline; } .s1 .lead { left: calc(49% + 0.2rem); top: calc(var(--head) + var(--big) * 1.12); } .s1 .ways { gap: 0 1.2rem; margin-top: -0.3rem; } .s2 .told, .s3 .told { bottom: 5svh; } .scene.s2 .told { max-width: none; } .s3 .huge.num { top: auto; bottom: calc(5svh + 5.9rem); } .s3 .told { max-width: 44vw; }
   .s4 .label { top: var(--bar); } .s4 .all { bottom: auto; left: calc(var(--edge) + 8rem); top: calc(var(--bar) - 0.7rem); font-size: 0.9375rem; } .s4 .huge { top: calc(var(--bar) + 1.7rem); } .s4 .told { top: calc(var(--bar) + 2.1rem + var(--big) * 1.95); }
   .s5 .huge { top: var(--head); } .s5 .told { top: calc(var(--head) + 0.4rem + var(--big) * 1.95); }
   .s6 .huge { left: 54%; } .scene.s6 .told { left: calc(54% + 0.3rem); top: calc(var(--head) + 0.3rem + var(--big) * 2); max-width: 43vw; } .s6 .told .copy + .proof { margin-top: 0.4rem; }

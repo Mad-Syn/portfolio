@@ -14,6 +14,8 @@ const q1 = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion(), q4 = 
 const ease = (t: number) => t * t * (3 - 2 * t);
 const turnBy = (from: number, to: number) => ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 export const RIGHT = Math.PI / 2;
+/** A bowed head hides its own face, and seen from a little above it looks flat. In these clips he keeps it up, no lower than this, and only his eyes go down to the keys. */
+const UPRIGHT = new Set<ClipName>(["Type", "TypeFast", "DeskType", "DeskWave", "TurnLaptop", "SitIdle", "Idle", "Talk", "Wave", "Cheer"]), BOW = 0.03;
 
 /** What the shaders on his body share. Between the two `slab` planes he is a wave of points, outside he is solid. */
 export const bodyUniforms = { uTime: { value: 0 }, uSlab: { value: new Vector2(1e6, 1e6) }, uOver: { value: 0 }, uPixel: { value: 1 }, uCyan: { value: new Color("#1f9ab8") }, uDark: { value: 0 } } satisfies Record<string, IUniform>;
@@ -45,7 +47,9 @@ export class Actor {
   private pose: Pose; private from: Pose; private fade = 0; private fading = 0;
   private feet: Foot[] = [];
   private masks: { mesh: SkinnedMesh; index: Record<string, number> }[] = [];
-  private held = { smile: 0.25, up: 0, down: 0, gx: 0, gy: 0, gaze: 0 };
+  private held = { smile: 0.25, up: 0, down: 0, gx: 0, gy: 0, gaze: 0, chin: 0 };
+  /** Takes the turn of the head at rest away, so that what is left is where he faces. */
+  private readonly rest = new Quaternion();
   private blink = 0; private nextBlink = 1.4; private clock = 0;
   readonly points: SkinnedMesh[] = [];
 
@@ -65,6 +69,7 @@ export class Actor {
     if (missing.length) throw new Error(`Bones missing: ${missing.join(", ")}`);
     for (const s of ["l", "r"]) this.feet.push({ thigh: this.bones[`thigh_${s}`], calf: this.bones[`calf_${s}`], foot: this.bones[`foot_${s}`], ball: this.bones[`ball_${s}`], down: false, lock: new Vector3(), shift: new Vector3(), low: 0 });
     this.pose = new Pose(names.length); this.from = new Pose(names.length);
+    this.rest.copy(this.wayTo(this.bones.Head)).invert();
     this.clip = clips.Fall;
     this.pose.sample(this.clip, 0);
     // A copy of him comes with a skeleton for every mesh. They all are the same one, and it only has to be worked out once.
@@ -223,6 +228,9 @@ export class Actor {
     this.plant(dt);
   }
 
+  /** The turn of a bone, counted from the skeleton. */
+  private wayTo(b: Bone) { q2.copy(b.quaternion); for (let p = b.parent as Bone; p?.isBone; p = p.parent as Bone) q2.premultiply(p.quaternion); return q2; }
+
   /** Turns a bone in the axes of his body, not its own. */
   private turnBone(b: Bone, by: Quaternion) {
     q2.identity();
@@ -245,6 +253,12 @@ export class Actor {
       q3.setFromAxisAngle(UP, h.gx * k * h.gaze).multiply(q4.setFromAxisAngle(v2.set(1, 0, 0), -h.gy * k * h.gaze + nod * k));
       this.turnBone(b, q3.clone());
     }
+    v1.set(0, 0, 1).applyQuaternion(q3.copy(this.wayTo(this.bones.Head)).multiply(this.rest));
+    const bowed = UPRIGHT.has(this.clip.name) ? Math.max(0, -Math.asin(clamp(v1.y, -1, 1)) - BOW) : 0;
+    h.chin += (bowed - h.chin) * near;
+    if (h.chin < 1e-3) return;
+    v2.set(v1.z, 0, -v1.x).normalize();
+    this.turnBone(this.bones.neck_01, q3.setFromAxisAngle(v2, -h.chin * 0.45).clone()); this.turnBone(this.bones.Head, q3.setFromAxisAngle(v2, -h.chin * 0.55).clone());
   }
 
   private expression(dt: number) {
@@ -254,7 +268,7 @@ export class Actor {
     this.blink = Math.max(0, this.blink - dt);
     const shut = Math.sin((Math.min(this.blink, 0.17) / 0.17) * Math.PI);
     // The eyes lead, the head follows.
-    const x = clamp(h.gx * 0.55 * h.gaze + Math.sin(this.clock * 0.37) * 0.12, -1, 1), y = clamp(h.gy * 0.7 * h.gaze, -1, 1);
+    const x = clamp(h.gx * 0.55 * h.gaze + Math.sin(this.clock * 0.37) * 0.12, -1, 1), y = clamp(h.gy * 0.7 * h.gaze - h.chin * 1.5, -1, 1);
     for (const { mesh, index } of this.masks) {
       const w = mesh.morphTargetInfluences!, set = (k: string, v: number) => { if (index[k] !== undefined) w[index[k]] = v; };
       set("Blink", shut); set("Smile", h.smile); set("BrowUp", h.up); set("BrowDown", h.down); set("LookX", x); set("LookY", y);

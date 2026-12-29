@@ -62,8 +62,8 @@ export const profile = {
 
 /** Written by `scripts/build_media.py --cv`, which takes the phone number out of the public copies. */
 export const cvTracks = [
-  { id: "data", file: "Muhammad_CV_Data_AI_Research", label: "Data, AI & Research", note: "Quantum transport on HPC, statistical modeling, edge AI" },
   { id: "security", file: "Muhammad_CV_Cybersecurity", label: "Cybersecurity", note: "Vulnerability disclosure, web testing, lab practice" },
+  { id: "data", file: "Muhammad_CV_Data_AI_Research", label: "Data, AI & Research", note: "Quantum transport on HPC, statistical modeling, edge AI" },
   { id: "engineering", file: "Muhammad_CV_Engineering_OilGas", label: "Engineering / Oil & Gas", note: "Energy materials, field projects, team leadership" },
 ] as const;
 

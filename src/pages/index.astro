@@ -19,8 +19,11 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
       <Still n={1} alt="Muhammad in his HIMASIKA ITS jacket, sitting on a sheet of atoms with a laptop on his knees." />
       <div class="pin back"><h1 class="huge" data-cue="title">{film.title.map((t) => <><span>{t}</span>{" "}</>)}</h1></div>
       <div class="pin front">
-        <p class="copy" data-cue="title">{film.who}</p>
-        <a class="link skip-film" data-cue="skip" href={asset("work/")}>Skip the film</a>
+        <div class="lead" data-cue="title">
+          <p class="copy">{film.who}</p>
+          <p class="copy">{film.seeking}</p>
+          <p class="copy ways"><a class="link" href={asset("work/")}>See my work</a><a class="link" href="#security">Security</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
+        </div>
       </div>
     </section>
 

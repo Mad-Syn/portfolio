@@ -35,7 +35,7 @@ function show(i: number) {
 function shut() { clearTimeout(later); if (open < 0) return; shows[open].hidden = true; open = -1; room.inert = false; document.title = title; orbit?.back(); pick.focus({ preventScroll: true }); }
 
 /* ── Addresses: a project that is opened here can be left with the browser's own way back ── */
-const enter = (i: number) => { history.pushState({ inside: true }, "", doors[i].href); show(i); tick("tab"); };
+const enter = (i: number) => { history.pushState({ inside: true }, "", doors[i].href); show(i); tick("open"); };
 function leave() { if (history.state?.inside) history.back(); else { history.pushState(null, "", `${home}#projects`); shut(); } }
 function next(id: string) { const i = ids.indexOf(id); history.replaceState(history.state, "", doors[i].href); shows[open].hidden = true; orbit?.back(); orbit?.ring.to(i); later = window.setTimeout(() => show(i), 620); }
 addEventListener("popstate", () => { if (flat()) return; const i = ids.indexOf(location.pathname.replace(/\/$/, "").split("/").pop()!); if (i < 0) shut(); else if (i !== open) show(i); });
@@ -53,7 +53,7 @@ doors.forEach((a, i) => a.addEventListener("focus", () => orbit?.ring.to(i))); p
 
 /* ── The hand turns the ring and the wall; a tap opens what lies under it ── */
 let hand: { x: number; from: number; t: number; v: number; on: HTMLElement } | null = null;
-for (const part of [ring, wall]) part.addEventListener("pointerdown", (e) => { if (!orbit || e.button || (e.target as Element).closest("a, button, dialog")) return; hand = { x: e.clientX, from: e.clientX, t: performance.now(), v: 0, on: part }; });
+for (const part of [ring, wall]) part.addEventListener("pointerdown", (e) => { if (!orbit || e.button || (e.target as Element).closest("a, button, dialog")) return; hand = { x: e.clientX, from: e.clientX, t: performance.now(), v: 0, on: part }; orbit.press(e.clientX, e.clientY, part === wall); });
 addEventListener("pointermove", (e) => {
   if (!orbit) return;
   if (!hand) {
@@ -67,7 +67,7 @@ for (const type of ["pointerup", "pointercancel"] as const) addEventListener(typ
   if (!hand || !orbit) return; const { on, from, t, v } = hand, tap = Math.abs(e.clientX - from) < 6 && type === "pointerup"; hand = null; on.classList.remove("is-held");
   orbit.rest(!tap && performance.now() - t < 80 ? v : 0, on === wall); if (!tap) return;
   const i = on === wall ? orbit.wall.under(e.clientX, e.clientY) : orbit.under(e.clientX, e.clientY); if (i < 0) return;
-  if (on === ring) enter(i); else if (i === orbit.wall.wheel.front) photos[i].click(); else orbit.wall.wheel.to(i);
+  if (on === ring) enter(i); else if (i === orbit.wall.wheel.front) photos[i].click(); else { orbit.wall.wheel.to(i); tick("tab"); }
 });
 
 /* ── Inside a project one turn of the wheel, one swipe or one arrow key is one step ── */
@@ -86,7 +86,7 @@ let card: HTMLElement | null = null;
 const lean = (x: number, y: number) => { card?.style.setProperty("--lean-x", `${(-y * 3.2).toFixed(2)}deg`); card?.style.setProperty("--lean-y", `${(x * 4.2).toFixed(2)}deg`); };
 /** Shows one leaf of a card. */
 const unfold = (box: Element, n: number) => $$("[data-leaf]", box).forEach((t, i) => { t.setAttribute("aria-selected", String(i === n)); t.tabIndex = i === n ? 0 : -1; document.getElementById(t.getAttribute("aria-controls")!)!.toggleAttribute("data-folded", i !== n); if (i !== n) return; $("[data-card]", box)!.scrollTop = 0; const row = t.parentElement!; row.scrollLeft = t.offsetLeft - (row.clientWidth - t.offsetWidth) / 2; });
-const lay = (id: string, n = 0) => { const box = document.getElementById(id) as HTMLDialogElement; card = $("[data-card]", box)!; lean(0, 0); box.showModal(); unfold(box, n); ($<HTMLElement>("[aria-selected=true]", box) ?? $("[data-card-shut]", box)!).focus({ preventScroll: true }); tick("tab"); };
+const lay = (id: string, n = 0) => { const box = document.getElementById(id) as HTMLDialogElement; card = $("[data-card]", box)!; lean(0, 0); box.showModal(); unfold(box, n); ($<HTMLElement>("[aria-selected=true]", box) ?? $("[data-card-shut]", box)!).focus({ preventScroll: true }); tick("open"); };
 document.addEventListener("keydown", (e) => { const t = (e.target as Element).closest?.<HTMLElement>("[data-leaf]"); if (!t || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return; e.stopPropagation(); const box = t.closest("dialog")!, all = $$("[data-leaf]", box).length, to = (Number(t.dataset.leaf) + (e.key === "ArrowRight" ? 1 : all - 1)) % all; unfold(box, to); $(`[data-leaf="${to}"]`, box)!.focus(); }, true);
 document.addEventListener("click", (e) => {
   const el = e.target as Element, ask = el.closest<HTMLElement>("[data-more]"), visit = el.closest<HTMLElement>("[data-visit]");

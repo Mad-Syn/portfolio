@@ -17,7 +17,7 @@ export function cameraKeys(p: Plan, desk: { scale: number; origin: Vector3; midd
   /** On a tall screen: what has to be seen, from this to that share of the height, stays clear of the words above and below it. */
   const clear = (key: Key, box: Room["box"], above?: string, below?: string): Key => ({ ...key, room: { box, above, below } });
   return p.tall ? [
-    clear(him(0, 0, [0.6, 1.5, 6.9], [0, 1.72, 0], 31), [0.53, 0.86], "title"), clear(him(0, 0.86, [-0.9, 1.7, 6.2], [0.1, 1.55, 0], 33), [0.53, 0.86], "title"),
+    clear(him(0, 0, [0.5, 1.30, 5.5], [0, 1.46, 0], 31), [0.47, 0.89], "title"), clear(him(0, 0.86, [-0.75, 1.45, 5.2], [0.05, 1.33, 0], 33), [0.47, 0.88], "title"),
     him(1, 0, [-2.6, 2.3, 7.4], [0.9, 1.5, 0], 30), clear(world(1, 0.42, [name, 44, 4.0], [name, 0, -1.2], 24), [0.36, 0.7], undefined, "its"), clear(world(1, 1.3, [name, 46, 2.0], [name, 0, -1.2], 24), [0.36, 0.7], undefined, "its"), him(1, 1.6, [-6.6, 2.7, 1.9], [2.4, 1.8, -0.2], 26),
     clear(him(2, 0, [-7.4, 2.6, 3.0], [2.0, 2.6, -0.2], 25), [0.2, 0.95], "wall"), clear(him(2, 0.55, [-6.6, 2.3, 3.4], [1.6, 2.55, -0.1], 25), [0.2, 0.95], "wall"), face(2, 0.85, [1.55, 0.02, 0.62], [0, 0.10, 0], 46), face(2, 1.05, [1.75, 0.04, 0.80], [0, 0.10, 0], 44),
     clear(world(2, 1.32, [back + 14.5, 3.2, 2.0], [back + 1.0, 1.7, 0.4], 26), [0.27, 0.68], undefined, "number"), clear(world(2, 2.38, [back + 15.5, 3.4, 2.6], [back + 1.0, 1.7, 0.4], 26), [0.27, 0.68], undefined, "number"),

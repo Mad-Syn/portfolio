@@ -6,7 +6,7 @@ const { film = false } = Astro.props;
 <header class:list={["bar", film && "is-over"]} data-bar>
   <a href={film ? "#top" : asset("")} aria-label={film ? "Muhammad, back to the start" : "Muhammad, to the film"}>Muhammad</a>
   <div>
-    <button type="button" data-sound-toggle aria-pressed="true" aria-label="Sound">Sound<i aria-hidden="true"></i></button>
+    <button type="button" data-sound-toggle aria-pressed="true" aria-label="Sound">Sound<i aria-hidden="true"><b></b><b></b><b></b></i></button>
     <button type="button" data-menu-toggle aria-expanded="false" aria-controls="menu">Menu</button>
   </div>
 </header>
@@ -17,8 +17,11 @@ const { film = false } = Astro.props;
   [data-head-dark] .bar { color: var(--white); transition-duration: 0.12s; }
   .bar > div { display: flex; gap: clamp(1.4rem, 2.4vw, 2.4rem); }
   .bar :is(a, button) { pointer-events: auto; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
-  .bar [data-sound-toggle] i { width: 0.42em; height: 0.42em; margin-left: 0.4em; background: currentColor; transform: scale(0); transition: transform 0.3s var(--ease); }
-  .bar [data-sound-toggle][aria-pressed="true"] i { transform: none; }
+  /* Three bars: they move while there is sound, beckon for a few seconds while the browser waits for a first tap, and lie flat when it is off. */
+  .bar [data-sound-toggle] i { display: flex; gap: 2px; height: 0.72em; margin-left: 0.45em; } .bar [data-sound-toggle] b { width: 2.5px; background: currentColor; transform: scaleY(0.16); transform-origin: 50% 100%; transition: transform 0.3s var(--ease); }
+  .bar [data-state="on"] b { transform: scaleY(0.6); animation: beat 0.62s ease-in-out infinite alternate; } .bar [data-state="on"] b:nth-child(2) { transform: none; animation-duration: 0.47s; animation-delay: -0.3s; } .bar [data-state="on"] b:nth-child(3) { animation-duration: 0.74s; animation-delay: -0.5s; }
+  .bar [data-state="wait"] b { transform: scaleY(0.6); } .bar [data-state="wait"] b:nth-child(2) { transform: none; } .bar [data-state="wait"] i { animation: beckon 0.8s ease-in-out 10 alternate; }
+  @keyframes beat { from { transform: scaleY(0.22); } to { transform: none; } } @keyframes beckon { from { opacity: 0.25; } }
   .no-js .bar [data-sound-toggle] { display: none; }
   @media (hover: hover) { .bar :is(a, button):hover { color: var(--accent); } }
 </style>

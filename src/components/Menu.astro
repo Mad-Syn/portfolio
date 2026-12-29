@@ -30,6 +30,13 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
   .menu [aria-current] { color: var(--accent); }
   .menu-foot, .menu-foot p { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; } .menu-foot { justify-content: space-between; }
   @media (hover: hover) { .menu li a:hover, .menu-top button:hover { color: var(--accent); } .menu li a:hover strong { transform: translateX(0.18em); } }
-  @media (max-width: 47.99rem) { .menu li a { grid-template-columns: minmax(0, 1fr); padding: 1.2svh 0; } .menu li strong { font-size: min(3.1rem, 6.4svh); } .menu li a > span { font-size: 1rem; } .menu { gap: 0.6rem; padding-bottom: 2.4svh; } .menu-foot p { gap: 0 1.1rem; } }
-  @media (max-height: 27rem) { .menu ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; } }
+  /* A phone: the four words share all the room there is, so nothing floats. Below them the CV and the address, then the profiles, each on a line of their own. */
+  @media (max-width: 47.99rem) and (orientation: portrait) {
+    .menu { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr) auto; gap: 0; padding-bottom: clamp(0.9rem, 3.2svh, 2rem); } .menu ul { display: grid; grid-auto-rows: minmax(min-content, 1fr); }
+    .menu li a { height: 100%; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0.25rem; padding: 0.7rem 0; } .menu li strong { font-size: clamp(2.2rem, 7svh, 3.6rem); line-height: 1; } .menu li a > span { font-size: 1rem; color: var(--muted); } .menu [aria-current] > span { color: inherit; }
+    .menu-foot { display: grid; padding-top: 0.4rem; font-size: clamp(0.8rem, 3.9vw, 1.0625rem); } .menu-foot p { flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; } .menu-foot .link { white-space: nowrap; }
+  }
+  @media (max-width: 21.9rem) and (orientation: portrait) { .menu-foot { font-size: 0.75rem; } }
+  /* A phone on its side: two and two, and everything in view at once. */
+  @media (max-height: 27rem) and (orientation: landscape) { .menu { gap: 0.4rem; padding-bottom: 0.7rem; } .menu ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; } .menu li a { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0.55rem 0; } .menu li strong { font-size: 2rem; line-height: 1.15; } .menu li a > span { font-size: 0.9375rem; } .menu-foot { flex-wrap: nowrap; font-size: 0.9375rem; } .menu-foot p { flex-wrap: nowrap; gap: 0 1.1rem; } }
 </style>
