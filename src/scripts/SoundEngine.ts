@@ -1,12 +1,16 @@
 type Sky = "day" | "sunset" | "night";
 import { $$ } from "./util";
 
-/** Off until the visitor clicks SOUND: no AudioContext exists before that. Everything is synthesized. */
+/**
+ * On from the start, and off only for somebody who turns it off; that is remembered on every page. No browser lets a page make a sound before the visitor
+ * has touched it once, so the first tap, click or key brings it in, softly. Everything is synthesized.
+ */
+const KEY = "sound", remembered = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const CUES = { tab: [620, 0.05], snap: [980, 0.03], detent: [1500, 0.018], genie: [260, 0.07] } as const;
 /** One open chord per sky, in hertz. */
 const CHORDS: Record<Sky, number[]> = { day: [146.83, 220, 277.18, 369.99], sunset: [130.81, 196, 246.94, 329.63], night: [110, 164.81, 220, 261.63] };
 
-let audio: AudioContext | null = null, master: GainNode | null = null, on = false, last = 0;
+let audio: AudioContext | null = null, master: GainNode | null = null, on = true, last = 0;
 const sky = () => (document.documentElement.dataset.sky as Sky) ?? "day";
 
 function build() {
@@ -15,7 +19,9 @@ function build() {
   master.gain.value = 0;
   master.connect(audio.destination);
   const pad = audio.createBiquadFilter();
-  pad.type = "lowpass"; pad.frequency.value = 520; pad.Q.value = 0.4;
+  // The speaker of a phone is silent below some 400 hertz. There the chord stands an octave higher and is more open, or nobody would hear it.
+  const small = matchMedia("(pointer: coarse)").matches;
+  pad.type = "lowpass"; pad.frequency.value = small ? 1150 : 520; pad.Q.value = 0.4;
   pad.connect(master);
   // A slow swell on the filter keeps the chord from sitting still.
   const lfo = audio.createOscillator(), depth = audio.createGain();
@@ -24,7 +30,7 @@ function build() {
   CHORDS[sky()].forEach((f, i) => {
     for (const detune of [-5, 5]) {
       const o = audio!.createOscillator(), g = audio!.createGain();
-      o.type = i % 2 ? "sine" : "triangle"; o.frequency.value = f; o.detune.value = detune + i;
+      o.type = i % 2 ? "sine" : "triangle"; o.frequency.value = small ? f * 2 : f; o.detune.value = detune + i;
       g.gain.value = 0.028 / (1 + i * 0.35);
       o.connect(g).connect(pad); o.start();
     }
@@ -32,15 +38,15 @@ function build() {
 }
 
 export function tick(kind: keyof typeof CUES) {
-  if (!on || !audio) return;
+  if (!ready()) return;
   const now = performance.now();
   if (kind === "detent" && now - last < 45) return;
   last = now;
-  const [pitch, volume] = CUES[kind], t = audio.currentTime + 0.002, o = audio.createOscillator(), g = audio.createGain();
+  const [pitch, volume] = CUES[kind], t = audio!.currentTime + 0.002, o = audio!.createOscillator(), g = audio!.createGain();
   o.type = "triangle";
   o.frequency.setValueAtTime(pitch * 1.6, t); o.frequency.exponentialRampToValueAtTime(pitch, t + 0.025);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(volume, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-  o.connect(g).connect(audio.destination);
+  o.connect(g).connect(audio!.destination);
   o.start(t); o.stop(t + 0.06);
 }
 
@@ -81,18 +87,39 @@ const SCORE = {
   copy: (r: number) => { voice(0, r * 3, 0.040, 0.22); voice(0.07, r * 4, 0.040, 0.40); },
 };
 export type Sound = keyof typeof SCORE;
-export function play(kind: Sound) { if (on && audio) SCORE[kind](CHORDS[sky()][2] * 2); }
+export function play(kind: Sound) { if (ready()) SCORE[kind](CHORDS[sky()][2] * 2); }
+
+/** Only a context that runs may be played on. On a sleeping one the notes would pile up and all sound at once when it wakes. */
+const ready = () => on && audio?.state === "running";
+const label = () => $$("[data-sound-toggle]").forEach((b) => b.setAttribute("aria-pressed", String(on)));
+const fade = () => master?.gain.setTargetAtTime(on ? 1 : 0, audio!.currentTime, on ? 1.1 : 0.18);
+
+/** Starts it if this browser allows that now. */
+function wake() {
+  if (!on || document.hidden) return;
+  if (!audio) build();
+  void audio!.resume().then(() => { if (audio!.state === "running") { rest(); fade(); } }).catch(() => {});
+}
+const GESTURES = ["pointerdown", "pointerup", "touchend", "keydown", "click"] as const;
+/** The button decides for itself: somebody who reaches for it to turn the sound off should not get it first. */
+const touched = (e: Event) => { if (!(e.target as Element).closest?.("[data-sound-toggle]") && (navigator.userActivation?.hasBeenActive ?? true)) wake(); };
+const listen = () => GESTURES.forEach((g) => addEventListener(g, touched, { capture: true, passive: true })), rest = () => GESTURES.forEach((g) => removeEventListener(g, touched, true));
 
 export function toggleSound() {
-  on = !on;
-  if (on && !audio) build();
-  if (on) void audio!.resume();
-  master!.gain.setTargetAtTime(on ? 1 : 0, audio!.currentTime, on ? 1.1 : 0.18);
-  $$("[data-sound-toggle]").forEach((b) => b.setAttribute("aria-pressed", String(on)));
-  tick("tab");
+  on = !on; label(); rest();
+  try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* Then it is remembered for this page only. */ }
+  if (on) { wake(); setTimeout(() => tick("tab"), 60); } else { fade(); setTimeout(() => { if (!on) void audio?.suspend(); }, 900); }
 }
 
 export function initSound() {
+  on = remembered() !== "off"; label();
   $$("[data-sound-toggle]").forEach((b) => b.addEventListener("click", toggleSound));
-  document.addEventListener("visibilitychange", () => { if (audio && on) void (document.hidden ? audio.suspend() : audio.resume()); });
+  document.addEventListener("visibilitychange", () => { if (!audio || !on) return; if (document.hidden) void audio.suspend(); else void audio.resume(); });
+  if (!on) return;
+  listen();
+  // Where the browser already allows it, there is nothing to wait for: Firefox says so, and Chromium allows it to a page that was reached from another one with sound.
+  const allowed = (navigator as { getAutoplayPolicy?: (type: string) => string }).getAutoplayPolicy?.("audiocontext") === "allowed";
+  let before = false; try { before = sessionStorage.getItem(KEY) === "heard"; } catch { /* Then the first tap starts it. */ }
+  if (allowed || before) wake();
+  addEventListener("pagehide", () => { try { if (audio?.state === "running" && on) sessionStorage.setItem(KEY, "heard"); } catch { /* The same. */ } });
 }

@@ -6,7 +6,7 @@ const { film = false } = Astro.props;
 <header class:list={["bar", film && "is-over"]} data-bar>
   <a href={film ? "#top" : asset("")} aria-label={film ? "Muhammad, back to the start" : "Muhammad, to the film"}>Muhammad</a>
   <div>
-    <button type="button" data-sound-toggle aria-pressed="false" aria-label="Sound">Sound<i aria-hidden="true"></i></button>
+    <button type="button" data-sound-toggle aria-pressed="true" aria-label="Sound">Sound<i aria-hidden="true"></i></button>
     <button type="button" data-menu-toggle aria-expanded="false" aria-controls="menu">Menu</button>
   </div>
 </header>
