@@ -65,6 +65,8 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - **Cause and effect.** Actions set values in `Effects`; the lattice, the wall, the plates, the doors, the medal and the hall follow them.
 - **One canvas.** It is transparent and lies between two layers of type: large words behind him, small ones in front.
 - **Atoms** are balls drawn on two triangles each. The curve on the wall comes from the same Rust solver as the Lab.
+- **Tall screens.** Words keep their size on every phone, so on a short one they take a larger share of the window. `Timeline.ts` measures them when the layout changes, each tall key in `film/keys.ts` names what has to be seen and the words it must keep clear of, and `film/Camera.ts` moves the picture into the room that is left. The canvas is as tall as the window can get, so a phone's address bar moves nothing.
+- **Sound.** On from the start, for everybody who has not turned it off; that choice is remembered. Browsers hold a page silent until its first tap, click or key, so it fades in there.
 - **Quality.** `film/Screen.ts` draws the picture and lays it over the page, here and on Work. A graphics card gets four samples per pixel; the graphics inside a processor get one, and the edges are smoothed afterwards, because four samples double their work. When frames get slow the resolution goes down in steps, and comes back when a step did not help. He is never simplified while he plays; phones get a lighter figure from the start. `?quality=0` to `4` holds one step.
 - **Nothing is new in mid-scroll.** The first time something is drawn costs several frames. `film/rehearse.ts` draws one of each kind beforehand, on a single pixel that nobody sees.
 - **Few things to draw.** `film/fuse.ts` joins what never moves apart, and gives his eighteen meshes one shadow. The sheet of atoms is sorted from near to far for eight directions, so hidden atoms cost nothing.
@@ -79,6 +81,7 @@ The physics in scene 3 is a picture, the numbers are not: the thesis shows balli
 
 - **One canvas behind the page.** `work/Orbit.ts` draws him, the ring and the photographs; the words are ordinary HTML in front of it. The page has three screens that snap, so nothing of the next one is ever in view.
 - **Two wheels.** The ring and the wall of photographs share `work/Wheel.ts`: it turns by hand, by a word or by the keyboard and always rests with one place in front. The ring is seen from outside, the wall (`work/Wall.ts`) from its middle. The photographs follow each other in four groups (`kind` in `profile.ts`); a word above the wall turns it to the first of its group.
+- **Phones.** Where the window is taller than wide, `work/page.ts` measures the room between the words and `work/Orbit.ts` fits him, the ring, the photographs and every thing into it.
 - **Poses.** Every step of a project says where the thing is held, how large, from which side and how far it has taken shape. `audit projects` photographs each step and fails when a thing covers a word.
 - **Cards.** A card is a sheet that floats in front of the page, so the screens themselves stay short. “Full profile” says everything a CV says, in eight leaves; it is the same card from his own words and from the photo wall, where it opens at the leaf that belongs to the group in front. “Details” tells a project line by line, and “Abstract” opens its abstract, which also has an address: `/work/<id>/#abstract`. Without 3D the same text stands in the page.
 - **Addresses.** `/work/<id>/` is the same page with that project open. Opening, closing and the browser's own back and forward change the address without loading anything.
@@ -117,7 +120,7 @@ It crops and shrinks the award and leadership photos, drops all metadata, and wr
 ## Audit
 
 ```sh
-npm run build && npm run audit             # everything, about five minutes
+npm run build && npm run audit             # everything, about eight minutes
 node scripts/audit_3d.mjs files pages      # only some groups; separate processes can run side by side
 npm run bench                              # frame times only; close other programs first
 CHROMIUM_PATH=/path/to/chrome npm run audit
@@ -130,6 +133,7 @@ VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json npm run bench   # the oth
 | `pages` | Twelve pages at four widths: overflow, contrast, no round boxes or shadows, dialogs, keyboard, redirects, 404 |
 | `work` | The ring turns, a project opens in place and closes again, back and forward, photographs, certificates, thumbs, no 3D, and the laptop at the end of the film |
 | `projects` | All nine by their own address, step by step: no thing covers a word |
+| `phones`, `steps` | Six sizes that browsers on phones really leave, also on its side: nothing covers a word of the film, of Work or of any project, and the address bar moves nothing |
 | `alive`, `phone` | At steps of 450 px: he is on screen, the picture moves while nobody touches it, a planted foot does not slide |
 | `pace` | A wheel, calm, brisk and hard, and a thumb: how many seconds every line can be read |
 | `causes` | In every scene he acts and the effect follows, wide and tall |

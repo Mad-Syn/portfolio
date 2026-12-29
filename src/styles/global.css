@@ -25,6 +25,8 @@
   --bar: 76px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* On a phone every line of height counts. */
+@media (max-aspect-ratio: 20 / 19) and (max-width: 50rem) { :root { --bar: 60px; } } @media (max-height: 27rem) { :root { --bar: 48px; } }
 [data-tone="dark"], .on-black { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
 /* Greys are mixed from the ink and the ground of the surface they lie on, so every surface mixes its own. */
 :root, .on-black, .menu, dialog { --muted: color-mix(in srgb, var(--ink) 68%, var(--bg)); --line: color-mix(in srgb, var(--ink) 20%, var(--bg)); }

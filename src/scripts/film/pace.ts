@@ -8,13 +8,13 @@ export const at = (scene: number, screens: number) => scene + screens / LONG[sce
 
 /** When the words of a moment can be read, in screens of their own scene. The scroll alone decides, so no line ever waits for him or is missed. */
 export const WORDS: Record<string, [scene: number, from: number, to: number]> = {
-  title: [0, -1, 0.9], its: [1, 0.28, 1.5],
-  wall: [2, -0.2, 1.0], number: [2, 1.12, 2.5],
+  title: [0, -1, 0.9], skip: [0, -1, 0.95], its: [1, 0.28, 1.4],
+  wall: [2, -0.2, 1.0], number: [2, 1.26, 2.5],
   work: [3, -0.2, 3.7], "level-1": [3, -0.2, 1.15], "level-2": [3, 1.2, 2.4], "level-3": [3, 2.45, 3.7],
   medal: [4, -0.2, 1.5],
   scope: [5, -0.2, 1.95], reports: [5, 0.84, 1.95],
   class: [6, -0.2, 1.4], hall: [6, 0.15, 1.4],
-  chip: [7, 0.52, 1.5], contact: [7, 1.6, 99],
+  chip: [7, 0.52, 1.4], contact: [7, 1.6, 99],
 };
 /** Pixels per second the page may travel at most: over words, while he is still catching up, and on open road. Only a hard flick ever meets it. */
 export const LIMIT = { words: 1250, behind: 1000, open: 5000 };

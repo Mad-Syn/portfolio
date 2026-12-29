@@ -1,10 +1,15 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { clamp } from "../util";
+import { bar, page, words } from "./Timeline";
 
 /** A position of the camera at one point of the story. `from` and `at` are metres, counted from `anchor`: where he stands, his face, or the world. */
-export interface Key { S: number; from: [number, number, number]; at: [number, number, number]; mm: number; anchor?: "him" | "face" | "world"; roll?: number }
-interface Shot { at: Vector3; dir: Vector3; far: number; mm: number; roll: number }
-const shot = (): Shot => ({ at: new Vector3(), dir: new Vector3(0, 0, 1), far: 5, mm: 35, roll: 0 });
+export interface Key { S: number; from: [number, number, number]; at: [number, number, number]; mm: number; anchor?: "him" | "face" | "world"; roll?: number; room?: Room }
+/** What has to be seen at this point, as a share of the height of the picture, and the cues whose words stand above and below it. */
+export interface Room { box: [top: number, bottom: number]; above?: string; below?: string }
+interface Shot { at: Vector3; dir: Vector3; far: number; mm: number; roll: number; size: number; drop: number }
+const shot = (): Shot => ({ at: new Vector3(), dir: new Vector3(0, 0, 1), far: 5, mm: 35, roll: 0, size: 1, drop: 0 });
+/** Air between the words and the picture, in pixels. */
+const AIR = 14;
 
 const eye = new Vector3();
 /** Between two keys the camera orbits and zooms: direction, distance and target move separately, distance by ratio, so that a pull-back
@@ -27,10 +32,22 @@ export class Camera {
     out.at.set(...k.at); eye.set(...k.from);
     if (k.anchor !== "world") { const a = k.anchor === "face" ? this.face : this.him; out.at.add(a); eye.add(a); }
     out.dir.copy(eye).sub(out.at); out.far = out.dir.length() * (k.anchor === "face" ? 1 + 2.4 * this.down : 1); out.dir.divideScalar(out.far); out.mm = k.mm; out.roll = k.roll ?? 0;
+    this.fit(k.room, out);
+  }
+  /**
+   * Words keep their size on every phone, so on a short one they take a larger share of the window. The picture then moves into the room they leave,
+   * and becomes smaller only if that room is too low. A point at height p of the picture lands on the screen at p * size + drop.
+   */
+  private fit(room: Room | undefined, out: Shot) {
+    out.size = 1; out.drop = 0; if (!room || !page.tall) return;
+    const { h } = page, top = room.box[0] * h, high = (room.box[1] - room.box[0]) * h, from = room.above ? (words[room.above]?.[1] ?? 0) + AIR : bar, to = room.below ? (words[room.below]?.[0] ?? h) - AIR : h - AIR;
+    // On a very slim screen the width runs out first.
+    out.size = clamp(Math.min((to - from) / high, page.w / h / 0.5), 0.3, 1);
+    out.drop = clamp(top + (high * (1 - out.size)) / 2, from, Math.max(from, to - high * out.size)) - top * out.size;
   }
 
   /** `him` is followed with a short lag, so the camera has weight. */
-  update(S: number, him: Vector3, face: Vector3, dt: number, time: number, aspect: number, cut = false) {
+  update(S: number, him: Vector3, face: Vector3, dt: number, time: number, cut = false) {
     if (cut || this.fresh || this.him0.distanceTo(him) > 30) this.him0.copy(him);
     else this.him0.lerp(him, 1 - Math.exp(-dt * this.grip));
     if (this.fresh || this.face.distanceTo(face) > 6) this.face.copy(face); else this.face.lerp(face, 1 - Math.exp(-dt * 5));
@@ -48,6 +65,7 @@ export class Camera {
     now.at.lerpVectors(a.at, b.at, w);
     now.dir.lerpVectors(a.dir, b.dir, t).normalize();
     now.mm = a.mm + (b.mm - a.mm) * t; now.roll = a.roll + (b.roll - a.roll) * t;
+    now.size = a.size + (b.size - a.size) * t; now.drop = a.drop + (b.drop - a.drop) * t;
     // It is held by somebody: a slow drift that never stops.
     const drift = 0.016;
     now.dir.x += Math.sin(time * 0.43) * drift * 1.6; now.dir.y += Math.sin(time * 0.31 + 1.3) * drift; now.dir.normalize();
@@ -61,7 +79,10 @@ export class Camera {
     cam.lookAt(now.at);
     if (now.roll) cam.rotateZ(now.roll);
     cam.fov = (2 * Math.atan(12 / now.mm) * 180) / Math.PI;
-    cam.aspect = aspect;
+    cam.aspect = page.w / page.h;
+    // The canvas shows a window onto the picture: moved, wider, and longer by what lies under a phone's address bar.
+    const { size, drop } = now;
+    if (size !== 1 || drop || page.deep !== page.h) cam.setViewOffset(page.w, page.h, (page.w - page.w / size) / 2, -drop / size, page.w / size, page.deep / size); else if (cam.view?.enabled) cam.clearViewOffset();
     cam.near = Math.max(0.06, now.far * 0.03); cam.far = Math.max(260, now.far * 14);
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }

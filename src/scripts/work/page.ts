@@ -2,7 +2,7 @@ import type { Pose } from "../../data/show";
 import { initLightbox } from "../lightbox";
 import { tick } from "../SoundEngine";
 import { $, $$, clamp, reducedMotion } from "../util";
-import type { Orbit } from "./Orbit";
+import type { Band, Orbit } from "./Orbit";
 
 initLightbox();
 const root = document.documentElement, room = $("[data-room]")!, ring = $("[data-ring]")!, wall = $("[data-wall]")!, pick = $<HTMLButtonElement>("[data-pick]")!;
@@ -13,16 +13,24 @@ let orbit: Orbit | null = null, front = 0, open = -1, step = 0, later = 0;
 const flat = () => root.classList.contains("no-shelf"), dialog = () => !!$("dialog[open]") || !$("[data-menu]")!.hidden;
 const steps = () => $$("[data-step]", shows[open]), pose = (el: HTMLElement) => JSON.parse(el.dataset.pose!) as Pose;
 
+/* ── On a tall screen the words lie above and below the things. Here the room between them is measured, whenever the layout changes and never in between ── */
+/** Upper edge of an element inside `root`, whatever moves it at the moment. */
+const topOf = (el: HTMLElement, root: HTMLElement) => { let y = 0; for (let e: HTMLElement | null = el; e && e !== root; e = e.offsetParent as HTMLElement | null) y += e.offsetTop; return y; }, endOf = (el: HTMLElement, root: HTMLElement) => topOf(el, root) + el.offsetHeight;
+const AIR = 12, bar = $("[data-bar]")!, hi = $(".hi")!, head = $(".people-head")!;
+const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as HTMLElement, hi) - AIR] as Band, ring: [bar.offsetHeight, topOf($(".names", ring)!, ring) - AIR] as Band, wall: [endOf(head, wall) + AIR, topOf($(".names", wall)!, wall) - AIR] as Band });
+const room4 = (el: HTMLElement): Band | undefined => { if (!orbit?.tall) return; const s = shows[open], above = $(".picture", el) ?? $(".show-name", el), below = $(".say, .show-lead", el)!; return [(above ? endOf(above, s) : bar.offsetHeight) + AIR, topOf(below, s) - AIR]; };
+function measure() { if (!orbit) return; orbit.keep(bands()); if (open >= 0) { const el = steps()[step]; orbit.hold(pose(el), room4(el)); } }
+
 /* ── One project, step by step ── */
 function go(to: number, first = false) {
   const all = steps(), s = shows[open]; to = clamp(to, 0, all.length - 1); if (to === step && !first) return; step = to;
   all.forEach((e, i) => { e.classList.toggle("is-on", i === step); e.inert = i !== step; });
   $("[data-count]", s)!.textContent = `${step + 1} / ${all.length}`; $<HTMLButtonElement>("[data-prev]", s)!.disabled = step === 0; $<HTMLButtonElement>("[data-next]", s)!.disabled = step === all.length - 1;
-  if (!first) { orbit?.hold(pose(all[step])); tick("tab"); }
+  if (!first) { orbit?.hold(pose(all[step]), room4(all[step])); tick("tab"); }
 }
 function show(i: number) {
   clearTimeout(later); if (open >= 0) shows[open].hidden = true;
-  open = i; shows[i].hidden = false; room.inert = true; document.title = shows[i].dataset.title!; go(0, true); orbit?.take(i, pose(steps()[0])); shows[i].focus({ preventScroll: true });
+  open = i; shows[i].hidden = false; room.inert = true; document.title = shows[i].dataset.title!; go(0, true); orbit?.take(i, pose(steps()[0]), room4(steps()[0])); shows[i].focus({ preventScroll: true });
 }
 function shut() { clearTimeout(later); if (open < 0) return; shows[open].hidden = true; open = -1; room.inert = false; document.title = title; orbit?.back(); pick.focus({ preventScroll: true }); }
 
@@ -103,9 +111,9 @@ else {
   if (start >= 0) { open = start; room.inert = true; go(0, true); scrollTo({ top: ring.offsetTop, behavior: "instant" }); }
   const small = Math.min(screen.width, screen.height) < 700;
   void import("./Orbit").then(({ Orbit }) => Orbit.mount($("[data-shelf]")!, ids, photos.map((p) => ({ src: small ? p.dataset.small! : p.dataset.photo!, w: Number(p.dataset.w), h: Number(p.dataset.h) })))).then((o) => {
-    orbit = o; root.classList.remove("no-shelf");
+    orbit = o; root.classList.remove("no-shelf"); measure(); addEventListener("resize", measure); void document.fonts.ready.then(measure);
     const name = (list: HTMLElement[]) => (i: number) => list.forEach((n, j) => n.classList.toggle("is-on", j === i));
     o.ring.onFront = (i) => { front = i; name(names)(i); pick.setAttribute("aria-label", `Open ${names[i].dataset.name}`); }; o.wall.wheel.onFront = (i) => { name(titles)(i); groups.forEach((g) => g.setAttribute("aria-pressed", String(g.dataset.kind === photos[i].dataset.of))); $("[data-more-wall]")!.dataset.at = groups.find((g) => g.dataset.kind === photos[i].dataset.of)!.dataset.behind; };
-    if (open >= 0) { o.start(open, pose(steps()[step])); if (asked === "abstract" && document.getElementById(`more-${ids[open]}-leaf-1`)) lay(`more-${ids[open]}`, 1); }
+    if (open >= 0) { o.start(open, pose(steps()[step]), room4(steps()[step])); if (asked === "abstract" && document.getElementById(`more-${ids[open]}-leaf-1`)) lay(`more-${ids[open]}`, 1); }
   }).catch((e: unknown) => { console.warn("The page shows pictures instead of the ring.", e); calm(); });
 }

@@ -30,5 +30,6 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
   .menu [aria-current] { color: var(--accent); }
   .menu-foot, .menu-foot p { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; } .menu-foot { justify-content: space-between; }
   @media (hover: hover) { .menu li a:hover, .menu-top button:hover { color: var(--accent); } .menu li a:hover strong { transform: translateX(0.18em); } }
-  @media (max-width: 47.99rem) { .menu li a { grid-template-columns: minmax(0, 1fr); padding: 1.5svh 0; } .menu li strong { font-size: min(3.1rem, 7.4svh); } }
+  @media (max-width: 47.99rem) { .menu li a { grid-template-columns: minmax(0, 1fr); padding: 1.2svh 0; } .menu li strong { font-size: min(3.1rem, 6.4svh); } .menu li a > span { font-size: 1rem; } .menu { gap: 0.6rem; padding-bottom: 2.4svh; } .menu-foot p { gap: 0 1.1rem; } }
+  @media (max-height: 27rem) { .menu ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; } }
 </style>

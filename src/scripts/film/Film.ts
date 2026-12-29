@@ -120,14 +120,14 @@ export async function mountFilm(host: HTMLElement) {
   let tone = "", over = 0, clicks: number[] = [];
   // At the end his laptop leads to Work. Under the pointer it already turns a little.
   addEventListener("pointermove", (e) => {
-    const reach = S > DESK && e.pointerType === "mouse" && !!page.w && !(e.target as Element).closest?.("a, button, dialog, [data-menu]") && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.h) * 2);
+    const reach = S > DESK && e.pointerType === "mouse" && !!page.w && !(e.target as Element).closest?.("a, button, dialog, [data-menu]") && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.deep) * 2);
     if (reach !== end.reach) document.documentElement.classList.toggle("on-laptop", (end.reach = reach));
   }, { passive: true });
   addEventListener("click", (e) => {
     if ((e.target as Element).closest("a, button, input, dialog, [data-menu]") || !page.w) return;
-    if (S > DESK && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.h) * 2)) return void document.querySelector<HTMLElement>("[data-leave]")?.click();
-    const who = S > DESK ? twin : him, lens = f.cam.lens, a = who.headAt(new Vector3()).project(lens), b = who.pos.clone().project(lens), at = { x: (e.clientX / page.w) * 2 - 1, y: 1 - (e.clientY / page.h) * 2 };
-    const high = Math.abs(a.y - b.y) || 0.2, aspect = page.w / page.h;
+    if (S > DESK && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.deep) * 2)) return void document.querySelector<HTMLElement>("[data-leave]")?.click();
+    const who = S > DESK ? twin : him, lens = f.cam.lens, a = who.headAt(new Vector3()).project(lens), b = who.pos.clone().project(lens), at = { x: (e.clientX / page.w) * 2 - 1, y: 1 - (e.clientY / page.deep) * 2 };
+    const high = Math.abs(a.y - b.y) || 0.2, aspect = page.w / page.deep;
     if (a.z > 1 || Math.abs(at.x - (a.x + b.x) / 2) * aspect > high * 0.42 || at.y > Math.max(a.y, b.y) + high * 0.2 || at.y < Math.min(a.y, b.y) - high * 0.1) return;
     const now = performance.now();
     clicks = [...clicks.filter((t) => now - t < 2600), now];
@@ -152,7 +152,7 @@ export async function mountFilm(host: HTMLElement) {
     /** His box on the screen in pixels, for the audit. */
     get box() {
       const lens = f.cam.lens, xs: number[] = [], ys: number[] = [];
-      for (const b of Object.values(lead().bones)) { b.getWorldPosition(v).project(lens); if (v.z < 1) { xs.push((v.x + 1) * page.w / 2); ys.push((1 - v.y) * page.h / 2); } }
+      for (const b of Object.values(lead().bones)) { b.getWorldPosition(v).project(lens); if (v.z < 1) { xs.push((v.x + 1) * page.w / 2); ys.push((1 - v.y) * page.deep / 2); } }
       return xs.length ? { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) } : null;
     },
     yOf, resetSlide() { him.slide = 0; },
@@ -179,7 +179,7 @@ export async function mountFilm(host: HTMLElement) {
     // Where the camera had to wait it catches up softly once it may go on.
     const next = director.gate; if (next !== gate) { lag += Math.min(page.soft, gate) - Math.min(page.soft, next); gate = next; }
     lag *= Math.exp(-dt * 2.6);
-    cam.update(Math.min(page.soft, gate) + lag, him.pos, him.headAt(focus), dt, page.time, page.w / page.h);
+    cam.update(Math.min(page.soft, gate) + lag, him.pos, him.headAt(focus), dt, page.time);
     f.lattice.face(cam.lens);
     // He looks at the visitor, or at the pointer while it is moving.
     const p0 = page.pointer, fresh = performance.now() - p0.moved < 3500;

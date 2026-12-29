@@ -39,7 +39,7 @@ export class Stage {
     this.resize();
   }
 
-  resize() { this.screen.resize(page.w, page.h); }
+  resize() { this.screen.resize(page.w, page.deep); }
 
   /** The sun walks with the picture: its shadow map only ever covers what the camera looks at. */
   light(focus: Vector3, reach: number, dark: number) {

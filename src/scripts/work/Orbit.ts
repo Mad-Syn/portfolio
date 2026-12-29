@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, DirectionalLight, Euler, Fog, Group, HemisphereLight, type InstancedMesh, Mesh, MeshDepthMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, type ShadowMaterial, Vector3, WebGLRenderer } from "three";
+import { ACESFilmicToneMapping, Box3, DirectionalLight, Euler, Fog, Group, HemisphereLight, type InstancedMesh, Mesh, MeshDepthMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, type ShadowMaterial, Vector3, WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Pose } from "../../data/show";
@@ -17,7 +17,11 @@ import { Wheel } from "./Wheel";
 const VIEW = 10, FOV = 30, FAR = VIEW / 2 / Math.tan((FOV * Math.PI) / 360);
 const ease = (t: number) => { t = clamp(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const a = new Vector3(), b = new Vector3(), q = new Quaternion(), still = new Quaternion(), turned = new Euler();
-interface Item { id: string; thing: Thing; group: Group; shade: ShadowMaterial; on: number; split: number; hover: number; x: number; y: number; r: number; z: number }
+/** What the words leave free, in pixels from the upper edge. */
+export type Band = [top: number, bottom: number];
+/** The free bands of the three screens. In the second one only the lower edge counts: things stand on it. */
+export interface Bands { hello: Band; ring: Band; wall: Band }
+interface Item { id: string; deep: number; thing: Thing; group: Group; shade: ShadowMaterial; on: number; split: number; hover: number; x: number; y: number; r: number; z: number }
 
 /** Three screens in one room. He says hello; then everything he made stands around him, and one thing can be taken out and held up close; then he turns round, and photographs stand around the visitor. */
 export class Orbit {
@@ -25,6 +29,8 @@ export class Orbit {
   private him: Actor | null = null; private act: Act | null = null; private lift = 0; private w = 1; private h = 1; private time = 0; private last = performance.now(); private readonly small = Math.min(screen.width, screen.height) < 700;
   private readonly pointer = { x: 0, y: 0, sx: 0, sy: 0, at: -1e9 };
   /** How far the ring has closed around him (0 to 1), how far the photographs have come after it, and how far one thing has been taken out. */
+  /** Height of the canvas. On a phone it also reaches under the address bar, which comes and goes; `h` is what is always visible. */
+  private deep = 1; private band: Bands | null = null; private room: Band | null = null; private high = 1.55; private tight = 1;
   private around = 0; private hall = 0; private out = 0; private taken = -1; private pose: Required<Pose> | null = null; private aim: Pose | null = null;
   readonly ring: Wheel; readonly wall: Wall; private page = 1; over = -1;
 
@@ -43,31 +49,42 @@ export class Orbit {
     const key = new DirectionalLight("#ffffff", 2.7), rim = new DirectionalLight("#cdeef6", 1.0); key.position.set(2.4, 10, 8.5); rim.position.set(-6, 5, -7);
     key.castShadow = true; const fine = !this.small && this.screen.step === 0; key.shadow.mapSize.setScalar(fine ? 2560 : 1536); key.shadow.radius = fine || this.small ? 6 : 3.6; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; Object.assign(key.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8, near: 1, far: 34 });
     this.scene.add(key, rim, new HemisphereLight("#ffffff", "#aab4b8", 0.45));
-    this.items = ids.map((id) => { const thing = MAKERS[id](), group = new Group(), shade = ground(), floor = new Mesh(new PlaneGeometry(6.4, 4.2), shade); floor.rotation.x = -Math.PI / 2; floor.position.z = -0.6; floor.receiveShadow = true; floor.renderOrder = -1; group.add(thing.group, floor); this.scene.add(group); return { id, thing, group, shade, on: 1, split: 0, hover: 0, x: 0, y: 0, r: 0, z: 0 }; });
+    this.items = ids.map((id) => { const thing = MAKERS[id](), group = new Group(), shade = ground(), floor = new Mesh(new PlaneGeometry(6.4, 4.2), shade); floor.rotation.x = -Math.PI / 2; floor.position.z = -0.6; floor.receiveShadow = true; floor.renderOrder = -1; const box = new Box3().setFromObject(thing.group); group.add(thing.group, floor); this.scene.add(group); return { id, deep: box.max.z - box.min.z, thing, group, shade, on: 1, split: 0, hover: 0, x: 0, y: 0, r: 0, z: 0 }; });
     this.ring = new Wheel(ids.length); this.wall = new Wall(photos); this.scene.add(this.wall.group); this.seat = MAKERS.about(); this.seatGroup.add(this.seat.group); this.scene.add(this.seatGroup);
     // three.js has one material for all shadows and prepares it again whenever the next thing is of another kind. Each kind gets its own.
     const depth = [new MeshDepthMaterial(), new MeshDepthMaterial()]; this.scene.traverse((o) => { const m = o as InstancedMesh; if (m.isInstancedMesh && m.castShadow) m.customDepthMaterial = depth[+!!m.instanceColor]; });
     gl.domElement.setAttribute("aria-hidden", "true"); host.append(gl.domElement);
-    const size = () => { this.w = innerWidth; this.h = innerHeight; this.page = document.querySelector<HTMLElement>("[data-ring]")?.offsetHeight || this.h; this.screen.resize(this.w, this.h); this.lens.aspect = this.w / this.h; this.lens.updateProjectionMatrix(); };
+    const size = () => { this.w = innerWidth; this.page = this.h = document.querySelector<HTMLElement>("[data-ring]")?.offsetHeight || innerHeight; this.deep = host.offsetHeight || this.h; this.screen.resize(this.w, this.deep); this.lens.aspect = this.w / this.h; if (this.deep !== this.h) this.lens.setViewOffset(this.w, this.h, 0, 0, this.w, this.deep); else { this.lens.clearViewOffset(); this.lens.updateProjectionMatrix(); } };
     addEventListener("resize", size); size();
-    addEventListener("pointermove", (e) => Object.assign(this.pointer, { x: (e.clientX / this.w) * 2 - 1, y: 1 - (e.clientY / this.h) * 2, at: performance.now() }), { passive: true });
+    addEventListener("pointermove", (e) => Object.assign(this.pointer, { x: (e.clientX / this.w) * 2 - 1, y: 1 - (e.clientY / this.deep) * 2, at: performance.now() }), { passive: true });
     void this.welcome(); requestAnimationFrame(this.frame);
   }
 
+  /** Taller than wide, as in work.css: words below or above, never beside. Then everything keeps to the bands the words leave. */
+  get tall() { return this.h > this.w * 1.05; }
+  /** A phone on its side: laid out like a wide window, but so low that everything has to be a little smaller. */
+  get low() { return !this.tall && this.h < 432; }
+  keep(bands: Bands) { this.band = bands; }
+  /** Middle and height of a band in metres at the middle of the ring. */
+  private metres([top, bottom]: Band) { return { mid: (0.5 - (top + bottom) / 2 / this.h) * VIEW, high: (Math.max(0, bottom - top) / this.h) * VIEW }; }
   /** The hand moves the ring or the wall by this many pixels, and lets go of it. */
   private angle(px: number, wall: boolean) { return wall ? this.wall.angle(px, this.wide(), this.h) : px / (this.radius() * (this.h / VIEW)) / 1.1; }
   drag(px: number, wall: boolean) { (wall ? this.wall.wheel : this.ring).drag(this.angle(px, wall)); }
   rest(pxPerMs: number, wall: boolean) { (wall ? this.wall.wheel : this.ring).rest(this.angle(pxPerMs * 1000, wall)); }
   /** Shows a project that was asked for by its address: no way there, it is simply open. */
-  start(i: number, pose: Pose) { this.around = 1; this.take(i, pose); this.out = 1; this.pose!.on = 0; this.ring.turn = i * this.ring.step; }
-  take(i: number, pose: Pose) { this.taken = i; this.aim = pose; const it = this.items[i]; this.pose = { ...pose, at: pose.at ?? [0, 0], split: 0, low: 0, on: it.on }; this.ring.to(i); }
-  hold(pose: Pose) { this.aim = pose; }
+  start(i: number, pose: Pose, room?: Band) { this.around = 1; this.take(i, pose, room); this.out = 1; this.pose!.on = 0; this.ring.turn = i * this.ring.step; }
+  take(i: number, pose: Pose, room?: Band) { this.taken = i; this.hold(pose, room); if (room) { const m = this.metres(room); this.high = m.mid; this.tight = m.high; } const it = this.items[i]; this.pose = { ...pose, at: pose.at ?? [0, 0], split: 0, low: 0, on: it.on }; this.ring.to(i); }
+  hold(pose: Pose, room?: Band) { this.aim = pose; this.room = room ?? null; }
   back() { this.aim = null; }
   /** The thing under a point of the screen, the nearest first. */
   under(x: number, y: number) { let best = -1; this.items.forEach((it, i) => { if (it.group.visible && Math.hypot(x - it.x, (y - it.y) * 1.25) < it.r && (best < 0 || it.z > this.items[best].z)) best = i; }); return best; }
 
   /** Size of the wall: the photograph in front fills about half of a wide window and nearly all of a narrow one. */
-  private wide() { const half = ((this.w / this.h) * VIEW) / 2, tall = this.w / this.h < 0.8; return Math.min(tall ? half * 1.68 : half * 1.02, tall ? 5 : 6.9) / 6.67; }
+  private wide() { const half = ((this.w / this.h) * VIEW) / 2; if (!this.tall && !this.low) return Math.min(half * 1.02, 6.9) / 6.67; return Math.min(Math.min(half * 1.68, 5) / 6.67, Wall.sizeFor(this.gallery().high)); }
+  /** On a tall screen the band between the headline and the caption belongs to the photograph, except for its lowest fifth. There he sits. */
+  private gallery() { const m = this.band ? this.metres(this.band.wall) : { mid: 1.4, high: 5 }, his = this.low ? 0 : clamp(m.high * 0.22, 0.9, 1.7); return { high: m.high - his, mid: m.mid + his / 2, his, foot: m.mid - m.high / 2 }; }
+  /** How high a thing of this size stands on the screen when it is held like this. */
+  private reach(it: Item, W: number, H: number, o: Required<Pose>) { const p = Math.abs(Math.sin(o.pitch)), y = Math.abs(Math.sin(o.yaw)); return Math.cos(o.pitch) * (H + Math.abs(o.at[1])) + p * (y * (W + Math.abs(o.at[0])) + Math.cos(o.yaw) * it.deep); }
   private radius() { return clamp((this.w / this.h) * (VIEW / 2) * 0.725, 2.1, 6.9); }
   private async welcome() {
     const [body, moves] = await Promise.all([new GLTFLoader().loadAsync(asset(this.small ? "models/actor-lite.glb" : "models/actor.glb")), loadClips()]), him = (this.him = new Actor(body.scene, moves.clips, moves.bones, false));
@@ -83,14 +100,14 @@ export class Orbit {
   private readonly frame = (t: number) => {
     requestAnimationFrame(this.frame);
     const dt = Math.min((t - this.last) / 1000, 0.05); this.last = t; if (document.hidden) return; this.time += dt;
-    const { pointer: p, w, h } = this, wide = w / h, half = (wide * VIEW) / 2, soft = (r: number) => 1 - Math.exp(-dt * r), tall = wide < 0.8;
+    const { pointer: p, w, h } = this, wide = w / h, half = (wide * VIEW) / 2, soft = (r: number) => 1 - Math.exp(-dt * r), { tall, low: short } = this, bands = tall || short ? this.band : null;
     p.sx += (p.x - p.sx) * soft(5); p.sy += (p.y - p.sy) * soft(5);
     if (this.out < 1) { this.around += (clamp(scrollY / this.page, 0, 1) - this.around) * soft(9); this.hall += (clamp(scrollY / this.page - 1, 0, 1) - this.hall) * soft(6); if (this.around > 0.6 && this.him) void this.wall.hang(this.gl); }
     this.ring.update(soft(5.5)); this.wall.wheel.update(soft(5.5));
     this.out = clamp(this.out + (this.aim ? dt / 0.95 : -dt / 0.85), 0, 1); if (!this.aim && this.out === 0) { this.taken = -1; this.pose = null; }
     const e = ease(this.out), k0 = ease(this.around), k1 = ease(this.hall), R = this.radius(), size = Math.min(1, R / 5.3), deep = clamp(R, 3.4, 5.6), high = tall ? 0.34 : 0.38, away = e * 46;
     // The floor lies so that the nearest thing always stands just above its name.
-    const floor = (((tall ? -1.95 : -2.55) * (FAR - deep * Math.cos(high))) / FAR + deep * Math.sin(high)) / Math.cos(high), el = mix(mix(mix(0.06, high, k0), 0, k1), 0, e); this.lens.position.set(p.sx * 0.35 * k0 * (1 - e), Math.sin(el) * FAR - p.sy * 0.12 * k0, Math.cos(el) * FAR); this.lens.lookAt(0, 0, 0);
+    const low = bands ? this.metres(bands.ring) : null, base = low ? low.mid - low.high / 2 + (tall ? 0.35 * Math.max(0, low.high - 4.1) : 0) : tall ? -1.95 : -2.55, floor = ((base * (FAR - deep * Math.cos(high))) / FAR + deep * Math.sin(high)) / Math.cos(high), el = mix(mix(mix(0.06, high, k0), 0, k1), 0, e); this.lens.position.set(p.sx * 0.35 * k0 * (1 - e), Math.sin(el) * FAR - p.sy * 0.12 * k0, Math.cos(el) * FAR); this.lens.lookAt(0, 0, 0);
 
     this.items.forEach((it, i) => {
       const { thing: g, group } = it, [l, r, lo, hi] = g.frame, mine = i === this.taken, enter = ease((this.around - 0.18 - (i % 3) * 0.05) / 0.62), leave = ease((this.hall - (i % 3) * 0.04) / 0.55), came = enter * (1 - leave), angle = this.ring.angle(i) + (1 - enter) * 1.5 - leave * 1.5, W = r - l, H = hi - lo;
@@ -103,22 +120,23 @@ export class Orbit {
         // Held up close: its own size, side and shape for every step.
         const o = this.pose, n = this.aim ?? o, f = soft(this.out < 1 ? 30 : 3.6); for (const key of ["x", "y", "zoom", "yaw", "pitch", "on"] as const) o[key] += (n[key] - o[key]) * (key === "on" ? soft(1.6) : f);
         const at = n.at ?? [0, 0]; o.at[0] += (at[0] - o.at[0]) * f; o.at[1] += (at[1] - o.at[1]) * f; o.split += ((n.split ?? 0) - o.split) * soft(3); o.low += ((n.low ?? 0) - o.low) * f;
-        const big = Math.min((tall ? half * 1.75 : half * 0.98) / W, (VIEW * (tall ? 0.36 : 0.49)) / H) * (tall ? (1 + (o.zoom - 1) * 0.6) * Math.max(0.001, 1 - 0.62 * Math.max(0, o.low - 0.5) * 2) : o.zoom), near = turned.set(o.pitch - p.sy * 0.05, o.yaw + p.sx * 0.12 + 0.03 * Math.sin(this.time * 0.5), 0);
-        q.setFromEuler(near); b.set((l + r) / 2 + o.at[0], (lo + hi) / 2 + o.at[1], 0).multiplyScalar(big).applyQuaternion(q); b.set(tall ? -b.x : o.x * half - b.x, (tall ? 1.55 - 1.95 * Math.min(1, o.low) : o.y * VIEW * 0.5) - b.y, -b.z);
+        const room = tall && this.room ? this.metres(this.room) : null; if (room) { this.high += (room.mid - this.high) * f; this.tight += ((room.high < 0.95 ? 0 : room.high) - this.tight) * f; }
+        const big = tall ? Math.min((half * 1.75 * (1 + (o.zoom - 1) * 0.6)) / W, Math.max(0.001, (this.tight * 0.88) / this.reach(it, W, H, o))) : Math.min((half * 0.98) / W, (VIEW * 0.49) / H) * o.zoom * (short ? (o.low > 1.2 ? 0.001 : 0.8) : 1), near = turned.set(o.pitch - p.sy * 0.05, o.yaw + p.sx * 0.12 + 0.03 * Math.sin(this.time * 0.5), 0);
+        q.setFromEuler(near); b.set((l + r) / 2 + o.at[0], (lo + hi) / 2 + o.at[1], 0).multiplyScalar(big).applyQuaternion(q); b.set(tall ? -b.x : o.x * half - b.x, (tall ? this.high : o.y * VIEW * 0.5 + (short ? 0.4 : 0)) - b.y, -b.z);
         a.lerp(b, e); scale = s * (big / Math.max(0.001, s)) ** e; still.slerp(q, e); on = mix(1, o.on, e); split = o.split * e; shade *= 1 - e;
       }
       it.on = on; it.split = split; it.shade.opacity = shade; group.visible = (came > 0.004 || (mine && e > 0)) && (mine || e < 0.97); if (!group.visible) return;
       group.position.copy(a); group.scale.setScalar(Math.max(0.0001, scale)); group.quaternion.copy(still); g.update(this.time, on, split);
       // Where it is on the screen, for the hand.
-      a.set(group.position.x + ((l + r) / 2) * scale, group.position.y + ((lo + hi) / 2) * scale, group.position.z); it.z = a.z; const d = FAR / (FAR - a.z); a.project(this.lens); it.x = ((a.x + 1) / 2) * w; it.y = ((1 - a.y) / 2) * h; it.r = Math.max(W, H) * 0.46 * scale * d * (h / VIEW);
+      a.set(group.position.x + ((l + r) / 2) * scale, group.position.y + ((lo + hi) / 2) * scale, group.position.z); it.z = a.z; const d = FAR / (FAR - a.z); a.project(this.lens); it.x = ((a.x + 1) / 2) * w; it.y = ((1 - a.y) / 2) * this.deep; it.r = Math.max(W, H) * 0.46 * scale * d * (h / VIEW);
     });
 
     // Then the photographs: the visitor stands in the middle of them.
-    const wall = this.wide(), photo = tall ? 1.75 : 0.40; this.wall.update(dt, this.hall * (1 - e), wall, photo, this.lens, w, h);
+    const wall = this.wide(), gallery = tall || short ? this.gallery() : null; this.wall.update(dt, this.hall * (1 - e), wall, gallery ? gallery.mid : 0.40, gallery ? gallery.high : 99, this.lens, w, h, this.deep);
 
     // He starts beside his own words, slides to the middle of the ring, and at the end turns round to look at the photographs too.
-    const [l, r, lo, hi] = this.seat.frame, alone = Math.min((tall ? half * 1.7 : half * 0.80) / (r - l), (VIEW * (tall ? 0.30 : 0.56)) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), tall ? 0.5 : 0.95, k1);
-    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), half * (tall ? -0.5 : -0.66), k1), sy = mix(mix(tall ? 2.35 : -0.1, tall ? 1.15 : 1.30, k0), tall ? -1.1 : -2.5, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
+    const [l, r, lo, hi] = this.seat.frame, hello = bands ? this.metres(bands.hello) : { mid: 2.35, high: 3 }, alone = Math.min((tall ? half * 1.7 : half * 0.80) / (r - l), (tall ? hello.high : VIEW * 0.56) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), tall ? (gallery!.his * 1.1) / (hi - lo) : short ? 0.75 : 0.95, k1);
+    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), half * (tall ? -0.5 : -0.66), k1), sy = mix(mix(tall ? hello.mid : -0.1, tall ? base + 3.1 : short ? base + 3.85 : 1.30, k0), tall ? gallery!.foot + gallery!.his / 2 : short ? -1.9 : -2.5, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
     this.seatGroup.visible = e < 0.97; this.seatGroup.position.set(sx, sy, sz); this.seatGroup.scale.setScalar(k); this.seatGroup.rotation.y = back; this.seat.update(this.time, Math.min(1, this.time / 1.6));
     const { him } = this;
     if (him) {

@@ -20,7 +20,7 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
       <div class="pin back"><h1 class="huge" data-cue="title">{film.title.map((t) => <><span>{t}</span>{" "}</>)}</h1></div>
       <div class="pin front">
         <p class="copy" data-cue="title">{film.who}</p>
-        <a class="link skip-film" href={asset("work/")}>Skip the film</a>
+        <a class="link skip-film" data-cue="skip" href={asset("work/")}>Skip the film</a>
       </div>
     </section>
 

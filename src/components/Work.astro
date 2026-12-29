@@ -29,7 +29,7 @@ const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.fol
         <Hello id="hi" class="hi-title">I’m Muhammad.<br />I work where physics meets security.</Hello>
         <p class="hi-line">By day I model how electrons move through atomic junctions. By night I look for vulnerabilities, with permission, and build the Linux system I do both on.</p>
         <div class="its"><img src={asset("media/logos/its.webp")} width="212" height="212" alt="Emblem of Institut Teknologi Sepuluh Nopember" /><p><strong>Institut Teknologi Sepuluh Nopember</strong><br />B.Sc. in Physics, GPA 3.48, thesis completed</p></div>
-        <p class="hi-links"><a class="link" href="#projects">See what I made</a><button type="button" class="link" data-more="profile" aria-haspopup="dialog">Full profile</button><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
+        <p class="hi-links"><a class="link" href="#projects"><span class="long">See what I made</span><span class="brief">Projects</span></a><button type="button" class="link" data-more="profile" aria-haspopup="dialog">Full profile</button><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
       </div>
       <img class="flat" src={asset("media/things/about.webp")} width="960" height="576" alt="" loading="lazy" decoding="async" />
       <Profile id="profile" />
@@ -60,13 +60,13 @@ const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.fol
     <article class="show" data-show-of={c.id} data-title={`${c.name} · Muhammad`} tabindex="-1" hidden={c !== open} aria-label={c.name}>
       <section class="step is-first" data-step data-pose={JSON.stringify(first)}><Name class="show-name">{c.name.split(" ").map((w) => <><span><Formula text={w} /></span>{" "}</>)}</Name><div class="show-lead">{c.logo && <img src={asset(c.logo.src)} width={c.logo.w} height={c.logo.h} alt={c.logo.alt} decoding="async" />}<div><p class="when">{c.kind}, {c.when}</p><p class="show-ask">{ask}</p></div></div><img class="flat" src={asset(`media/things/${c.id}.webp`)} width="960" height="576" alt="" loading="lazy" decoding="async" /></section>
       {steps.map((s) => <section class:list={["step", `at-${s.side}`, (s.picture || s.pair) && "has-picture"]} data-step data-pose={JSON.stringify(s.pose)}>
-        <div class="say"><h3>{s.title}</h3><p>{s.line}</p></div>
+        <div class="say"><h3>{s.title}</h3><p><Formula text={s.line} /></p></div>
         {s.pair && <div class="picture is-pair" data-zoom-group>{s.pair.map((x) => <button type="button" data-zoom data-src={asset(x.src)} data-w={x.w} data-h={x.h} data-alt={x.alt} data-caption={`${x.alt}.`} aria-label={`Enlarge photo: ${x.alt}`}><img src={asset(x.src)} width={x.w} height={x.h} alt={x.alt} loading="lazy" decoding="async" /></button>)}</div>}
         {s.picture === "thesis" ? <div class="picture is-chart"><div class="on-wide"><ThesisChart /></div><div class="on-tall"><ThesisChart tall /></div></div> : s.picture && <button type="button" class="picture" data-zoom data-src={asset(s.picture)} data-w="1600" data-h="1000" data-alt={s.title} data-caption={`${s.title} ${s.line} Built-in demo data. Map © OpenStreetMap contributors.`} aria-label={`Enlarge: ${s.title}`}><img src={asset(s.picture)} width="1600" height="1000" alt="" loading="lazy" decoding="async" /></button>}
       </section>)}
       <section class:list={["step is-last", photo && "has-picture"]} data-step data-pose={JSON.stringify(photo ? { ...last, x: -0.56, y: 0.55, zoom: 0.46, low: 1.3 } : last)}>
         {photo && shot && <button type="button" class="picture" data-zoom data-src={asset(shot.src)} data-w={shot.w} data-h={shot.h} data-alt={photo.alt} data-caption={`${photo.title}. ${photo.detail}`} aria-label={`Enlarge photo: ${photo.alt}`}><img src={asset(shot.src)} width={shot.w} height={shot.h} alt={photo.alt} loading="lazy" decoding="async" /></button>}
-        <div class="say"><h3>{c.people}</h3><p>{c.tools.slice(0, 6).join(", ")}.</p>
+        <div class="say"><h3><Formula text={c.people} /></h3><p>{c.tools.slice(0, 6).join(", ")}.</p>
           {papers.length > 0 && <ul class="show-papers" data-zoom-group>{papers.map((p) => <li><button type="button" data-zoom {...certZoom(p)} aria-label={`Enlarge certificate: ${p.title}, ${p.year}`}><img src={asset(`media/certificates/${p.id}-640.webp`)} width={p.tw} height={p.th} alt="" loading="lazy" decoding="async" /></button></li>)}</ul>}
           <p class="show-links">{c.links?.map(([t, h]) => <a class="link" href={href(h)} {...away(h)}>{t}</a>)}<a class="link" href={asset(`work/${next.id}/`)} data-to={next.id}>Next: <Formula text={next.name} /></a></p>
         </div>

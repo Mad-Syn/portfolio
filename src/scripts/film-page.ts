@@ -1,4 +1,4 @@
-import { holdScroll, scrollToY, startTimeline } from "./film/Timeline";
+import { holdScroll, page, scrollToY, startTimeline } from "./film/Timeline";
 import { $ } from "./util";
 
 window.__engine = true;
@@ -18,7 +18,7 @@ if (root.classList.contains("is-film")) {
   addEventListener("overlay", () => holdScroll(!!$("dialog[open]") || !$("[data-menu]")!.hidden));
   addEventListener("load", () => {
     const el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
-    if (el?.matches("[data-scene]")) setTimeout(() => scrollToY(el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * innerHeight, true));
+    if (el?.matches("[data-scene]")) setTimeout(() => scrollToY(el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * page.h, true));
   });
   // At the end the way to Work leads over his laptop: he turns it round, the page fades to white, and Work begins on white.
   $<HTMLAnchorElement>("[data-leave]")?.addEventListener("click", (e) => {

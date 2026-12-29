@@ -36,18 +36,20 @@ export class Wall {
     } catch { /* The caption still says what it shows. */ }
   }
   get hung() { return this.prints.filter((p) => p.ready).length; }
-  /** `there` is how far the wall has come (0 to 1), `size` how large it is, `y` the height of its middle on the screen. */
-  update(dt: number, there: number, size: number, y: number, lens: PerspectiveCamera, w: number, h: number) {
+  /** The size at which a photograph in the usual 4:3, enlarged in front, is `high` metres high. */
+  static sizeFor(high: number) { const full = HIGH * 1.92, away = 18.66; return (high * away) / Math.max(0.1, full * away - (R - MID) * high); }
+  /** `there` is how far the wall has come (0 to 1), `size` how large it is, `y` the height of its middle on the screen, `high` the most a photograph may cover, and `deep` the height of the canvas. */
+  update(dt: number, there: number, size: number, y: number, high: number, lens: PerspectiveCamera, w: number, h: number, deep: number) {
     this.group.visible = there > 0.002; if (!this.group.visible) return;
     this.prints.forEach((p, i) => {
       const off = this.wheel.angle(i) / this.wheel.step, a = off * APART, came = ease((there - 0.28 - 0.05 * Math.min(3, Math.abs(off))) / 0.57), side = a < 0 ? -1 : 1, b = a + side * (1 - came) * 0.9, close = Math.cos(clamp(off, -1, 1) * Math.PI * 0.5) ** 3, far = Math.abs(b) > 1.35;
       p.on += (+p.ready - p.on) * (1 - Math.exp(-dt * 6)); p.hover += (+(this.over === i) - p.hover) * (1 - Math.exp(-dt * 8));
       p.mesh.visible = p.ready && !far && came > 0.002; if (!p.mesh.visible) { p.box = [0, 0, 0, 0]; return; }
-      const s = size * (1 + 0.92 * close) * (1 + 0.02 * p.hover), z = (MID - R * Math.cos(b)) * size, away = lens.position.z;
+      const s = Math.min(size * (1 + 0.92 * close), (high * (1 + ((R - MID) * size) / lens.position.z)) / p.h) * (1 + 0.02 * p.hover), z = (MID - R * Math.cos(b)) * size, away = lens.position.z;
       p.mesh.position.set(R * Math.sin(b) * size, (y * (away - (MID - R) * size)) / away - (1 - came) * 1.5, z); p.mesh.rotation.y = -b; p.mesh.scale.setScalar(s);
       p.mesh.material.opacity = came * p.on * (0.42 + 0.58 * Math.max(close, p.hover * 0.7));
       // Where it is on the screen, for the hand.
-      c.copy(p.mesh.position).project(lens); const k = (away / (away - z)) * (h / 10) * s * 0.5; p.box = [((c.x + 1) / 2) * w, ((1 - c.y) / 2) * h, p.w * k * Math.cos(b), p.h * k];
+      c.copy(p.mesh.position).project(lens); const k = (away / (away - z)) * (h / 10) * s * 0.5; p.box = [((c.x + 1) / 2) * w, ((1 - c.y) / 2) * deep, p.w * k * Math.cos(b), p.h * k];
     });
   }
   under(x: number, y: number) { return this.prints.findIndex((p) => Math.abs(x - p.box[0]) < p.box[2] && Math.abs(y - p.box[1]) < p.box[3]); }

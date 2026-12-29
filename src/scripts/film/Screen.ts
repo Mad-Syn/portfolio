@@ -16,7 +16,7 @@ export class Screen {
   private best: number; private raised = -1e9; private slow = 0; private quick = 0; private clock = 0; private mean = 1 / 60; private fast = 0; private rest = 0; private trial: { at: number; was: number } | null = null;
   /** `?quality=0` holds one step, for the scripts that take pictures. */
   private readonly pinned: boolean;
-  private target!: WebGLRenderTarget; private w = 1; private h = 1;
+  private target!: WebGLRenderTarget; private w = 1; private h = 1; private ratio = 0;
   private readonly u = { uMap: { value: null as unknown }, uTexel: { value: new Vector2() }, uPaper: { value: 1 } };
   private readonly plain = new ShaderMaterial({ uniforms: this.u, vertexShader: V, fragmentShader: COPY, depthTest: false, depthWrite: false, blending: NoBlending, toneMapped: false });
   private readonly smooth = new ShaderMaterial({ uniforms: this.u, vertexShader: V, fragmentShader: SMOOTH, depthTest: false, depthWrite: false, blending: NoBlending, toneMapped: false });
@@ -37,7 +37,9 @@ export class Screen {
 
   /** At 1.5 times on phones and 1.75 on monitors the eye stops counting pixels. */
   resize(w: number, h: number) {
-    this.w = w; this.h = h;
+    // A phone reports a new size whenever its address bar moves. The canvas has not changed then, and setting its size again would empty it.
+    if (w === this.w && h === this.h && devicePixelRatio === this.ratio) return;
+    this.w = w; this.h = h; this.ratio = devicePixelRatio;
     this.r.setPixelRatio(Math.min(devicePixelRatio, this.lite ? 1.5 : 1.75)); this.r.setSize(w, h, false);
     this.fit();
   }
