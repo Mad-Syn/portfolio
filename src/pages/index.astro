@@ -22,7 +22,9 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
         <div class="lead" data-cue="title">
           <p class="copy">{film.who}</p>
           <p class="copy">{film.seeking}</p>
-          <p class="copy ways"><a class="link" href={asset("work/")}>See my work</a><a class="link" href="#security">Security</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
+          {/* The film is what this page is for, so its button is the large one. It also is the click that every browser wants before it lets a page make a sound. */}
+          <p class="start"><button type="button" class="link play" data-play><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" /></svg>Play the film</button><span class="cue">1 min, or scroll<svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0v16M1 11l5 5 5-5" /></svg></span></p>
+          <p class="copy ways"><span>Skip to</span><a class="link" href={asset("work/")}>Work</a><a class="link" href="#security">Security</a><a class="link" href={cvDefault} data-cv-open>CV</a></p>
         </div>
       </div>
     </section>

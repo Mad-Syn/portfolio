@@ -1,5 +1,5 @@
-import { holdScroll, page, scrollToY, startTimeline } from "./film/Timeline";
-import { $ } from "./util";
+import { holdScroll, page, playFilm, reel, scrollToY, startTimeline } from "./film/Timeline";
+import { $, $$ } from "./util";
 
 window.__engine = true;
 const root = document.documentElement;
@@ -20,6 +20,11 @@ if (root.classList.contains("is-film")) {
     const el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
     if (el?.matches("[data-scene]")) setTimeout(() => scrollToY(el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * page.h, true));
   });
+  // The film plays by itself once it is asked to, and whoever touches the page takes over. From then on its button waits in the header.
+  const button = $("[data-reel]")!;
+  $$("[data-play]").forEach((b) => b.addEventListener("click", () => playFilm(!reel.playing)));
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"] as const) addEventListener(type, (e) => { if (reel.playing && !(e.target as Element).closest?.("[data-play], [data-sound-toggle]")) playFilm(false); }, { capture: true, passive: true });
+  addEventListener("reel", (e) => { const on = (e as CustomEvent<boolean>).detail, over = !on && page.S > 7.5; button.hidden = over; button.textContent = on ? "Pause" : "Play"; });
   // At the end the way to Work leads over his laptop: he turns it round, the page fades to white, and Work begins on white.
   $<HTMLAnchorElement>("[data-leave]")?.addEventListener("click", (e) => {
     if (!window.__film?.ready || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;

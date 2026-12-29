@@ -73,6 +73,7 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - **Few things to draw.** `film/fuse.ts` joins what never moves apart, and gives his eighteen meshes one shadow. The sheet of atoms is sorted from near to far for eight directions, so hidden atoms cost nothing.
 - **Without the film.** With less motion, without WebGL or without JavaScript, the same eight scenes appear as pictures from `public/media/film/`, with every word and link.
 - **Old addresses** such as `/archive/`, `#archive`, `#case-cvd` and `?lens=security` lead to the new pages; `public/js/intro.js` does that before the first paint. `?sky=day|sunset|night` overrules the visitor's clock.
+- **It plays by itself.** “Play the film” scrolls the page at the pace at which the lines that are up can be read (`REEL` in `pace.ts`, `roll` in `Timeline.ts`), about a minute from the first frame to the last. A wheel, a finger or a key takes over; the button in the header goes on from there. No browser counts scrolling as leave to make a sound, but a click it does: so this is also how the sound is there from the start.
 - **The ending** has two of him. The one at the desk sits there and types before the camera arrives, so nobody appears out of nowhere.
 - A click on him gets an answer. Five quick ones set off the overdrive.
 
@@ -138,6 +139,7 @@ VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json npm run bench   # the oth
 | `phones`, `steps` | Six sizes that browsers on phones really leave, also on its side: nothing covers a word of the film, of Work or of any project, and the address bar moves nothing |
 | `alive`, `phone` | At steps of 450 px: he is on screen, the picture moves while nobody touches it, a planted foot does not slide |
 | `pace` | A wheel, calm, brisk and hard, and a thumb: how many seconds every line can be read |
+| `reel` | One press of Play: about a minute to the end, every line readable, the sound on, and anybody can stop it |
 | `causes` | In every scene he acts and the effect follows, wide and tall |
 | `jumps` | Twenty random jumps, and the way back up; no line may be missing where it belongs |
 | `words` | 4.5:1 for every line over the pixels really behind it, in all three skies |

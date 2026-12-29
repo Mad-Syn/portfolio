@@ -6,6 +6,6 @@ await page.waitForFunction(() => window.__film?.ready && window.__film.clip === 
 await page.addStyleTag({ content: ".bar > div { visibility: hidden; }" });
 await page.waitForTimeout(1500);
 // A picture has no links.
-await page.addStyleTag({ content: ".s1 .ways { visibility: hidden; }" });
+await page.addStyleTag({ content: ".s1 :is(.start, .ways) { visibility: hidden; }" });
 await page.screenshot({ path: "public/og-card.png" });
 await done();

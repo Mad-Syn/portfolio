@@ -16,5 +16,7 @@ export const WORDS: Record<string, [scene: number, from: number, to: number]> = 
   class: [6, -0.2, 1.4], hall: [6, 0.15, 1.4],
   chip: [7, 0.52, 1.4], contact: [7, 1.6, 99],
 };
+/** When the film plays by itself: seconds to take in a line and to read a word of it, and screens per second at most, on open road. */
+export const REEL = { look: 1.1, word: 0.275, open: 0.95 };
 /** Pixels per second the page may travel at most: over words, while he is still catching up, and on open road. Only a hard flick ever meets it. */
 export const LIMIT = { words: 1250, behind: 1000, open: 5000 };

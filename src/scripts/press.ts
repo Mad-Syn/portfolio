@@ -8,7 +8,7 @@ const KINDS = [
   ["shut", "[data-menu-close], [data-cv-close], [data-card-shut], [data-lb-close], [data-shut]"],
   ["back", "[data-prev], [data-lb-prev], [data-turn='-1']"],
   ["next", "[data-next], [data-lb-next], [data-turn='1'], [data-to]"],
-  ["open", "[data-menu-toggle], [data-cv-open], [data-more], [data-zoom], [data-papers], [data-pick], [data-go], [data-visit], [data-leave]"],
+  ["open", "[data-menu-toggle], [data-cv-open], [data-more], [data-zoom], [data-papers], [data-pick], [data-go], [data-visit], [data-leave], .play"],
 ] as const;
 const key = (e: Event) => (e.target as Element).closest?.<HTMLElement>(KEYS) ?? null;
 

@@ -6,6 +6,7 @@ const { film = false } = Astro.props;
 <header class:list={["bar", film && "is-over"]} data-bar>
   <a href={film ? "#top" : asset("")} aria-label={film ? "Muhammad, back to the start" : "Muhammad, to the film"}>Muhammad</a>
   <div>
+    {film && <button type="button" data-play data-reel hidden>Pause</button>}
     <button type="button" data-sound-toggle aria-pressed="true" aria-label="Sound">Sound<i aria-hidden="true"><b></b><b></b><b></b></i></button>
     <button type="button" data-menu-toggle aria-expanded="false" aria-controls="menu">Menu</button>
   </div>
@@ -23,5 +24,7 @@ const { film = false } = Astro.props;
   .bar [data-state="wait"] b { transform: scaleY(0.6); } .bar [data-state="wait"] b:nth-child(2) { transform: none; } .bar [data-state="wait"] i { animation: beckon 0.8s ease-in-out 10 alternate; }
   @keyframes beat { from { transform: scaleY(0.22); } to { transform: none; } } @keyframes beckon { from { opacity: 0.25; } }
   .no-js .bar [data-sound-toggle] { display: none; }
+  /* While the film plays by itself there are three words here. The narrowest phones give up the name for them. */
+  @media (max-width: 23.5rem) { .bar > div:has([data-reel]:not([hidden])) { gap: 1.05rem; } } @media (max-width: 21.9rem) { .bar:has([data-reel]:not([hidden])) { justify-content: flex-end; } .bar:has([data-reel]:not([hidden])) > a { display: none; } }
   @media (hover: hover) { .bar :is(a, button):hover { color: var(--accent); } }
 </style>

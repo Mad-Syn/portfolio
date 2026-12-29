@@ -1,6 +1,6 @@
 import Lenis from "lenis";
 import { $, $$, clamp, motion } from "../util";
-import { LIMIT, WORDS } from "./pace";
+import { LIMIT, REEL, WORDS } from "./pace";
 
 /**
  * The page as one number: S. Its whole part is the scene that crosses the top of the window, the rest is how far into it the reader is.
@@ -67,7 +67,40 @@ function locate() {
   page.S = i + clamp((page.y - parts[i].top) / Math.max(1, parts[i].height), 0, 1);
 }
 
-export const holdScroll = (on: boolean) => { if (on) lenis?.stop(); else lenis?.start(); };
+/* ── The film plays by itself: the page travels at the pace at which its lines can be read, until somebody takes over ── */
+export const reel = { playing: false };
+/** How far the page goes is asked once, when it starts, and not in every frame. */
+let spot = 0, speed = 0, limit = 0, awake: { release(): Promise<void> } | null = null;
+/** How fast the words that are up may go by, in screens per second: their stretch of the page, divided by the time it takes to read them. */
+const calm: { scene: number; from: number; to: number; most: number }[] = [];
+function count() {
+  calm.length = 0;
+  for (const cue of new Set(lines.map((l) => l.el.dataset.cue!))) {
+    const mine = lines.filter((l) => l.el.dataset.cue === cue), { scene, to } = mine[0], from = page.tall ? Math.max(mine[0].from, EARLY) : mine[0].from, n = mine.reduce((sum, l) => sum + (l.el.textContent!.match(/[^\s]+/g)?.length ?? 0), 0);
+    // Whoever presses Play has read the first screen, and the last one stays.
+    if (cue !== "title" && to < 90) calm.push({ scene, from, to, most: (to - from) / (REEL.look + REEL.word * n) });
+  }
+}
+function roll(dt: number) {
+  // On a slow connection he is still on his way.
+  if (!window.__film?.ready) return;
+  let most = REEL.open;
+  for (const c of calm) { const q = (page.y - parts[c.scene].top) / page.h; if (q >= c.from && q < c.to) most = Math.min(most, c.most); }
+  // He is still busy: the page waits for him rather than hurrying him.
+  if (stageIs.behind) most *= 0.4;
+  speed += (most - speed) * (1 - Math.exp(-dt * 3)); spot += speed * page.h * dt;
+  lenis!.scrollTo(Math.min(spot, limit), { immediate: true, force: true });
+  if (spot >= limit) playFilm(false);
+}
+export function playFilm(on: boolean) {
+  if (on === reel.playing || !lenis) return;
+  reel.playing = on; spot = scrollY; speed = 0; if (on) { count(); limit = document.documentElement.scrollHeight - innerHeight; }
+  // A phone would dim its screen, because nobody touches it.
+  if (on) void (navigator as { wakeLock?: { request(type: "screen"): Promise<typeof awake> } }).wakeLock?.request("screen").then((lock) => { if (reel.playing) awake = lock; else void lock?.release(); }).catch(() => {}); else { void awake?.release().catch(() => {}); awake = null; }
+  dispatchEvent(new CustomEvent("reel", { detail: on }));
+}
+
+export const holdScroll = (on: boolean) => { if (on) { playFilm(false); lenis?.stop(); } else lenis?.start(); };
 export function scrollToY(y: number, instant = false) {
   if (lenis && !instant) lenis.scrollTo(y, { duration: clamp(Math.abs(y - scrollY) / 4200, 0.8, 2.4), easing: (t) => 1 - (1 - t) ** 4, force: true });
   else { lenis?.scrollTo(y, { immediate: true, force: true }); scrollTo({ top: y, behavior: "instant" }); }
@@ -88,6 +121,7 @@ export function startTimeline() {
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     page.dt = Math.min((now - last) / 1000, 0.05); last = now;
+    if (reel.playing) roll(page.dt);
     lenis!.raf(now);
     if (document.hidden) return;
     locate(); speak();
@@ -97,7 +131,7 @@ export function startTimeline() {
   };
   requestAnimationFrame(loop);
 
-  const relayout = () => { measure(); lenis!.resize(); for (const fn of resized) fn(); };
+  const relayout = () => { measure(); lenis!.resize(); if (reel.playing) { count(); limit = document.documentElement.scrollHeight - innerHeight; } for (const fn of resized) fn(); };
   addEventListener("resize", relayout);
   new ResizeObserver(relayout).observe(document.body);
   void document.fonts.ready.then(relayout);

@@ -137,11 +137,14 @@ export async function mountFilm(host: HTMLElement) {
     who.mood.smile = 1;
     director.react(function* () {
       const back = who.clip.name;
-      yield* who.act(who === twin ? "DeskWave" : clicks.length % 2 ? "Wave" : "Yes", { fade: 0.25 });
-      who.play(back.startsWith("Wave") || back === "Yes" ? "Idle" : back, { fade: 0.3 });
+      // Somebody who sits waves sitting.
+      yield* who.act(who === twin || back === "Type" || back === "DeskWave" ? "DeskWave" : clicks.length % 2 ? "Wave" : "Yes", { fade: 0.25 });
+      who.play(back.startsWith("Wave") || back === "Yes" ? "Idle" : back === "DeskWave" && who === him ? "Type" : back, { fade: 0.3 });
     });
   });
 
+  // Play is pressed: he looks up, greets, and off it goes.
+  addEventListener("reel", (e) => { if ((e as CustomEvent<boolean>).detail && S < 0.4) director.react(function* () { const back = him.clip.name; him.gaze = 1; him.mood.smile = 1; yield* him.act("DeskWave", { fade: 0.2, until: 1.5 }); him.play(back, { fade: 0.3 }); }); });
   const lead = () => (S > DESK ? twin : him);
   const stats = (window.__film = {
     ready: false, contexts: 1, lost: 0, fps: 0, calls: 0, triangles: 0, step: 0, clicks: 0, overdrive: 0, lite: stage.lite, atoms: f.lattice.count,
