@@ -139,11 +139,38 @@ export const more: Record<string, More> = {
     paper: { title: "Determination of Phenylalanine in Blood by Voltammetry with a Gold Electrode Modified with Molecularly Imprinted Polyaniline (MI-PANI)", source: "Manuscript, PKM 2025. Unpublished; title translated.", text: "Hyperphenylalaninemia is a congenital metabolic disorder characterized by elevated levels of L-Phe in the blood. Early detection of L-Phe is essential in the implementation of NBS to prevent permanent neurological damage caused by L-Phe accumulation. In this study, a gold-based working electrode modified with Molecularly Imprinted Polyaniline (MI-PANI) was developed for the electrochemical detection of L-Phe. The C/Au/MI-PANI electrode was fabricated through controlled electrodeposition and electropolymerization processes, which were confirmed by FTIR and SEM-EDX characterizations. Voltammetric analysis demonstrated a good linear relationship between peak current and L-Phe concentration in the range of 0.125–10 mM, with a R² of 0.973 and a sensitivity of 5.95 × 10^−4 mA/mM. At higher concentrations (10–100 mM), the sensitivity decreased to 8.146 × 10^−5 mA/mM with an R² of 0.869, due to surface saturation effects. LOD and LOQ were determined to be 0.24 mM and 0.831 mM, respectively, indicating high precision at low concentrations. The plasma sample test showed an L-Phe concentration of 49.7 mM, higher than the UPLC-PDA reference value of 27.1 mM, attributed to the plasma matrix effect. Therefore, the C/Au/MI-PANI electrode exhibits high sensitivity and strong potential for application as an electrochemical sensor to support NBS." } },
 };
 
+/** The marks beside the lines of the profile, cut to their emblem: from the institutions' own websites, Wikimedia, and his certificates and letters. */
+const marks = {
+  its: ["its.webp", 212, 212, "ITS"],
+  prfkMark: ["prfk-mark.webp", 144, 144, "BRIN Research Center for Quantum Physics"],
+  trimurti: ["trimurti.webp", 144, 144, "SMA Trimurti Surabaya"],
+  physicsSummit: ["physics-summit.webp", 134, 144, "Physics Summit"],
+  aktuaria: ["aktuaria.webp", 144, 125, "Actuarial Science, ITS"],
+  unesa: ["unesa.webp", 133, 144, "Universitas Negeri Surabaya"],
+  djki: ["djki.webp", 144, 102, "Directorate General of Intellectual Property"],
+  gyiif: ["gyiif.webp", 144, 144, "Global Youth Invention and Innovation Fair"],
+  gemastik: ["gemastik.webp", 86, 144, "GEMASTIK"],
+  pimnas37: ["pimnas-37.webp", 144, 122, "PIMNAS 37"],
+  belmawa: ["belmawa.webp", 144, 144, "Belmawa"],
+  unib: ["unib.webp", 141, 144, "Universitas Bengkulu"],
+  lkp: ["lkp.webp", 144, 69, "LKP Pakar Akademi"],
+  perpusnas: ["perpusnas.webp", 144, 121, "National Library of Indonesia"],
+  iniLhoIts: ["ini-lho-its.webp", 144, 144, "INI LHO ITS! 2024"],
+  ronakarya: ["ronakarya.webp", 144, 117, "RonaKarya, the 2025 cabinet of BEM ITS"],
+  penalaran: ["penalaran.webp", 144, 142, "UKM Penalaran ITS"],
+  sre: ["sre.webp", 144, 51, "Society of Renewable Energy"],
+  lensing: ["lensing.webp", 159, 162, "the weak-lensing team"],
+  sensingAura: ["sensing-aura.webp", 240, 161, "the Sensing Aura team"],
+  quackcell: ["quackcell.webp", 188, 200, "the Quack.cell team"],
+  urbanpulse: ["urbanpulse.svg", 70, 112, "UrbanPulse"],
+} as const;
+const mark = (k: keyof typeof marks): Logo => { const [file, w, h, name] = marks[k]; return { src: `media/logos/${file}`, w, h, alt: `Logo of ${name}` }; };
+
 /** The whole profile, leaf by leaf. It opens from his own words and from the photo wall, there at the leaf that belongs to the group in front. */
 export const resume: Leaf[] = [
   { id: "education", tab: "Education", columns: [
     [["Studies", [
-      { when: "2023 to present", what: "Physics, Institut Teknologi Sepuluh Nopember (ITS)", did: ["Bachelor of Science (S.Si.), GPA 3.48 of 4.00 after 126 credits.", "Thesis completed, defense pending. I expect to graduate in April 2027."] },
+      { when: "2023 to present", what: "Physics, Institut Teknologi Sepuluh Nopember (ITS)", did: ["Bachelor of Science (S.Si.), GPA 3.48 of 4.00 after 126 credits.", "Thesis completed, defense pending. I expect to graduate in April 2027."], logo: mark("its") },
       { when: "2020 to 2023", what: "SMAN 1 Kota Bengkulu", did: ["Natural sciences. Final-year average 91.12 of 100."] },
     ]]],
     [["Courses", [
@@ -156,47 +183,47 @@ export const resume: Leaf[] = [
   { id: "experience", tab: "Experience", columns: [
     [["Teaching at ITS", [
       { when: "2025", what: "Coordinator of 99 assistants", did: ["Fundamentals of Physics. I recruited, placed, scheduled and trained them for 158 classes."], logo: { src: "media/logos/assistants.webp", w: 188, h: 180, alt: "Logo of the physics assistants, drawn by Muhammad: an atom rising from an open book" } },
-      { when: "2024 to 2026", what: "Teaching and laboratory assistant", did: ["Seven classes of my own, one or two each semester, with about 450 students in all.", "Physics I for the International Undergraduate Program, 2024.", "Laboratory classes in Fundamentals of Physics, and the hysteresis experiment in the Modern Physics Lab with 80 students."] },
-      { when: "2024 to 2025", what: "Lecturer in preparation programs", did: ["Electrodynamics for 13 to 15 scholars of the Ministry of Religious Affairs, 2025.", "Classical mechanics for 50 students of AMN Surabaya, 2025.", "Mechanics for 30 students of Bidikmisi ITS before their midterm exam, 2024."] },
+      { when: "2024 to 2026", what: "Teaching and laboratory assistant", did: ["Seven classes of my own, one or two each semester, with about 450 students in all.", "Physics I for the International Undergraduate Program, 2024.", "Laboratory classes in Fundamentals of Physics, and the hysteresis experiment in the Modern Physics Lab with 80 students."], logo: mark("its") },
+      { when: "2024 to 2025", what: "Lecturer in preparation programs", did: ["Electrodynamics for 13 to 15 scholars of the Ministry of Religious Affairs, 2025.", "Classical mechanics for 50 students of AMN Surabaya, 2025.", "Mechanics for 30 students of Bidikmisi ITS before their midterm exam, 2024."], logo: mark("its") },
     ]]],
     [["Internship", [
-      { when: "December 2025 to February 2026", what: "Research intern, BRIN", did: ["Quantum Matter Research Group, Research Center for Quantum Physics. On site, supervised by Dr. Edi Suprayoga."], project: "brin-andreev" },
+      { when: "December 2025 to February 2026", what: "Research intern, BRIN", did: ["Quantum Matter Research Group, Research Center for Quantum Physics. On site, supervised by Dr. Edi Suprayoga."], project: "brin-andreev", logo: mark("prfkMark") },
     ]], ["Beyond the classroom", [
-      { when: "2025", what: "Author and tutor, TDC ITS", did: ["41 worked solutions from eight mechanics exams, in a book of 65 pages.", "Three sessions for 15 participants before their TEFL test."] },
-      { when: "2025", what: "Guest speaker, SMA Trimurti Surabaya", did: ["Renewable energy."] },
-      { when: "2024", what: "Question writer, 9th Physics Summit Olympiad", did: ["Ten problems for its national high-school contest: five easy, four medium, one hard."] },
-      { when: "November 2024", what: "Panelist, PKTI-TD Aktuaria ITS", did: ["An event of the actuarial science students, on 2 and 3 November."] },
+      { when: "2025", what: "Author and tutor, TDC ITS", did: ["41 worked solutions from eight mechanics exams, in a book of 65 pages.", "Three sessions for 15 participants before their TEFL test."], logo: mark("its") },
+      { when: "2025", what: "Guest speaker, SMA Trimurti Surabaya", did: ["Renewable energy."], logo: mark("trimurti") },
+      { when: "2024", what: "Question writer, 9th Physics Summit Olympiad", did: ["Ten problems for its national high-school contest: five easy, four medium, one hard."], logo: mark("physicsSummit") },
+      { when: "November 2024", what: "Panelist, PKTI-TD Aktuaria ITS", did: ["An event of the actuarial science students, on 2 and 3 November."], logo: mark("aktuaria") },
     ]]],
   ] },
   { id: "research", tab: "Research", columns: [
     [["Thesis and internship", [
-      { when: "2026", what: "Quantum transport in MoS₂ nanoribbon junctions", did: ["Undergraduate thesis. Advisors: Retno Asih, Ph.D. (ITS) and Dr. Edi Suprayoga (BRIN).", "Twelve devices from first principles. The best one reaches 68.057 µS."], project: "mos2-thesis" },
-      { when: "December 2025 to February 2026", what: "Andreev bound states in superconducting nanowires", did: ["Internship at the BRIN Research Center for Quantum Physics."], project: "brin-andreev" },
+      { when: "2026", what: "Quantum transport in MoS₂ nanoribbon junctions", did: ["Undergraduate thesis. Advisors: Retno Asih, Ph.D. (ITS) and Dr. Edi Suprayoga (BRIN).", "Twelve devices from first principles. The best one reaches 68.057 µS."], project: "mos2-thesis", logo: mark("its") },
+      { when: "December 2025 to February 2026", what: "Andreev bound states in superconducting nanowires", did: ["Internship at the BRIN Research Center for Quantum Physics."], project: "brin-andreev", logo: mark("prfkMark") },
     ]], ["Publications and rights", [
-      { when: "November 2024", what: "Conference paper on the keratin membrane", did: ["Proceeding of International Joint Conference on UNESA, ISSN 3032-3762."], link: ["Read the paper", "https://proceeding.unesa.ac.id/index.php/pijcu/article/view/4150"] },
-      { when: "August 2024", what: "Talk at the 1st ISoPA", did: ["International Seminar on Physics and Its Application, Universitas Negeri Surabaya."] },
-      { when: "October 2025", what: "Copyright No. 000998616", did: ["UrbanPulse, scientific work. Four creators, held by ITS."] },
-      { when: "December 2025", what: "Copyright No. 001065030", did: ["Film on the nano-graphene fertilizer in Magetan. Fifteen creators, held by ITS."] },
+      { when: "November 2024", what: "Conference paper on the keratin membrane", did: ["Proceeding of International Joint Conference on UNESA, ISSN 3032-3762."], link: ["Read the paper", "https://proceeding.unesa.ac.id/index.php/pijcu/article/view/4150"], logo: mark("unesa") },
+      { when: "August 2024", what: "Talk at the 1st ISoPA", did: ["International Seminar on Physics and Its Application, Universitas Negeri Surabaya."], logo: mark("unesa") },
+      { when: "October 2025", what: "Copyright No. 000998616", did: ["UrbanPulse, scientific work. Four creators, held by ITS."], logo: mark("djki") },
+      { when: "December 2025", what: "Copyright No. 001065030", did: ["Film on the nano-graphene fertilizer in Magetan. Fifteen creators, held by ITS."], logo: mark("djki") },
     ]]],
     [["Team research", [
-      { when: "2025 to 2026", what: "Weak gravitational lensing", did: ["Team leader, six people. Coarse slices in redshift keep the most signal, at a width of 0.60."], project: "weak-lensing" },
-      { when: "2025", what: "Biosensor for phenylalanine, PKM-RE", did: ["Member, team of five. Rp 8,948,000, one of 1,590 funded proposals.", "R² = 0.973, detection limit 0.24 mM."], project: "biosensor" },
-      { when: "2025", what: "UrbanPulse, CCTV and AI for Surabaya", did: ["System and AI lead, team of four. Three modules for a network of 235 intersections."], project: "urbanpulse" },
-      { when: "2024", what: "Fuel cell membrane from duck feathers, PKM-RE", did: ["Team leader, five people. Rp 11,000,000, one of 3,520 funded proposals.", "Proton conductivity 2.445 mS/cm."], project: "pemfc" },
+      { when: "2025 to 2026", what: "Weak gravitational lensing", did: ["Team leader, six people. Coarse slices in redshift keep the most signal, at a width of 0.60."], project: "weak-lensing", logo: mark("lensing") },
+      { when: "2025", what: "Biosensor for phenylalanine, PKM-RE", did: ["Member, team of five. Rp 8,948,000, one of 1,590 funded proposals.", "R² = 0.973, detection limit 0.24 mM."], project: "biosensor", logo: mark("sensingAura") },
+      { when: "2025", what: "UrbanPulse, CCTV and AI for Surabaya", did: ["System and AI lead, team of four. Three modules for a network of 235 intersections."], project: "urbanpulse", logo: mark("urbanpulse") },
+      { when: "2024", what: "Fuel cell membrane from duck feathers, PKM-RE", did: ["Team leader, five people. Rp 11,000,000, one of 3,520 funded proposals.", "Proton conductivity 2.445 mS/cm."], project: "pemfc", logo: mark("quackcell") },
     ]]],
   ] },
   { id: "awards", tab: "Awards", columns: [
     [["At university", [
-      { when: "January 2026", what: "Gold medal, 4th GYIIF, Physics", did: ["364 teams from 9 countries. I led our team of six."], project: "weak-lensing" },
-      { when: "October 2025", what: "National finalist, GEMASTIK 18, Smart City", did: ["Top 20 of 210 teams, with UrbanPulse."], project: "urbanpulse" },
-      { when: "October 2024", what: "Silver medal, PIMNAS 37", did: ["For our PKM-RE presentation, among 525+ teams from 118 universities. I led our team of five."], project: "pemfc" },
-      { when: "2024 and 2025", what: "National research grants, PKM-RE", did: ["Rp 11,000,000 as team leader, 2024.", "Rp 8,948,000 as a member, 2025."] },
+      { when: "January 2026", what: "Gold medal, 4th GYIIF, Physics", did: ["364 teams from 9 countries. I led our team of six."], project: "weak-lensing", logo: mark("gyiif") },
+      { when: "October 2025", what: "National finalist, GEMASTIK 18, Smart City", did: ["Top 20 of 210 teams, with UrbanPulse."], project: "urbanpulse", logo: mark("gemastik") },
+      { when: "October 2024", what: "Silver medal, PIMNAS 37", did: ["For our PKM-RE presentation, among 525+ teams from 118 universities. I led our team of five."], project: "pemfc", logo: mark("pimnas37") },
+      { when: "2024 and 2025", what: "National research grants, PKM-RE", did: ["Rp 11,000,000 as team leader, 2024.", "Rp 8,948,000 as a member, 2025."], logo: mark("belmawa") },
     ]]],
     [["Before ITS", [
-      { when: "January 2023", what: "Gold medal, 1st GYIIF, Environmental Science", did: ["At IPB University. I led our team, with a study of flavonoids in the wild plants around our school.", "Also a special award from FATETA, IPB’s faculty of agricultural technology."] },
-      { when: "2022", what: "3rd place, National Physics Experiment Competition", did: ["I led our team, with a prototype of the Wardenclyffe Tower for sending electricity without wires. Universitas Bengkulu."] },
-      { when: "2022", what: "1st place, Mathematics Olympiad", did: ["Bengkulu province. Universitas Bengkulu."] },
-      { when: "February 2022", what: "Silver medal, National Biology Competition", did: ["LKP Pakar Akademi."] },
+      { when: "January 2023", what: "Gold medal, 1st GYIIF, Environmental Science", did: ["At IPB University. I led our team, with a study of flavonoids in the wild plants around our school.", "Also a special award from FATETA, IPB’s faculty of agricultural technology."], logo: mark("gyiif") },
+      { when: "2022", what: "3rd place, National Physics Experiment Competition", did: ["I led our team, with a prototype of the Wardenclyffe Tower for sending electricity without wires. Universitas Bengkulu."], logo: mark("unib") },
+      { when: "2022", what: "1st place, Mathematics Olympiad", did: ["Bengkulu province. Universitas Bengkulu."], logo: mark("unib") },
+      { when: "February 2022", what: "Silver medal, National Biology Competition", did: ["LKP Pakar Akademi."], logo: mark("lkp") },
     ]]],
   ] },
   { id: "security", tab: "Security", columns: [
@@ -212,17 +239,17 @@ export const resume: Leaf[] = [
   ] },
   { id: "community", tab: "Community", columns: [
     [["Service", [
-      { when: "1 July to 9 August 2025", what: "Literacy program in Kuncir, Nganjuk", did: ["Coordinator of a team of ten, in a program of the National Library with a grant of Rp 27M from ITS.", "Story hours, reading and writing classes, school visits, and a book chapter.", "I ran the poetry reading contest for grades 4 to 7."] },
-      { when: "2025", what: "Nano-graphene fertilizer in Magetan", did: ["Field team of ITS and UMM, 18 people. Six rounds on a rice plot over 72 days, and the film about it."] },
-      { when: "2023 to 2024", what: "INI LHO ITS! Bengkulu", did: ["Secretary. We told 13 high schools in my home province about ITS."] },
+      { when: "1 July to 9 August 2025", what: "Literacy program in Kuncir, Nganjuk", did: ["Coordinator of a team of ten, in a program of the National Library with a grant of Rp 27M from ITS.", "Story hours, reading and writing classes, school visits, and a book chapter.", "I ran the poetry reading contest for grades 4 to 7."], logo: mark("perpusnas") },
+      { when: "2025", what: "Nano-graphene fertilizer in Magetan", did: ["Field team of ITS and UMM, 18 people. Six rounds on a rice plot over 72 days, and the film about it."], logo: mark("its") },
+      { when: "2023 to 2024", what: "INI LHO ITS! Bengkulu", did: ["Secretary. We told 13 high schools in my home province about ITS."], logo: mark("iniLhoIts") },
     ]]],
     [["Student organizations", [
-      { when: "2025", what: "MetaSense Research Team, BEM FSAD ITS", did: ["Vice general manager. I managed the staff and 38 members for olympiads and scientific paper competitions."] },
-      { when: "2025", what: "BEM ITS, Research and Technology", did: ["Staff, for the achievements of other students."] },
-      { when: "2024", what: "BEM ITS, scientific companion (PEKIL)", did: ["I helped freshmen with their PKM proposals."] },
-      { when: "2024", what: "BSO Pandawa, UKM Penalaran ITS", did: ["Scientific writing, on the way to PIMNAS 37."] },
-      { when: "2024", what: "GERIGI ITS", did: ["Secretariat of the freshman orientation, with 20 freshmen in my care."] },
-      { when: "2023 to 2024", what: "Society of Renewable Energy ITS", did: ["Member, competition division."] },
+      { when: "2025", what: "MetaSense Research Team, BEM FSAD ITS", did: ["Vice general manager. I managed the staff and 38 members for olympiads and scientific paper competitions."], logo: mark("its") },
+      { when: "2025", what: "BEM ITS, Research and Technology", did: ["Staff, for the achievements of other students."], logo: mark("ronakarya") },
+      { when: "2024", what: "BEM ITS, scientific companion (PEKIL)", did: ["I helped freshmen with their PKM proposals."], logo: mark("its") },
+      { when: "2024", what: "BSO Pandawa, UKM Penalaran ITS", did: ["Scientific writing, on the way to PIMNAS 37."], logo: mark("penalaran") },
+      { when: "2024", what: "GERIGI ITS", did: ["Secretariat of the freshman orientation, with 20 freshmen in my care."], logo: mark("its") },
+      { when: "2023 to 2024", what: "Society of Renewable Energy ITS", did: ["Member, competition division."], logo: mark("sre") },
     ]]],
   ] },
   { id: "skills", tab: "Skills", columns: [

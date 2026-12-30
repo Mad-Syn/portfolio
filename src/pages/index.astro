@@ -77,13 +77,15 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
       <div class="pin front">
         <p class="huge" data-cue="chip">{film.chip.map((t) => <><span>{t}</span>{" "}</>)}</p>
         <div class="reach" data-cue="contact">
-          <h2 id="build" class="huge">{film.build.map((t) => <><span>{t}</span>{" "}</>)}</h2>
-          <p class="proof">{film.open}</p>
-          <p class="row first"><a class="link to-work" href={asset("work/")} data-leave>See my work</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
-          <dl>
-            <div><dt>Email</dt><dd class="row"><a class="link" href={`mailto:${profile.email}`}>{profile.email}</a><CopyButton value={profile.email} /></dd></div>
-            <div><dt>Profiles</dt><dd class="row">{profiles.map((p) => <a class="link" href={p.href} target="_blank" rel="noopener noreferrer">{p.label}</a>)}</dd></div>
-          </dl>
+          <div data-room="contact-head">
+            <h2 id="build" class="huge">{film.build.map((t) => <><span>{t}</span>{" "}</>)}</h2>
+            <p class="proof">{film.open}</p>
+            <p class="row first"><a class="link" href={asset("work/")} data-leave>See my work</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
+          </div>
+          <div class="ends" data-room="contact-ends">
+            <p class="row"><a class="link" href={`mailto:${profile.email}`}>{profile.email}</a><CopyButton value={profile.email} /></p>
+            <p class="row">{profiles.map((p) => <a class="link" href={p.href} target="_blank" rel="noopener noreferrer">{p.label}</a>)}</p>
+          </div>
         </div>
       </div>
     </section>

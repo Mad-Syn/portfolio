@@ -1,13 +1,13 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { clamp } from "../util";
-import { bar, page, sides, words } from "./Timeline";
+import { bar, page, rooms, words } from "./Timeline";
 
 /** A position of the camera at one point of the story. `from` and `at` are metres, counted from `anchor`: where he stands, his face, or the world. */
-export interface Key { S: number; from: [number, number, number]; at: [number, number, number]; mm: number; anchor?: "him" | "face" | "world"; roll?: number; room?: Room; beside?: Beside }
+export interface Key { S: number; from: [number, number, number]; at: [number, number, number]; mm: number; anchor?: "him" | "face" | "world"; roll?: number; room?: Room; between?: Between }
 /** What has to be seen at this point, as a share of the height of the picture, and the cues whose words stand above and below it. */
 export interface Room { box: [top: number, bottom: number]; above?: string; below?: string }
-/** On a wide screen: the picture stands as a whole beside the words of this cue. `box` is what it covers, counted from its middle in heights of the picture, to the right and down. */
-export interface Beside { cue: string; box: [left: number, right: number, top: number, bottom: number] }
+/** On a wide screen: the picture stands as a whole between these two parts of the words. `box` is what it covers, counted from its middle in heights of the picture, to the right and down. */
+export interface Between { above: string; below: string; box: [left: number, right: number, top: number, bottom: number] }
 interface Shot { at: Vector3; dir: Vector3; far: number; mm: number; roll: number; size: number; drop: number; slide: number }
 const shot = (): Shot => ({ at: new Vector3(), dir: new Vector3(0, 0, 1), far: 5, mm: 35, roll: 0, size: 1, drop: 0, slide: 0 });
 /** Air between the words and the picture, in pixels. */
@@ -34,11 +34,12 @@ export class Camera {
     out.at.set(...k.at); eye.set(...k.from);
     if (k.anchor !== "world") { const a = k.anchor === "face" ? this.face : this.him; out.at.add(a); eye.add(a); }
     out.dir.copy(eye).sub(out.at); out.far = out.dir.length() * (k.anchor === "face" ? 1 + 2.4 * this.down : 1); out.dir.divideScalar(out.far); out.mm = k.mm; out.roll = k.roll ?? 0;
-    this.fit(k.room, out); if (k.beside && !page.tall) this.stand(k.beside, out);
+    this.fit(k.room, out); if (k.between && !page.tall) this.stand(k.between, out);
   }
-  /** As large as the room to the right of the words allows, in the middle of it, with the margin of the page on every side. */
-  private stand({ cue, box: [l, r, t, b] }: Beside, out: Shot) {
-    const { w, h } = page, [edge, end] = sides[cue] ?? [0, w * 0.4], from = end + Math.max(edge, w * 0.035), to = w - edge, top = bar, low = h - Math.min(edge, h * 0.05);
+  /** As large as the room between the words above and below allows, in the middle of it. Where the window is too low for that, both stand on the left, and the picture has the other half. */
+  private stand({ above, below, box: [l, r, t, b] }: Between, out: Shot) {
+    const { w, h } = page, head = rooms[above] ?? { bottom: bar, left: 0, right: 0 }, ends = rooms[below] ?? { top: h * 0.96 }, stacked = ends.top - head.bottom > h * 0.28;
+    const [from, to, top, low] = stacked ? [head.left, w - head.left, head.bottom + Math.max(AIR, h * 0.034), ends.top - AIR * 1.6] : [head.right + head.left * 0.5, w - head.left, bar, h - AIR];
     out.size = Math.min((to - from) / ((r - l) * h), (low - top) / ((b - t) * h));
     out.slide = (from + to) / 2 - w / 2 - ((l + r) / 2) * h * out.size; out.drop = (top + low) / 2 - (0.5 + (t + b) / 2) * h * out.size;
   }

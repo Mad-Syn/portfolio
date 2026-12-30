@@ -1,6 +1,6 @@
 ---
 // Everything a CV says, in one card with a leaf for each part. It opens from his own words, and from the photo wall at the leaf that belongs to the photographs in front.
-// Every leaf is told the same way: a small word or a year on the left, what it stands for beside it, and the ways to the project at the right edge.
+// Every leaf is told the same way: a small word or a year on the left, the mark of the institution, what it stands for beside it, and the ways to the project at the right edge.
 import { about, more, type Row, resume } from "../data/more";
 import { asset } from "../lib/links";
 import Formula from "./Formula.astro";
@@ -17,13 +17,13 @@ const isRow = (r: Row | [string, string]): r is Row => !Array.isArray(r);
     <div class="card-top"><strong class="card-name">Full profile</strong><button type="button" class="link card-shut" data-card-shut>Close</button></div>
     <div class="card-tabs" role="tablist" aria-label="Full profile">{tabs.map((t, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-leaf-${i}`} aria-selected={i ? "false" : "true"} tabindex={i ? -1 : 0} data-leaf={i}>{t}</button>)}</div>
     <div class="card-pane" data-pane>
-      {leaves.map((leaf, i) => <div class="card-sheet" id={`${id}-leaf-${i}`} role="tabpanel" aria-labelledby={`${id}-tab-${i}`} data-folded={i ? "" : undefined}>
+      {leaves.map((leaf, i) => <div class:list={["card-sheet", leaf.parts.some(([, l]) => isRow(l[0]) && (l as Row[]).some((r) => r.logo)) && "has-logos"]} id={`${id}-leaf-${i}`} role="tabpanel" aria-labelledby={`${id}-tab-${i}`} data-folded={i ? "" : undefined}>
         <h2 class="leaf-name">{leaf.name}</h2>
         {leaf.parts.map(([title, list]) => <section class="card-part"><h3>{title}</h3>{isRow(list[0])
           ? <ul class="card-rows">{(list as Row[]).map((r) => <li>
               <span>{r.when}</span>
-              <div><strong><Formula text={r.what} /></strong>{r.did.map((d) => <p><Formula text={whole(d)} /></p>)}</div>
               {r.logo && <img src={asset(r.logo.src)} width={r.logo.w} height={r.logo.h} alt={r.logo.alt} loading="lazy" decoding="async" />}
+              <div><strong><Formula text={r.what} /></strong>{r.did.map((d) => <p><Formula text={whole(d)} /></p>)}</div>
               {(r.project || r.link) && <p class="card-ways">{r.link && <a class="link" href={r.link[1]} target="_blank" rel="noopener noreferrer">{r.link[0]}</a>}{r.project && <a class="link" href={asset(`work/${r.project}/`)} data-visit={r.project} aria-label={`See the project: ${r.what}`}>Project</a>}{r.project && more[r.project].paper && <a class="link" href={asset(`work/${r.project}/#abstract`)} data-visit={r.project} data-at="1" aria-label={`Abstract: ${r.what}`}>Abstract</a>}</p>}
             </li>)}</ul>
           : <dl class:list={["card-rows", title === "About me" && "is-told"]}>{(list as [string, string][]).map(([t, text]) => <div><dt>{t}</dt><dd><Formula text={text} /></dd></div>)}</dl>}</section>)}

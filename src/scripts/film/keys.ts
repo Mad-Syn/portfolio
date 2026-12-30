@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Vector3 } from "three";
-import type { Beside, Key, Room } from "./Camera";
+import type { Between, Key, Room } from "./Camera";
 import { at } from "./pace";
 import type { Plan } from "./world";
 
@@ -20,9 +20,9 @@ export function cameraKeys(p: Plan, desk: { scale: number; origin: Vector3; midd
   const clear = (key: Key, box: Room["box"], above?: string, below?: string): Key => ({ ...key, room: { box, above, below } });
   /** The desk as a whole, for wide screens: its corners, its feet, his head and the lamp, as this camera sees them. */
   const whole = (scene: number, q: number, from: Point, to: Point, mm: number): Key => {
-    const eye = new PerspectiveCamera((2 * Math.atan(12 / mm) * 180) / Math.PI, 1, 0.01, 50), v = new Vector3(), box: Beside["box"] = [9, -9, 9, -9]; eye.position.set(...from); eye.lookAt(...to); eye.updateMatrixWorld();
+    const eye = new PerspectiveCamera((2 * Math.atan(12 / mm) * 180) / Math.PI, 1, 0.01, 50), v = new Vector3(), box: Between["box"] = [9, -9, 9, -9]; eye.position.set(...from); eye.lookAt(...to); eye.updateMatrixWorld();
     for (const x of [-0.8, 0.8]) for (const [y, z] of [[0.735, 0.37], [0.735, -0.37], [0, 0.345], [0, -0.345], [HEAD, SITS]] as const) { v.set(y === HEAD ? 0 : x, y, z).project(eye); box[0] = Math.min(box[0], v.x / 2); box[1] = Math.max(box[1], v.x / 2); box[2] = Math.min(box[2], -v.y / 2); box[3] = Math.max(box[3], -v.y / 2); }
-    return { ...world(scene, q, on(...from), on(...to), mm), beside: { cue: "contact", box } };
+    return { ...world(scene, q, on(...from), on(...to), mm), between: { above: "contact-head", below: "contact-ends", box } };
   };
   return p.tall ? [
     clear(him(0, 0, [0.5, 1.30, 5.5], [0, 1.46, 0], 31), [0.47, 0.89], "title"), clear(him(0, 0.86, [-0.75, 1.45, 5.2], [0.05, 1.33, 0], 33), [0.47, 0.88], "title"),
@@ -37,7 +37,7 @@ export function cameraKeys(p: Plan, desk: { scale: number; origin: Vector3; midd
     clear(world(5, 0.84, [open + 0.5, floor + 4.4, 12.2], [open - 0.1, floor + 3.0, 1.6], 28), [0.5, 0.78], "reports"), clear(world(5, 1.80, [open - 0.4, floor + 5.0, 12.6], [open - 0.1, floor + 3.0, 1.8], 28), [0.5, 0.78], "reports"),
     him(5, 2.03, [1.6, 2.2, 10.0], [1.2, 1.9, 0], 28), clear(him(6, 0.06, [1.7, 1.9, 9.6], [1.62, 1.7, -0.4], 27), [0.42, 0.74], "hall"), clear(him(6, 0.28, [1.5, 2.0, 9.9], [1.62, 1.7, -0.4], 27), [0.42, 0.74], "hall"), clear(him(6, 0.86, [0.6, 7.6, 20.5], [1.5, 1.9, 3.2], 32), [0.4, 0.62], "hall"), clear(him(6, 1.32, [0.2, 7.9, 21.0], [1.5, 1.9, 3.2], 32), [0.4, 0.62], "hall"),
     him(6, 1.55, [1.2, 4.0, 11.5], [1.3, 1.5, 0], 30), him(7, 0, [1.2, 5.6, 12.0], [1.2, 1.2, 0.6], 30), him(7, 0.3, [0.8, 38, 11.4], [1.2, 0.5, 6.2], 32), clear(world(7, 0.58, [m.x + 30 * k, floor + 640 * k, m.z + 420 * k], [m.x, floor + 60 * k, m.z], 30), [0.46, 0.7], "chip"), clear(world(7, 1.34, [m.x - 20 * k, floor + 660 * k, m.z + 520 * k], [m.x, floor + 60 * k, m.z], 30), [0.46, 0.7], "chip"),
-    clear(world(7, 1.62, on(0.55, 1.95, 3.10), on(0.04, 1.62, 0), 30), [0.49, 0.84], "contact"), clear(world(7, 3.2, on(0.20, 1.80, 3.00), on(0.04, 1.62, 0), 30), [0.49, 0.84], "contact"),
+    clear(world(7, 1.62, on(0, 1.95, 3.10), on(0, 1.62, 0), 30), [0.49, 0.84], "contact"), clear(world(7, 3.2, on(0, 1.80, 3.00), on(0, 1.62, 0), 30), [0.49, 0.84], "contact"),
   ] : [
     him(0, 0, [2.9, 1.25, 5.3], [1.55, 1.42, 0], 34), him(0, 0.85, [0.2, 1.7, 5.2], [1.45, 1.30, 0], 36),
     him(0, 1.03, [-3.2, 2.0, 5.9], [1.9, 1.15, 0], 30), him(1, 0.12, [-4.6, 3.6, 7.6], [3.2, 0.6, 0], 28), world(1, 0.42, [name, 34, 8.6], [name, 0, 2.2], 34), world(1, 1.3, [name, 36, 5.6], [name, 0, 2.2], 34),
@@ -51,6 +51,6 @@ export function cameraKeys(p: Plan, desk: { scale: number; origin: Vector3; midd
     world(5, 0.84, [open + 3.4, floor + 3.3, 7.4], [open + 2.1, floor + 1.35, 0.7], 32), world(5, 1.80, [open + 3.0, floor + 4.1, 8.0], [open + 2.2, floor + 1.25, 0.8], 32),
     him(5, 2.03, [2.2, 2.0, 7.4], [0.2, 2.1, 0], 30), him(6, 0.06, [0.5, 1.75, 6.4], [0.02, 2.14, -0.4], 32), him(6, 0.28, [0.2, 1.9, 6.8], [-0.02, 2.14, -0.4], 32), him(6, 0.86, [-0.6, 6.2, 19.2], [-0.1, 2.35, 3.0], 34), him(6, 1.32, [-1.2, 6.5, 19.6], [-0.1, 2.35, 3.0], 34),
     him(6, 1.55, [1.1, 3.3, 8.0], [1.0, 1.6, 0], 34), him(7, 0, [1.1, 4.8, 9.2], [1.0, 1.3, 0.6], 34), him(7, 0.3, [0.8, 36, 11.4], [1.2, 0.5, 6.2], 32), world(7, 0.58, [m.x - 20 * k, floor + 250 * k, m.z + 230 * k], [m.x - 14 * k, floor, m.z - 34 * k], 30), world(7, 1.22, [m.x - 50 * k, floor + 235 * k, m.z + 255 * k], [m.x - 14 * k, floor, m.z - 34 * k], 30),
-    whole(7, 1.62, [-0.30, 1.42, 3.9], [0, 0.8, 0], 40), whole(7, 3.2, [-0.75, 1.34, 3.8], [0, 0.8, 0], 40),
+    whole(7, 1.62, [0, 1.46, 3.9], [0, 0.8, 0], 40), whole(7, 3.2, [0, 1.36, 3.8], [0, 0.8, 0], 40),
   ];
 }

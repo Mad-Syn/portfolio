@@ -44,7 +44,7 @@ The security headers exist twice, in `public/_headers` and in `vercel.json`. Cha
 | The nine projects: order, tools, people, papers | `src/data/cases.ts` |
 | How a project is told: its question, its steps, and how the thing is held in each | `src/data/show.ts` |
 | What the floating cards say: the full profile, leaf by leaf, and for each project its story, what he did, what came out of it, and the abstract | `src/data/more.ts` |
-| The logos of the teams | `logo` in `src/data/cases.ts`, the files in `public/media/logos/` |
+| The logos of the teams | `logo` in `src/data/cases.ts`, the files in `public/media/logos/`; the marks of institutions beside the lines of the profile are `marks` in `src/data/more.ts` |
 | The photographs and their captions | `photographs` in `src/data/profile.ts`, the files by `scripts/sync_real_media.py` |
 | A thing in the ring, one file each | `src/scripts/work/things/*.ts` |
 | The thesis chart | `src/components/ThesisChart.astro`, numbers in `src/data/thesis.generated.json` |
@@ -66,7 +66,7 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - **One canvas.** It is transparent and lies between two layers of type: large words behind him, small ones in front.
 - **Atoms** are balls drawn on two triangles each. The curve on the wall comes from the same Rust solver as the Lab.
 - **Tall screens.** Words keep their size on every phone, so on a short one they take a larger share of the window. `Timeline.ts` measures them when the layout changes, each tall key in `film/keys.ts` names what has to be seen and the words it must keep clear of, and `film/Camera.ts` moves the picture into the room that is left. The canvas is as tall as the window can get, so a phone's address bar moves nothing.
-- **The last screen, wide.** The whole desk stands beside the words, as large as the room between them and the margin allows (`beside` in `film/keys.ts`, `stand` in `film/Camera.ts`), so nothing is cut off, whatever the shape of the window.
+- **The last screen, wide.** It is the same to the left and to the right. The whole desk stands in the middle between the headline and the line of addresses, as large as the room between them allows (`between` in `film/keys.ts`, `stand` in `film/Camera.ts`), so nothing is cut off, whatever the shape of the window.
 - **The wall of photographs.** `work/Wall.ts` gives the front one the room between the words; its neighbours end at the margins of the page. There is the same air between any two, also while the wall turns, so none covers another. He sits below the left one, or beside it in a low window. On a tall screen one is up at a time, without him.
 - **Sound.** On from the start, for everybody who has not turned it off; that choice is remembered. Most browsers hold a page silent until its first tap, click or key. The page asks at once and starts by itself where that is allowed; otherwise the first tap anywhere brings the sound in, also one on the Sound button. The three bars next to the word move only while there is something to hear.
 - **Pressing.** `press.ts` lets every link and button give way under the finger and spring back, and `tick` in `SoundEngine.ts` answers with a click: with rising notes when something opens, falling ones when it closes, a higher or lower one for next and back.

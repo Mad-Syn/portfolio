@@ -1,11 +1,11 @@
-import { Box3, Group, type Camera, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, ShadowMaterial, type Texture, Vector3 } from "three";
+import { Box3, Group, type Camera, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from "three";
 import { at } from "../pace";
 import { canvasTexture, casts, closed, type Film, find, type Scene, shadows } from "../world";
 
 /** The window of the chip in metres, as the model builder cut it, and one metre of the desk in metres of the film. */
 const WINDOW = { w: 0.054, d: 0.0076 }, BODY = 0.0230, BED = 0.735 + 0.0030 + 0.0028, K = 5600;
 /** Where the chip lies on the desk, where he sits behind it, and where on the die the hall stands. */
-const CHIP = new Vector3(0.30, 0, 0.20), SITS = new Vector3(-0.06, 0, -0.36), HALL = 0.27, MID = 6.2, SUNK = 14;
+const CHIP = new Vector3(0.30, 0, 0.20), SITS = new Vector3(0, 0, -0.36), HALL = 0.27, MID = 6.2, SUNK = 14;
 /** The laptop waits this long, as a share of its turn, until his hands have left the keys and hold it: 0.16 of 0.95 seconds, as in build_clips.py. */
 const HANDS = 0.16 / 0.95;
 
@@ -56,9 +56,9 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
   // As long as the floor covers the whole picture it is drawn first, and what lies under it costs nothing.
   plate.renderOrder = -1;
   const all = new Group(); all.add(group, plate);
-  // The floor under the desk is only its shadow, fading towards the edge. From above, where the camera comes from, the desk hides it.
-  const shade = new ShadowMaterial({ opacity: 0.13 }), under = new Mesh(new PlaneGeometry(2.3, 1.7), shade); under.rotation.x = -Math.PI / 2; under.position.set(0.1, 0, -0.1); under.receiveShadow = true; under.renderOrder = 2; group.add(under);
-  shade.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("void main() {", "varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0;"); s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec2 vAt; void main() {").replace("opacity * (", "opacity * (1.0 - smoothstep(0.35, 1.0, length(vAt))) * ("); };
+  // The floor under the desk is only a soft shade, the same on both sides. From above, where the camera comes from, the desk hides it.
+  const under = new Mesh(new PlaneGeometry(2.2, 1.3), new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTexture(256, 160, (g, w, h) => { g.setTransform(1, 0, 0, h / w, 0, 0); const c = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); c.addColorStop(0, "rgba(20, 45, 55, 0.20)"); c.addColorStop(0.45, "rgba(20, 45, 55, 0.12)"); c.addColorStop(1, "rgba(20, 45, 55, 0)"); g.fillStyle = c; g.fillRect(0, 0, w, w); }) }));
+  under.rotation.x = -Math.PI / 2; under.position.set(0, 0.002, -0.05); under.renderOrder = 2; group.add(under);
   const ray = new Vector3();
   let inked = false, laptop: Object3D | null = null, turn = 0, near = 0, leaving = false; const box = new Box3(), corner = new Vector3(); const screen = new MeshBasicMaterial({ toneMapped: false }), HOME = new Vector3(SITS.x, 0.735 + 0.0075, SITS.z + 0.185);
   /** He turns the laptop round to the visitor; film-page.ts changes the page while it turns. `false` puts it back, for somebody who returns. */
@@ -82,7 +82,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
       (find(laptop, "ScreenPlane") as Mesh).material = screen; screen.map = upright(code()); screen.needsUpdate = true;
       group.add(laptop);
       // The desk fills the picture behind everything else: drawn last, it only costs what is left to see of it.
-      closed(put("Desk", 0, 0, 0)).traverse((o) => { o.renderOrder = 1; }); put("Chair", SITS.x, 0, SITS.z - 0.33, Math.PI); put("Lamp", 0.56, 0.735, -0.20, 2.7); put("Mug", -0.36, 0.735, 0.02, 2.4);
+      closed(put("Desk", 0, 0, 0)).traverse((o) => { o.renderOrder = 1; }); put("Chair", SITS.x, 0, SITS.z - 0.33, Math.PI); put("Lamp", 0.54, 0.735, -0.20, 2.7); put("Mug", -0.5, 0.735, 0.02, 2.4);
       closed(put("Chip", CHIP.x, 0.735, CHIP.z)).traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m) m.envMapIntensity = 1.4; });
     },
     beats: [{
