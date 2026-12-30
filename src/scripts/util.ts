@@ -11,6 +11,8 @@ export const onView = (fn: (entry: IntersectionObserverEntry) => void, options?:
 
 /** Background motion (the two canvases, the tilting cards) listens here, so one button can stop all of it. */
 export const motion = { paused: false, listeners: new Set<() => void>() };
+/** True while the menu lies over the whole page: then the scenes under it are not drawn. */
+export const covered = { on: false };
 export function toggleMotion() {
   motion.paused = !motion.paused;
   document.documentElement.classList.toggle("motion-paused", motion.paused);

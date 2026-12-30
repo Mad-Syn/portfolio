@@ -7,7 +7,7 @@ import { type Act, Actor } from "../film/Actor";
 import { loadClips } from "../film/clips";
 import { rehearse } from "../film/rehearse";
 import { Screen } from "../film/Screen";
-import { clamp } from "../util";
+import { clamp, covered } from "../util";
 import { ground, MAKERS } from "./things";
 import type { Thing } from "./things/kit";
 import { type Photo, Wall } from "./Wall";
@@ -99,7 +99,7 @@ export class Orbit {
 
   private readonly frame = (t: number) => {
     requestAnimationFrame(this.frame);
-    const dt = Math.min((t - this.last) / 1000, 0.05); this.last = t; if (document.hidden) return; this.time += dt;
+    const dt = Math.min((t - this.last) / 1000, 0.05); this.last = t; if (document.hidden || covered.on) return; this.time += dt;
     const { pointer: p, w, h } = this, wide = w / h, half = (wide * VIEW) / 2, soft = (r: number) => 1 - Math.exp(-dt * r), { tall, low: short } = this, bands = tall || short ? this.band : null;
     p.sx += (p.x - p.sx) * soft(5); p.sy += (p.y - p.sy) * soft(5);
     if (this.out < 1) { this.around += (clamp(scrollY / this.page, 0, 1) - this.around) * soft(9); this.hall += (clamp(scrollY / this.page - 1, 0, 1) - this.hall) * soft(6); if (this.around > 0.6 && this.him) void this.wall.hang(this.gl); }
@@ -156,6 +156,6 @@ export class Orbit {
     Object.assign(this.stats, { calls: this.screen.calls, triangles: this.screen.triangles, step: this.screen.step, front: this.ids[this.ring.front], photo: this.wall.wheel.front, hung: this.wall.hung, around: +this.around.toFixed(2), hall: +this.hall.toFixed(2), out: +this.out.toFixed(2), held: this.taken < 0 ? 0 : Math.round(this.items[this.taken].r), here: !!him, greeting: !!this.act });
   };
   private live = false; private readonly screen: Screen; private first: ((dt: number) => boolean) | null = null;
-  /** `hold` lets scripts/still.mjs pose a thing for its picture, and `lens` lets scripts/menu_stills.mjs look at the ring from a little to the side. */
-  readonly stats: Record<string, unknown> = (window.__work = { hold: (pose: Pose) => this.hold(pose), lens: this.lens });
+  /** `hold` lets scripts/still.mjs pose a thing for its picture, and with `cast` scripts/menu_stills.mjs holds the ring and directs him by hand. */
+  readonly stats: Record<string, unknown> = (window.__work = Object.defineProperties({ hold: (pose: Pose) => this.hold(pose) }, { lens: { value: this.lens }, cast: { value: this } }));
 }

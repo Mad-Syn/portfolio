@@ -6,16 +6,21 @@ import Formula from "./Formula.astro";
 const path = Astro.url.pathname.replace(/\/?$/, "/");
 /** A project's own page counts as Work. */
 const here = (p: (typeof pages)[number]) => (p.href === path ? "page" : p.id === "work" && path.startsWith(p.href) ? "true" : undefined);
-const picture = (id: string, small = "") => asset(`media/menu/${id}${small}.webp`);
+const file = (name: string) => asset(`media/menu/${name}.webp`);
 ---
 <nav class="menu" id="menu" aria-label="Main" data-menu hidden>
   <div class="menu-top"><span>{profile.name}</span><button type="button" data-menu-close>Close</button></div>
+  <div class="menu-scenes" aria-hidden="true">
+    {pages.map((p) => (
+      <div class={`menu-scene is-${p.id}`} data-place={p.id}>
+        <picture><source media="(orientation: portrait)" srcset={file(`${p.id}-tall`)} width="900" height="1500" /><img src={file(p.id)} width="2000" height="1125" alt="" loading="lazy" decoding="async" /></picture>
+        <canvas data-wide={file(`${p.id}-him`)} data-tall={file(`${p.id}-tall-him`)}></canvas>
+      </div>
+    ))}
+  </div>
   <ul>
     {pages.map((p) => (
-      <li class:list={[`is-${p.id}`]}><a href={p.href} aria-current={here(p)}>
-        <strong data-gives>{p.label}</strong><span><Formula text={p.note.replace("-", "-\u2060")} /></span>
-        <picture><source media="(orientation: portrait)" srcset={picture(p.id, "-s")} width="1200" height="400" /><img src={picture(p.id)} width="2000" height="1125" alt="" loading="lazy" decoding="async" /></picture>
-      </a></li>
+      <li data-line={p.id}><a href={p.href} aria-current={here(p)}><strong data-gives>{p.label}</strong><span><Formula text={p.note.replace("-", "-\u2060")} /></span></a></li>
     ))}
   </ul>
   <div class="menu-foot copy">
@@ -25,43 +30,42 @@ const picture = (id: string, small = "") => asset(`media/menu/${id}${small}.webp
 </nav>
 
 <style is:global>
-  /* No frames and no rules: four words, and behind them the scene of the one that is pointed at, as large as the window. */
+  /* Four words, and behind them the scene of the one that is pointed at, as large as the window. He moves from scene to scene (menu-scene.ts). */
   .menu { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr) auto; padding: 0 var(--edge) clamp(1.2rem, 3.6svh, 2.6rem); background: var(--bg); color: var(--ink); --bg: var(--white); --ink: var(--black); --accent: var(--cyan-ink); overflow: hidden auto; animation: veil 0.3s ease; transition: color 0.35s ease, background-color 0.35s ease; }
+  .menu[data-up="lab"] { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
   @keyframes veil { from { opacity: 0; } }
-  .menu-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: var(--bar); font-weight: 600; letter-spacing: -0.02em; }
+  .menu-top { display: flex; align-items: center; justify-content: space-between; min-height: var(--bar); font-weight: 600; letter-spacing: -0.02em; }
   .menu-top button { min-height: 44px; font-weight: 600; }
+  .menu-scenes, .menu-scene, .menu-scene :is(img, canvas), .menu-scene::after { position: absolute; inset: 0; width: 100%; height: 100%; } .menu-scenes { z-index: -1; overflow: hidden; pointer-events: none; }
+  .menu-scene { visibility: hidden; opacity: 0; background: var(--ground); --ground: #fff; } .menu-scene.is-lab { --ground: #0f0f0f; }
+  .menu-scene.is-up { visibility: visible; opacity: 1; transition: opacity 0.42s ease 0.05s; } .menu.is-jumping .menu-scene.is-up { transition-delay: 0.36s; } .menu-scene.was-up { visibility: visible; opacity: 1; }
+  .menu-scene img { max-width: none; object-fit: cover; object-position: 100% 50%; }
+  /* Under the words the scene fades into its own ground. */
+  .menu-scene::after { content: ""; background: var(--veil, none); transition: opacity 0.35s ease; }
+  .menu-scene.is-film { --veil: radial-gradient(75% 58% at 0 100%, #fff 28%, #fff0); } .menu-scene.is-lab { --veil: linear-gradient(90deg, #0f0f0fe6 14%, #0f0f0f00 42%); }
   .menu ul { display: grid; grid-auto-rows: minmax(min-content, 1fr); margin: 0 calc(-1 * var(--edge)); padding: 0; list-style: none; }
   /* A line reaches from edge to edge, so the whole height of the window answers to the pointer. */
   .menu li a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 0.4rem; height: 100%; padding: 0.6svh var(--edge); }
   .menu li :is(strong, a > span) { animation: rise 0.5s var(--ease) backwards; } .menu li:nth-child(2) :is(strong, a > span) { animation-delay: 0.04s; } .menu li:nth-child(3) :is(strong, a > span) { animation-delay: 0.08s; } .menu li:nth-child(4) :is(strong, a > span) { animation-delay: 0.12s; }
   .menu li strong { font-size: min(clamp(2.2rem, 6.6vw, 7.6rem), 11svh); font-weight: 450; line-height: 1.04; letter-spacing: -0.05em; transition: color 0.3s, translate 0.45s var(--ease); }
   .menu li a > span { color: var(--muted); font-size: clamp(0.9375rem, 1.2vw, 1.375rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; text-wrap: balance; transition: color 0.35s; }
+  .menu .is-up strong { color: var(--accent); }
   /* The page that is open has its word underlined, as every link of this site has. */
   .menu [aria-current] strong { background: linear-gradient(var(--cyan), var(--cyan)) 0.04em 100% / calc(100% - 0.06em) max(2px, 0.035em) no-repeat; }
-  .menu picture { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.55s ease; background: var(--bg); }
-  .menu img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
-  /* Under the words the scene fades into its own ground. */
-  .menu picture::after { content: ""; position: absolute; inset: 0; background: var(--veil, none); }
-  .menu .is-lab picture { background: var(--black); }
-  @media (orientation: landscape) {
-    .menu:has(.is-lab.is-up) { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
-    .menu .is-up picture { opacity: 1; } .menu .is-up strong { color: var(--accent); } .menu img { scale: 1.05; transition: scale 1.6s var(--ease); transform-origin: 72% 60%; } .menu .is-up img { scale: 1; }
-    .menu .is-film { --veil: radial-gradient(75% 58% at 0 100%, #fff 28%, #fff0); } .menu .is-lab { --veil: linear-gradient(90deg, #0f0f0fe6 14%, #0f0f0f00 42%); }
-  }
   .menu-foot, .menu-foot p { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; } .menu-foot { padding-top: clamp(0.3rem, 1.6svh, 1.2rem); }
   @media (hover: hover) { .menu-top button:hover { color: var(--accent); } .menu li a:hover strong { translate: 0.12em; } }
-  /* Upright, on a phone or a tablet: every line stands in front of its own scene, from edge to edge, and the first one begins under the name. */
+  /* One is picked: the words step aside, the picked one last, and leave the stage to him. */
+  .menu.is-going { pointer-events: none; } .menu.is-going :is(.menu-top, .menu-foot, li) { opacity: 0; translate: -1.6rem 0; transition: opacity 0.3s ease, translate 0.5s var(--ease); } .menu.is-going li.is-up { transition-delay: 0.22s; } .menu.is-going .menu-scene::after { opacity: 0; }
+  /* Upright, on a phone or a tablet: a short list at the top, what it means at its right edge, and under it the whole scene. */
   @media (orientation: portrait) {
-    .menu { padding-bottom: clamp(0.7rem, 2.6svh, 2rem); }
-    .menu li { position: relative; isolation: isolate; } .menu li.is-lab { --bg: var(--black); --ink: var(--white); color: var(--ink); }
-    .menu li a { gap: 0.25rem; } .menu li strong { font-size: clamp(2.1rem, 6.6svh, 5.4rem); line-height: 1; } .menu li a > span { max-width: 60%; font-size: clamp(0.9375rem, 2.6vw, 1.375rem); }
-    .menu picture { opacity: 1; } .menu .is-film picture { top: calc(-1 * var(--bar)); }
-    .menu .is-film { --veil: radial-gradient(72% 74% at 0 100%, #fffffff2 45%, #fff0); } .menu .is-work { --veil: linear-gradient(90deg, #fff 50%, #fff0 60%); } .menu .is-contact { --veil: linear-gradient(0deg, #fff 2%, #fff0 26%); } .menu .is-lab { --veil: linear-gradient(90deg, #0f0f0f 38%, #0f0f0f00 72%); }
-    .menu-foot { padding-top: 0.2rem; justify-content: space-between; } .menu-foot p { column-gap: 1.2rem; }
+    .menu { grid-template-rows: auto auto 1fr; padding-bottom: clamp(0.6rem, 2.2svh, 2rem); }
+    .menu li a { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; padding-block: clamp(0.15rem, 0.55svh, 0.6rem); } .menu li strong { font-size: clamp(2rem, 5.6svh, 3.7rem); line-height: 1.08; } .menu li a > span { justify-self: end; max-width: 21em; font-size: clamp(0.8125rem, 1.7svh, 1.25rem); line-height: 1.25; text-align: right; }
+    .menu-scene img { object-position: 50% 100%; } .menu-foot { align-self: end; justify-content: space-between; } .menu-foot p { column-gap: 1.2rem; }
+    .menu-scene:is(.is-film, .is-work, .is-lab, .is-contact) { --veil: linear-gradient(0deg, var(--ground) 5%, color-mix(in srgb, var(--ground) 82%, transparent) 13%, transparent 24%); }
   }
-  @media (min-width: 48rem) and (orientation: portrait) { .menu li a > span { max-width: 38%; } }
   @media (max-width: 47.99rem) and (orientation: portrait) { .menu-foot { display: grid; font-size: clamp(0.8rem, 3.9vw, 1.0625rem); } .menu-foot p { flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; } .menu-foot .link { white-space: nowrap; } }
-  @media (max-width: 21.9rem) and (orientation: portrait) { .menu-foot { font-size: 0.75rem; } }
+  @media (max-width: 47.99rem) and (orientation: portrait) { .menu li a > span { max-width: 12.5em; } }
+  @media (max-width: 21.9rem) and (orientation: portrait) { .menu-foot, .menu li a > span { font-size: 0.75rem; } }
   /* A phone on its side. */
   @media (max-height: 27rem) and (orientation: landscape) { .menu { padding-bottom: 0.6rem; } .menu li a { gap: 0; } .menu li a > span { font-size: 0.8125rem; } .menu-foot { flex-wrap: nowrap; font-size: 0.9375rem; } .menu-foot p { flex-wrap: nowrap; gap: 0 1.1rem; } }
 </style>

@@ -2,7 +2,7 @@ import { type Group, Mesh, PlaneGeometry, ShadowMaterial, Vector3 } from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { asset } from "../../lib/asset";
-import { clamp, motion } from "../util";
+import { clamp, covered, motion } from "../util";
 import { play as chime } from "../SoundEngine";
 import { type Act, Actor, bodyUniforms } from "./Actor";
 import { Camera } from "./Camera";
@@ -159,14 +159,14 @@ export async function mountFilm(host: HTMLElement) {
       return xs.length ? { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) } : null;
     },
     yOf, resetSlide() { him.slide = 0; },
-    /** For the pictures of the menu, which look at the same scenes from a little to the side. */
-    get lens() { return f.cam.lens; },
+    /** For scripts/menu_stills.mjs, which holds the film and directs him by hand. */
+    get lens() { return f.cam.lens; }, get cast() { return { f, him, twin, fx, scenes, stage, motion }; },
   });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stats.lost++; });
 
   let frames = 0, since = performance.now(), gate = Infinity, lag = 0, rest: ((dt: number) => boolean) | null = null;
   const frame = () => {
-    if (motion.paused) return;
+    if (motion.paused || covered.on) return;
     S = page.S;
     const dt = page.dt, step = director.update(dt, S);
     stageIs.behind = director.wanted > director.k;

@@ -16,6 +16,14 @@
     else if (lens) to = "work/";
     if (to) { location.replace(base + to); return; }
   }
+  // Somebody who comes from the menu brings its scene along: it lies over the page until arrive.ts lifts it.
+  try {
+    var via = JSON.parse(sessionStorage.getItem("via") || "null"); sessionStorage.removeItem("via");
+    if (via && Date.now() - via.at < 8000 && /^data:image\/jpeg;base64,[\w+/=]+$/.test(via.picture)) {
+      d.style.setProperty("--via", "url(" + via.picture + ")"); d.dataset.via = via.id;
+      setTimeout(function () { delete d.dataset.via; d.style.removeProperty("--via"); }, 6000);
+    }
+  } catch (e) {}
   // The sky over the visitor's own roof: day from 6, sunset from 17, night from 19 o'clock. ?sky=day|sunset|night overrides it.
   var hour = new Date().getHours();
   d.dataset.sky = asked === "day" || asked === "sunset" || asked === "night" ? asked : hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 19 ? "sunset" : "night";

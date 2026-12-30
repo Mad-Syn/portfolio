@@ -153,6 +153,6 @@ export function startTimeline() {
     if (!el) return;
     e.preventDefault();
     history.replaceState(null, "", id === "top" ? location.pathname + location.search : `#${id}`);
-    setTimeout(() => scrollToY(id === "top" ? 0 : el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * page.h), 30);
+    setTimeout(() => scrollToY(id === "top" ? 0 : el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * page.h, !!document.documentElement.dataset.via), 30);
   });
 }

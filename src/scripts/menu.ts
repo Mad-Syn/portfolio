@@ -1,5 +1,6 @@
+import { cover, lift, send, uncover } from "./arrive";
 import { tick } from "./SoundEngine";
-import { $, $$, onlyOverlay } from "./util";
+import { $, $$, covered, onlyOverlay, reducedMotion } from "./util";
 
 let shut = () => {};
 /** One overlay at a time: any dialog that opens closes the menu. */
@@ -7,18 +8,25 @@ export const closeMenu = () => shut();
 
 export function initMenu() {
   const menu = $("[data-menu]")!, toggle = $<HTMLButtonElement>("[data-menu-toggle]")!, close = $<HTMLButtonElement>("[data-menu-close]")!;
-  // The picture beside the list belongs to the line last pointed at; at first, to the page that is open.
-  const lines = $$("li", menu), here = Math.max(0, lines.findIndex((l) => l.querySelector("[aria-current]")));
-  const show = (i: number) => lines.forEach((l, k) => l.classList.toggle("is-up", k === i));
-  lines.forEach((l, i) => { l.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(i); }); l.addEventListener("focusin", () => show(i)); });
-  // The pictures are fetched when a hand comes near the button, so that they are there when the menu opens.
-  const fetchAll = () => $$<HTMLImageElement>("img", menu).forEach((i) => (i.loading = "eager"));
-  toggle.addEventListener("pointerenter", fetchAll, { once: true }); toggle.addEventListener("focus", fetchAll, { once: true });
+  const lines = $$("[data-line]", menu), here = $("[aria-current]", menu)?.closest<HTMLElement>("[data-line]") ?? lines[0];
+  // The scenes are fetched when a hand comes near the button, so that they are there when the menu opens.
+  let scenes: Promise<typeof import("./menu-scene")> | null = null, wait = 0, going = false;
+  const near = () => (scenes ??= import("./menu-scene"));
+  toggle.addEventListener("pointerenter", near, { once: true }); toggle.addEventListener("focus", near, { once: true });
+  const mark = (line: HTMLElement) => lines.forEach((l) => l.classList.toggle("is-up", l === line));
+  /** The scene of one line comes up. Lines the pointer only passes do not count. */
+  const show = (line: HTMLElement, pause = 0) => { if (going) return; mark(line); clearTimeout(wait); wait = window.setTimeout(() => void near().then((s) => { if (!menu.hidden && !going) { s.show(line.dataset.line!); s.loadRest(); } }), pause); };
+  // The pages themselves are fetched while the menu is open.
+  const ahead = () => { if (ahead.done) return; ahead.done = true; for (const l of lines) { const a = $<HTMLAnchorElement>("a", l)!; if (a.pathname === location.pathname) continue; const p = document.createElement("link"); p.rel = "prefetch"; p.href = a.href.split("#")[0]; document.head.append(p); } }; ahead.done = false;
+  lines.forEach((l) => { l.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(l, 90); }); l.addEventListener("focusin", () => show(l)); });
+
   const set = (open: boolean, back = true) => {
     if (open === !menu.hidden) return;
-    if (open) { fetchAll(); show(here); }
     if (open) onlyOverlay();
-    menu.hidden = !open;
+    menu.hidden = !open; going = false; menu.classList.remove("is-going"); clearTimeout(wait);
+    if (open) { show(here); ahead(); } else void scenes?.then((s) => { if (menu.hidden) s.rest(); });
+    // What is drawn under the menu cannot be seen.
+    covered.on = false; if (open) setTimeout(() => (covered.on = !menu.hidden), 420);
     toggle.setAttribute("aria-expanded", String(open));
     dispatchEvent(new CustomEvent("overlay"));
     tick(open ? "open" : "shut");
@@ -28,7 +36,32 @@ export function initMenu() {
   shut = () => set(false, false);
   toggle.addEventListener("click", () => set(!!menu.hidden));
   close.addEventListener("click", () => set(false));
-  menu.addEventListener("click", (e) => { if ((e.target as Element).closest("a")) set(false, false); });
+
+  /**
+   * A line is picked: the words step aside and he sets off. To the film and to Work he jumps up and away, because there he falls from the sky himself.
+   * At the desk and in the Lab he arrives while the menu is still open. Then the page begins under the scene, and the scene gives way.
+   */
+  let passing = false;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  async function go(link: HTMLAnchorElement, line: HTMLElement) {
+    const id = line.dataset.line!, stay = link.pathname === location.pathname && !!window.__film, s = await near();
+    if (going || menu.hidden) return; going = true; clearTimeout(wait); mark(line); menu.classList.add("is-going");
+    const falls = !stay && (id === "film" || id === "work"), was = s.isUp(id);
+    if (falls && was) await Promise.all([s.jump(), sleep(420)]); else { s.show(id, !falls); await sleep(falls ? 860 : was ? 420 : 1350); }
+    if (menu.hidden) return;
+    const picture = s.picture();
+    if (!stay) { if (picture) send(id, picture); location.href = link.href; return; }
+    if (picture) cover(id, picture); passing = true; link.click(); passing = false; setTimeout(lift, 200);
+  }
+  menu.addEventListener("click", (e) => {
+    const link = (e.target as Element).closest("a"), line = link?.closest<HTMLElement>("[data-line]"); if (!link) return;
+    if (!line || passing || reducedMotion() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return set(false, false);
+    e.preventDefault(); e.stopPropagation(); void go(link, line);
+  });
+  // Somebody who comes back finds the page, not the menu that led away from it.
+  addEventListener("pageshow", (e) => { if (e.persisted) { set(false, false); uncover(); } });
+  lift();
+
   document.addEventListener("pointerdown", (e) => { const t = e.target as Element; if (!menu.hidden && !menu.contains(t) && !toggle.contains(t)) set(false, false); });
   addEventListener("keydown", (e) => {
     if (menu.hidden) return;

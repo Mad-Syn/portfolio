@@ -29,7 +29,7 @@
 @media (max-aspect-ratio: 20 / 19) and (max-width: 50rem) { :root { --bar: 60px; } } @media (max-height: 27rem) { :root { --bar: 48px; } }
 [data-tone="dark"], .on-black { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
 /* Greys are mixed from the ink and the ground of the surface they lie on, so every surface mixes its own. */
-:root, .on-black, .menu, .menu li, dialog { --muted: color-mix(in srgb, var(--ink) 68%, var(--bg)); --line: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
+:root, .on-black, .menu, dialog { --muted: color-mix(in srgb, var(--ink) 68%, var(--bg)); --line: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
 
 html { background: var(--bg); color: var(--ink); overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--font-sans); font-size: var(--fs-body); font-weight: 500; line-height: 1.5; letter-spacing: -0.012em; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip; }
@@ -64,6 +64,12 @@ main { display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: fixed; top: 0; left: 0; z-index: 80; padding: 1rem 1.4rem; background: var(--black); color: var(--white); font-weight: 600; transform: translateY(-110%); }
 .skip:focus { transform: none; }
+
+/* The scene of the menu that was picked, over the page it leads to. */
+[data-via] body::before { content: ""; position: fixed; inset: 0; z-index: 70; background: #fff var(--via) 50% 50% / 100% 100% no-repeat; pointer-events: none; transform-origin: 70% 60%; } [data-via="lab"] body::before { background-color: var(--black); }
+[data-via-off] body::before { opacity: 0; scale: 1.05; transition: opacity 0.65s ease, scale 0.75s var(--ease); }
+/* At the end of the film the desk stands in the middle: it slides there. */
+@media (orientation: landscape) { [data-via="contact"][data-via-off] body::before { background-position: -23vw 50%; scale: 1; transition: opacity 0.45s ease 0.22s, background-position 0.7s var(--ease); } }
 
 /* ── Dialogs and the short message ─────────────────────────────────────── */
 dialog { margin: auto; padding: 0; border: 0; max-width: none; max-height: none; color: inherit; background: none; }
