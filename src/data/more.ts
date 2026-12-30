@@ -14,7 +14,7 @@ export interface More { parts: Part[]; did: string[]; result: string[]; facts: [
 /** One line of the profile, as in a CV. `project` leads to a project, and to its abstract where there is one. */
 export interface Row { when: string; what: string; did: string[]; project?: string; link?: [label: string, href: string]; logo?: Logo }
 export type Section = [title: string, rows: Row[]] | [title: string, facts: [label: string, text: string][]];
-/** One leaf of the profile: a word in its row of tabs, and two columns. */
+/** One leaf of the profile: its word at the left of the card, and its parts, which stand one below the other. */
 export interface Leaf { id: string; tab: string; columns: Section[][] }
 
 export const about = {
