@@ -59,6 +59,8 @@ main { display: block; }
 /* The one control of this site: a word with a line under it. */
 .link { display: inline; font-weight: 600; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; padding-block: 0.7rem 3px; transition: background-size 0.45s var(--ease), color 0.2s; }
 @media (hover: hover) { .link:hover { background-size: 0 1.5px; background-position: 100% 100%; } }
+/* A short cyan stretch of that line says which one of how many is up. */
+.track { --at: 0; --of: 1; } .track::before { content: ""; position: absolute; left: 0; top: -1.5px; width: calc(100% / var(--of)); height: 2px; background: var(--cyan); transform: translateX(calc(100% * var(--at))); transition: transform 0.6s var(--ease), width 0.6s var(--ease); pointer-events: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: fixed; top: 0; left: 0; z-index: 80; padding: 1rem 1.4rem; background: var(--black); color: var(--white); font-weight: 600; transform: translateY(-110%); }
 .skip:focus { transform: none; }

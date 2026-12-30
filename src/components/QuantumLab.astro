@@ -1,20 +1,18 @@
 ---
 // Same model and thesis data as since V6. The solver runs in rust-engine/.
 import data from "../data/quantum.generated.json";
-import { asset } from "../lib/links";
 const widths = Object.entries(data.widths).map(([n, w]) => ({ n, nm: w.nm }));
 ---
 <div class="lab-split" data-quantum>
-  <canvas class="lab-plot" data-q-canvas role="img" aria-label="Transmission against energy for a MoS₂ 1T/2H/1T ribbon. The values beside the plot follow the controls."></canvas>
+  <div class="lab-figure"><canvas class="lab-plot" data-q-canvas role="img" aria-label="Transmission against energy for a MoS₂ 1T/2H/1T ribbon. The values beside the plot follow the controls."></canvas></div>
   <div class="lab-side">
-    <p class="lab-g"><span class="huge num" data-q-g>68.057 µS</span></p>
-    <p class="lab-row"><span data-q-regime data-tone="gap">2H gap</span><span class="num">T <span data-q-t>1.757</span></span></p>
+    <div class="lab-read"><p class="lab-g num" data-q-g>68.057 µS</p><p class="lab-regime"><span data-q-regime data-tone="gap">2H gap</span>, <span class="num">T&nbsp;=&nbsp;<span data-q-t>1.757</span></span></p></div>
     <label><span>Fermi energy <output class="num" data-q-e>0.000 eV</output></span><input type="range" class="range" min="-0.6" max="0.6" step="0.005" value="0" data-q-energy aria-label="Fermi energy in electronvolts" /></label>
-    <label><span>2H channel length <output class="num" data-q-lnm>3.8 nm</output></span><input type="range" class="range" min="6" max="50" step="1" value="12" data-q-length aria-label="2H channel length in unit cells" /></label>
+    <label><span>Channel length <output class="num" data-q-lnm>3.8 nm</output></span><input type="range" class="range" min="6" max="50" step="1" value="12" data-q-length aria-label="2H channel length in unit cells" /></label>
     <div class="lab-row"><span>Ribbon width <output class="num" data-q-wnm>3.22 nm</output></span>
       <span class="picks" role="group" aria-label="Ribbon width, number of atomic rows">{widths.map((w) => <button type="button" class="num" data-q-width={w.n} aria-pressed={w.n === "12" ? "true" : "false"}><span>{w.n}</span><span class="sr"> rows, {w.nm} nm</span></button>)}</span>
     </div>
-    <p class="lab-links"><button type="button" class="link" data-q-reset>Thesis benchmark</button><button type="button" class="link" data-q-zoom aria-pressed="false">Compare with Kwant</button><a class="link" href={asset("work/mos2-thesis/")}>Read the thesis</a></p>
-    <p class="small">G = e²/h · T, calibrated to 68.057 µS. Solved in <span data-q-solver>your browser</span>, <span class="num" data-q-ms></span> per curve.</p>
+    <p class="lab-links"><button type="button" class="link" data-q-zoom aria-pressed="false">Compare with Kwant</button><button type="button" class="link" data-q-reset>Reset</button></p>
+    <p class="lab-note"><span class="lab-calibrated">G = e²/h · T, calibrated to 68.057 µS. </span>Solved in <span data-q-solver>your browser</span>, <span class="num" data-q-ms></span> per curve.</p>
   </div>
 </div>

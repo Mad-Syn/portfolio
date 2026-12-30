@@ -23,8 +23,6 @@ body:has(.work) .bar { position: fixed; }
 .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.6rem; margin-top: 0.5rem !important; }
 /* The ring and the wall end in two rows with one job each: the upper one turns the page, the lower one, under a line, leads elsewhere. */
 .foot { --row: 3.4rem; } .foot > button, .foot .names { margin-bottom: var(--row); } .foot .more { position: absolute; inset: auto 0 0; margin: 0 !important; border-top: 1px solid var(--line); } .round:not(.people) .more { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: start; } .round:not(.people) .more > :last-child { justify-self: end; }
-/* A short cyan stretch of that line says which one of how many is up. */
-.track { --at: 0; --of: 1; } .track::before { content: ""; position: absolute; left: 0; top: -1.5px; width: calc(100% / var(--of)); height: 2px; background: var(--cyan); transform: translateX(calc(100% * var(--at))); transition: transform 0.6s var(--ease), width 0.6s var(--ease); pointer-events: none; }
 .js:not(.no-shelf) .show-links [data-to] { display: none; }
 .people-head { position: absolute; inset: calc(var(--bar) + 0.6svh) var(--edge) auto; text-align: center; } .kinds { display: flex; justify-content: center; gap: 0 1.5rem; margin-top: 0.35rem !important; } .kinds button { padding: 0.25rem 0; font-weight: 550; color: var(--muted); opacity: 0.72; transition: color 0.25s, opacity 0.25s; } .kinds button:hover { opacity: 1; } .kinds [aria-pressed="true"] { color: var(--ink); opacity: 1; font-weight: 700; }
 .people-title { font-size: clamp(1.35rem, 0.9rem + 1.2vw, 2.1rem); font-weight: 550; letter-spacing: -0.035em; line-height: 1.1; } .people .name h3 { font-size: clamp(1.9rem, min(3.4vw, 5.4svh), 3.4rem); }

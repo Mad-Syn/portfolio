@@ -49,7 +49,8 @@ const CODE = [
 function windowCanvas() {
   const W = 1024, H = 640, c = document.createElement("canvas"), g = c.getContext("2d")!;
   c.width = W; c.height = H;
-    g.fillStyle = "#0f0f0f"; g.fillRect(0, 0, W, H);
+  g.beginPath(); g.roundRect(0, 0, W, H, 30); g.clip();
+  g.fillStyle = "#0f0f0f"; g.fillRect(0, 0, W, H);
   g.fillStyle = "#1f2224"; g.fillRect(0, 0, W, 74);
   ["#ffffff", "#8d9599", "#1f9ab8"].forEach((f, i) => { g.fillStyle = f; g.beginPath(); g.arc(44 + i * 40, 37, 11, 0, 7); g.fill(); });
   g.font = '500 26px "Plus Jakarta Sans Variable"'; g.fillStyle = "#b6bcbf"; g.textAlign = "center"; g.fillText("genie.frag", W / 2, 46); g.textAlign = "left";
@@ -60,7 +61,7 @@ function windowCanvas() {
     g.fillStyle = code ? "#ffffff" : "#8d9599"; g.fillText(line, 104, y);
     if (line.startsWith("float")) { g.fillStyle = "#1f9ab8"; g.fillText("float", 104, y); }
   });
-  g.strokeStyle = "rgba(255,255,255,.24)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, H - 3);
+  g.strokeStyle = "rgba(255,255,255,.24)"; g.lineWidth = 3; g.beginPath(); g.roundRect(1.5, 1.5, W - 3, H - 3, 29); g.stroke();
   return c;
 }
 

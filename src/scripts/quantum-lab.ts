@@ -32,9 +32,7 @@ export function initQuantumLab(engine: Engine) {
   };
   let ink: Record<string, string> = {};
   const theme = () => {
-    const css = getComputedStyle(root);
-    ink = Object.fromEntries(["ink", "muted", "line", "cyan"].map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
-    Object.assign(ink, { soft: "rgba(31,154,184,.20)", muted: "#a7adb0", line: "#2c2f31", edge: "#6d7376", well: "#0f0f0f" });
+    ink = { ink: "#0f0f0f", cyan: "#1f9ab8", soft: "rgba(31,154,184,.15)", muted: "#5c6468", line: "#e4e9eb", edge: "#9aa5aa", well: "#ffffff" };
   };
 
   /* ── Carriers, a snapshot: of those that reach the 2H channel, the share T / channels is in it or past it, the rest is on its way back.
@@ -44,16 +42,19 @@ export function initQuantumLab(engine: Engine) {
     const u = (i + 0.5) / CARRIERS, back = ((i * 7) % CARRIERS) / CARRIERS >= pass;
     return { x: back ? a * (0.04 + 0.90 * ((i * 0.618) % 1)) : u, back, lane: (i * 0.618 + 0.21) % 1 };
   };
+  /** Left and right end of the axis. */
+  const sides = () => (W < 460 ? [22, W - 34] : [34, W - 46]);
   const barrier = () => { const half = 0.06 + (state.cells / 50) * 0.24; return [0.5 - half, 0.5 + half]; };
 
   const draw = () => {
     if (!W) return;
-    const small = W < 460, L = small ? 34 : 46, R = W - (small ? 42 : 58), stripY = H * (small ? 0.06 : 0.09), stripH = H * 0.15, under = stripY + stripH + 16, T0 = Math.max(H * 0.36, under + 28), B = H - (small ? 34 : 42);
+    const small = W < 460, [L, R] = sides(), /* Where there is little room, the curve gets all of it. */ strip = H > 230, stripY = 2, stripH = clamp(H * 0.13, 20, 74), under = stripY + stripH + 17, T0 = strip ? under + (small ? 26 : 40) : 24, B = H - (small ? 32 : 42);
     const X = (e: number) => L + ((e / span() + 1) / 2) * (R - L), Y = (t: number) => B - (t / TOP) * (B - T0);
     ctx.clearRect(0, 0, W, H);
-    ctx.font = `${small ? 10.5 : 12}px "JetBrains Mono Variable", monospace`;
+    const font = (px: number) => { ctx.font = `500 ${px}px "JetBrains Mono Variable", monospace`; }; font(small ? 11 : 13);
 
     // Device: 1T lead | 2H channel | 1T lead
+    if (strip) {
     const [a, b] = barrier(), sx = (u: number) => L + u * (R - L);
     ctx.fillStyle = ink.soft;
     ctx.beginPath(); ctx.rect(L, stripY, R - L, stripH); ctx.fill();
@@ -71,9 +72,10 @@ export function initQuantumLab(engine: Engine) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = ink.muted; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     ctx.fillText("1T lead", sx(a / 2), under); ctx.fillText("2H", sx(0.5), under); ctx.fillText("1T lead", sx((1 + b) / 2), under);
+    }
 
     // One scale, two units: T on the left, the same height as G on the right.
-    ctx.textBaseline = "middle";
+    ctx.fillStyle = ink.muted; ctx.lineWidth = 1; ctx.textBaseline = "middle";
     for (let t = 0; t <= 3; t++) {
       ctx.strokeStyle = t ? ink.line : ink.edge;
       ctx.beginPath(); ctx.moveTo(L, Math.round(Y(t)) + 0.5); ctx.lineTo(R, Math.round(Y(t)) + 0.5); ctx.stroke();
@@ -87,7 +89,8 @@ export function initQuantumLab(engine: Engine) {
       const e = f * span();
       ctx.fillText(state.zoom ? `${Math.round(e * 1000)}`.replace("-", "−") : e.toFixed(1).replace("-", "−"), X(e), B + 17);
     }
-    ctx.fillText(state.zoom ? "E − EF, meV" : "E − EF, eV", X(0), B + (small ? 30 : 34));
+    // E − E_F: the F stands a little lower, as in the thesis.
+    { const y = B + (small ? 30 : 37), unit = state.zoom ? ", meV" : ", eV", px = small ? 11 : 13, a = ctx.measureText("E − E").width, c = ctx.measureText(unit).width, f = a * 0.15, x = X(0) - (a + f + c) / 2; ctx.textAlign = "left"; ctx.fillText("E − E", x, y); font(px * 0.72); ctx.fillText("F", x + a + 1, y + px * 0.24); font(px); ctx.fillText(unit, x + a + f, y); ctx.textAlign = "center"; }
 
     // The calibrated window, so the rest reads as extrapolation.
     if (!state.zoom) {
@@ -183,7 +186,7 @@ export function initQuantumLab(engine: Engine) {
 
   // Dragging across the plot moves the Fermi level. Vertical swipes still scroll the page.
   const point = (ev: PointerEvent) => {
-    const r = canvas.getBoundingClientRect(), small = W < 460, L = small ? 34 : 46, R = W - (small ? 42 : 58);
+    const r = canvas.getBoundingClientRect(), [L, R] = sides();
     setE((((ev.clientX - r.left) - L) / (R - L) * 2 - 1) * span());
   };
   canvas.addEventListener("pointerdown", (ev) => { if (ev.button) return; canvas.setPointerCapture(ev.pointerId); point(ev); });

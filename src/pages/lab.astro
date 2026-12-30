@@ -1,5 +1,7 @@
 ---
+// Two exhibits, each on one whole screen, like Work: what you turn and what it changes are always in view together, also on a phone.
 import "../styles/page.css";
+import "../styles/lab.css";
 import Base from "../layouts/Base.astro";
 import Formula from "../components/Formula.astro";
 import GenieLab from "../components/GenieLab.astro";
@@ -7,32 +9,19 @@ import QuantumLab from "../components/QuantumLab.astro";
 import { asset } from "../lib/links";
 ---
 <Base title="Lab · Muhammad" description="Two things to play with: a MoS₂ transistor solved live in the browser by a Rust core, and the shader that pours windows into a Linux dock.">
-  <main id="main" class="page lab on-black">
-    <h1 class="huge">Lab.</h1>
-    <section id="quantum"><h2 class="large"><Formula text="Tune a MoS₂ transistor." /></h2><QuantumLab /></section>
-    <section id="genie"><h2 class="large">Pour a window into the dock.</h2><GenieLab /></section>
-    <a class="onward" href={`${asset("")}#contact`}><small>Next</small><strong class="huge">Contact</strong></a>
+  <main id="main" class="lab">
+    <section id="quantum" aria-labelledby="quantum-title">
+      <header><h1>Lab</h1><h2 id="quantum-title" class="lab-title"><Formula text="Tune a MoS₂ transistor." /></h2></header>
+      <QuantumLab />
+      <p class="lab-foot track" style="--of: 2"><a class="link" href={asset("work/")}>Work</a><a class="link" href={asset("work/mos2-thesis/")}>Read the thesis</a><a class="link" href="#genie">Next</a></p>
+    </section>
+    <section id="genie" aria-labelledby="genie-title">
+      <header><p class="lab-kicker">Lab</p><h2 id="genie-title" class="lab-title">Pour a window into the dock.</h2></header>
+      <GenieLab />
+      <p class="lab-foot track" style="--at: 1; --of: 2"><a class="link" href="#quantum">Back</a><a class="link" href={asset("work/wayland-desktop/")}>Read the case</a><a class="link" href={`${asset("")}#contact`}>Contact</a></p>
+    </section>
   </main>
 </Base>
-
-<style is:global>
-  html:has(main.lab) { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
-  .lab-split { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(17rem, 1fr); gap: 2rem clamp(2rem, 5vw, 5rem); margin-top: 2.2rem; align-items: start; }
-  .lab-plot { width: 100%; height: clamp(26rem, 62svh, 44rem); touch-action: pan-y; cursor: ew-resize; }
-  .lab-side { display: grid; gap: 1rem; }
-  .lab-side label { display: block; font-weight: 600; } .lab-side label > span, .lab-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; font-weight: 600; }
-  .lab-side output { color: var(--accent); }
-  .lab-side .lab-g .huge { font-size: clamp(2.6rem, 4.6vw, 5.4rem); white-space: nowrap; }
-  .lab-links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
-  .lab-side .small { margin: 0; }
-  .genie-screen { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: linear-gradient(160deg, #0b2a33, #1f9ab8 60%, #d9f1f7); }
-  .genie-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  .genie-dock { position: absolute; left: 50%; bottom: 2.5%; display: flex; gap: 0.5rem; padding: 0.4rem; background: var(--black); transform: translateX(-50%); }
-  .genie-dock > * { width: clamp(1.8rem, 3.4vw, 2.75rem); aspect-ratio: 1; background: color-mix(in srgb, var(--white) 26%, var(--black)); }
-  .genie-dock button { position: relative; box-shadow: none; outline: 1px solid var(--cyan); background: color-mix(in srgb, var(--cyan) calc(var(--fill, 0) * 100%), var(--black)); }
-  .genie-off { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; }
-  @media (max-width: 60rem) { .lab-split { grid-template-columns: minmax(0, 1fr); } .lab-plot { height: 26rem; } }
-</style>
 
 <script>
   import "../scripts/lab-page";

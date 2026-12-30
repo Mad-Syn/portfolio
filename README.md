@@ -2,7 +2,7 @@
 
 Muhammad's portfolio as a short film with one actor: "From atoms to code". He falls onto a sheet of MoS₂, runs his name into the atoms, hits a wall, passes it as a wave, climbs three projects and a podium with a silver medal in his hand, opens the one door he is allowed to open, fills a hall with 99 assistants, and its floor turns out to be a chip on his desk. Scrolling chooses the moment; what he does there runs in real time.
 
-The film is the home page; it says what came of things. `/work/` says how they were done, on three whole screens in one room. He says hello; then nine projects stand in a ring around him, each with the question it answers, and a click holds one up close for five or six short steps; then he turns round to look at photographs of the people, three at a time, with 13 certificates behind one link. Every one of these screens ends the same way: the upper row turns the page, a line carries a short cyan mark that says which one of how many is up, and the row below leads elsewhere. `/lab/` has two exhibits to play with.
+The film is the home page; it says what came of things. `/work/` says how they were done, on three whole screens in one room. He says hello; then nine projects stand in a ring around him, each with the question it answers, and a click holds one up close for five or six short steps; then he turns round to look at photographs of the people, three at a time, with 13 certificates behind one link. Every one of these screens ends the same way: the upper row turns the page, a line carries a short cyan mark that says which one of how many is up, and the row below leads elsewhere. `/lab/` has two exhibits to play with, each on one whole white screen, with what you turn and what it changes in view together.
 
 Three colours: white, black `#0f0f0f` and the cyan of his HIMASIKA ITS jacket, `#1f9ab8`. Small cyan words on white use `#137a95`, which reaches 4.5:1. Words are set in Plus Jakarta Sans, numbers in JetBrains Mono. There are no cards, pills, shadows or glass; a link is a word with a line under it.
 
@@ -36,7 +36,7 @@ The security headers exist twice, in `public/_headers` and in `vercel.json`. Cha
 | --- | --- |
 | Projects, certificates, awards, services, links, CV tracks | `src/data/profile.ts`, the only source of facts |
 | The few words of the film | `src/data/film.ts` |
-| Colours, type, spacing | `src/styles/global.css`; the film's layout in `film.css`, the other pages in `page.css` |
+| Colours, type, spacing | `src/styles/global.css`; the film's layout in `film.css`, Work in `work.css`, the Lab in `lab.css`, what they share in `page.css` |
 | What happens in a scene, and what it causes | `src/scripts/film/scenes/01…08` |
 | Where the camera is, wide and tall | `src/scripts/film/keys.ts` |
 | How long a scene lasts, when its words show, how fast the page may travel | `src/scripts/film/pace.ts` |

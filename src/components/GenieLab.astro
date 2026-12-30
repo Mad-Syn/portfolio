@@ -1,18 +1,17 @@
 ---
 // The desktop's genie.frag, line for line.
-import { asset } from "../lib/links";
 const presets = [{ label: "Default", ms: 840 }, { label: "Snappy", ms: 320 }, { label: "Slow", ms: 1200 }];
 ---
 <div class="lab-split" data-genie>
-  <div class="genie-screen">
+  <div class="genie-room"><div class="genie-screen">
     <canvas data-genie-canvas tabindex="0" role="img" aria-label="A small desktop window you can drag. Arrow keys move it, Enter pours it into the dock along an S-curve."></canvas>
     <div class="genie-dock"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><button type="button" data-genie-slot aria-label="Restore the window from the dock"></button></div>
     <p class="genie-off" hidden>This exhibit needs WebGL, which this browser has turned off.</p>
-  </div>
+  </div></div>
   <div class="lab-side">
-    <p>Drag the window, or let it go near the dock. The funnel pinches at 36 % of the way, and its tip lands at 40 %.</p>
+    <p class="lab-say">Drag the window, or let it go near the dock. The funnel pinches at 36 % of the way, and its tip lands at 40 %.</p>
     <div class="lab-row"><span>Speed</span><span class="picks" role="group" aria-label="Animation speed">{presets.map((s, i) => <button type="button" data-genie-ms={s.ms} aria-pressed={i ? "false" : "true"}><span>{s.label}</span></button>)}</span></div>
     <label><span>By hand <output class="num" data-genie-phase>open</output></span><input type="range" min="0" max="1000" value="0" class="range" data-genie-range aria-label="Animation progress" /></label>
-    <p class="lab-links"><button type="button" class="link" data-genie-toggle>Minimize</button><a class="link" href={asset("work/wayland-desktop/")}>Read the case</a></p>
+    <p class="lab-links"><button type="button" class="link" data-genie-toggle>Minimize</button></p>
   </div>
 </div>
