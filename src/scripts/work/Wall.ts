@@ -11,8 +11,8 @@ const grow = (t: number) => t * t * (3 - 2 * t);
 const R = 1.19, MID = 0.51, BEND = R * 1.25 - Math.sqrt((R * 1.25) ** 2 - 0.25);
 /** How the wall hangs, in metres: the height of its middle on the screen, the width in front, the width of all others, the air between two, and the way from the front to the next place. */
 interface Hang { y: number; front: number; side: number; gap: number; apart: number }
-/** Half of the window's width and the margin of the page, the free band between the words (its middle and height), all in metres; and whether there is room for one photograph only. */
-export interface Space { half: number; edge: number; mid: number; high: number; one: boolean }
+/** Half of the window's width and the margin of the page, the free band between the words (its middle and height), how far down he may sit above the Back button and beside it, and where that button ends, all in metres; and whether there is room for one photograph only. */
+export interface Space { half: number; edge: number; mid: number; high: number; low: number; lower: number; back: number; one: boolean }
 
 /** Stands in until a photograph has arrived, so that the shader for photographs is ready long before. */
 const blank = new DataTexture(new Uint8Array(4), 1, 1); blank.colorSpace = SRGBColorSpace; blank.needsUpdate = true;
@@ -46,14 +46,20 @@ export class Wall {
    * The photograph in front takes what the words leave free. Its two neighbours reach exactly to the margins of the page, where the name and the menu begin,
    * and it makes room for them if it has to. On a tall screen it is as wide as the words, and they wait outside.
    */
-  fit({ half, edge, mid, high, one }: Space, away: number) {
+  fit({ half, edge, mid, high, low, lower, back, one }: Space, away: number) {
     const gap = one ? 0.16 : 0.075, seen = Math.max(0.5, Math.min(high * (4 / 3), (half - edge) * 2)); let front = (seen * away) / (away - seen * (R - MID - BEND));
-    /** Where the outer edge of a neighbour of this width lands on the screen. */
-    const outer = (side: number) => { const b = (0.5 + gap + side / 2) / R, x = R * Math.sin(b) + (side / 2) * Math.cos(b), z = MID - R * Math.cos(b) + (side / 2) * Math.sin(b); return (x * front * away) / (away - z * front); };
+    /** Where an edge of a neighbour of this width lands on the screen, the outer one or (-1) the inner one, and how large a metre is there. */
+    const rim = (side: number, s = 1) => { const b = (0.5 + gap + side / 2) / R, z = MID - R * Math.cos(b) + ((s * side) / 2) * Math.sin(b), m = (front * away) / (away - z * front); return { x: (R * Math.sin(b) + ((s * side) / 2) * Math.cos(b)) * m, m }; }, outer = (side: number) => rim(side).x;
     let lo = 0.36, hi = 0.56; if (!one) for (let i = 0; i < 40 && outer(lo) > half - edge; i++) front *= 0.98;
     for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (outer(m) < half - edge) lo = m; else hi = m; }
     const side = lo * front; this.place = { y: mid, front, side, gap: gap * front, apart: (front + side) / 2 + gap * front };
+    // He sits below the left neighbour, in line with it, and looks at the photographs. In a low window there is more room beside it, at the margin.
+    const o = rim(lo), i = rim(lo, -1), air = 0.3, x = (o.x + i.x) / 2, room = mid - 0.375 * lo * o.m - air, size = (s: { w: number; h: number }) => Math.min(s.w / 2.83, s.h / 2.25, 1.05);
+    const at = [{ x, low, w: o.x - i.x, h: room - low }, { x, low: lower, w: Math.min(o.x - i.x, 2 * (back - air / 2 - x)), h: room - lower }, { x: (half - edge + o.x) / 2, low, w: half - edge - o.x - air, h: mid + high / 2 - low }].reduce((a, b) => (size(b) > size(a) ? b : a));
+    this.seat = { x: -at.x, low: at.low, size: Math.max(0.001, size(at)) };
   }
+  /** Where he sits on this screen, and how large he is, seen at the middle of the ring. */
+  seat = { x: -6, low: -4, size: 0.9 };
   /** Way along the circle to a photograph `off` places from the front. In every moment of a turn there is the same air between two of them, because what one loses in width the next one gains. */
   private way(off: number) {
     const { front, side, gap, apart } = this.place, n = Math.abs(off), v = n - 1;

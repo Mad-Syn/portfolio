@@ -21,7 +21,8 @@ const margin = () => parseFloat(getComputedStyle(bar).paddingLeft);
 /** Around the photographs the air grows with the window. */
 const air = () => Math.max(AIR, innerHeight * 0.026);
 const AIR = 12, bar = $("[data-bar]")!, hi = $(".hi")!, head = $(".people-head")!;
-const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as HTMLElement, hi) - AIR] as Band, ring: [bar.offsetHeight, topOf($(".names", ring)!, ring) - AIR] as Band, wall: [endOf(head, wall) + air(), topOf($(".names", wall)!, wall) - air()] as Band });
+const seat = (): [number, number, number] => { const back = $("[data-turn]", wall)!, r = back.getBoundingClientRect(); return [topOf(back, wall) - air(), endOf(back, wall) - 2, r.right]; };
+const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as HTMLElement, hi) - AIR] as Band, ring: [bar.offsetHeight, topOf($(".names", ring)!, ring) - AIR] as Band, wall: [endOf(head, wall) + air(), topOf($(".names", wall)!, wall) - air()] as Band, seat: seat() });
 const room4 = (el: HTMLElement): Band | undefined => { if (!orbit?.tall) return; const s = shows[open], above = $(".picture", el) ?? $(".show-name", el), below = $(".say, .show-lead", el)!; return [(above ? endOf(above, s) : bar.offsetHeight) + AIR, topOf(below, s) - AIR]; };
 function measure() { if (!orbit) return; orbit.keep(bands(), margin()); if (open >= 0) { const el = steps()[step]; orbit.hold(pose(el), room4(el)); } }
 

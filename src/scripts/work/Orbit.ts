@@ -20,7 +20,7 @@ const a = new Vector3(), b = new Vector3(), q = new Quaternion(), still = new Qu
 /** What the words leave free, in pixels from the upper edge. */
 export type Band = [top: number, bottom: number];
 /** The free bands of the three screens. In the second one only the lower edge counts: things stand on it. */
-export interface Bands { hello: Band; ring: Band; wall: Band }
+export interface Bands { hello: Band; ring: Band; wall: Band; /** For him on the last screen: how far down he may sit above the Back button and beside it, and where that button ends. */ seat: [above: number, beside: number, end: number] }
 interface Item { id: string; deep: number; thing: Thing; group: Group; shade: ShadowMaterial; on: number; split: number; hover: number; x: number; y: number; r: number; z: number }
 
 /** Three screens in one room. He says hello; then everything he made stands around him, and one thing can be taken out and held up close; then he turns round, and photographs stand around the visitor. */
@@ -65,7 +65,7 @@ export class Orbit {
   /** A phone on its side: laid out like a wide window, but so low that everything has to be a little smaller. */
   get low() { return !this.tall && this.h < 432; }
   /** `edge` is the margin of the page. */
-  keep(bands: Bands, edge: number) { this.band = bands; const m = VIEW / this.h; this.wall.fit({ ...this.metres(bands.wall), half: (this.w * m) / 2, edge: edge * m, one: this.tall }, FAR); }
+  keep(bands: Bands, edge: number) { this.band = bands; const m = VIEW / this.h; this.wall.fit({ ...this.metres(bands.wall), half: (this.w * m) / 2, edge: edge * m, low: (0.5 - bands.seat[0] / this.h) * VIEW, lower: (0.5 - bands.seat[1] / this.h) * VIEW, back: (this.w / 2 - bands.seat[2]) * m, one: this.tall }, FAR); }
   /** Middle and height of a band in metres at the middle of the ring. */
   private metres([top, bottom]: Band) { return { mid: (0.5 - (top + bottom) / 2 / this.h) * VIEW, high: (Math.max(0, bottom - top) / this.h) * VIEW }; }
   /** The hand moves the ring or the wall by this many pixels, and lets go of it. */
@@ -134,10 +134,10 @@ export class Orbit {
     // Then the photographs: the visitor stands in the middle of them.
     this.wall.update(dt, this.hall * (1 - e), this.lens, w, h, this.deep);
 
-    // He starts beside his own words, slides to the middle of the ring, and leaves the last screen to the photographs.
-    const [l, r, lo, hi] = this.seat.frame, hello = bands ? this.metres(bands.hello) : { mid: 2.35, high: 3 }, alone = Math.min((tall ? half * 2.5 : half * 0.80) / (r - l), (tall ? hello.high : VIEW * 0.56) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), 0.8, k1);
-    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), half * -0.5, k1), sy = mix(mix(tall ? hello.mid : -0.1, tall ? base + 3.1 : short ? base + 3.85 : 1.30, k0), -8.5, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
-    this.seatGroup.visible = e < 0.97 && this.hall < 0.985; this.seatGroup.position.set(sx, sy, sz); this.seatGroup.scale.setScalar(k); this.seatGroup.rotation.y = back; this.seat.update(this.time, Math.min(1, this.time / 1.6));
+    // He starts beside his own words, slides to the middle of the ring, and at the end turns round to look at the photographs too. On a tall screen they have it to themselves: he would be as small as a stamp there.
+    const { seat } = this.wall, NEAR = (FAR - 2) / FAR, [l, r, lo, hi] = this.seat.frame, hello = bands ? this.metres(bands.hello) : { mid: 2.35, high: 3 }, alone = Math.min((tall ? half * 2.5 : half * 0.80) / (r - l), (tall ? hello.high : VIEW * 0.56) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), tall ? 0.8 : seat.size * NEAR, k1);
+    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), tall ? half * -0.5 : seat.x * NEAR, k1), sy = mix(mix(tall ? hello.mid : -0.1, tall ? base + 3.1 : short ? base + 3.85 : 1.30, k0), tall ? -8.5 : (seat.low + ((hi - lo) / 2) * seat.size) * NEAR, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
+    this.seatGroup.visible = e < 0.97 && !(tall && this.hall > 0.985); this.seatGroup.position.set(sx, sy, sz); this.seatGroup.scale.setScalar(k); this.seatGroup.rotation.y = back; this.seat.update(this.time, Math.min(1, this.time / 1.6));
     const { him } = this;
     if (him) {
       him.group.visible = this.seatGroup.visible;
