@@ -12,9 +12,9 @@ const picture = (id: string, small = "") => asset(`media/menu/${id}${small}.webp
   <div class="menu-top"><span>{profile.name}</span><button type="button" data-menu-close>Close</button></div>
   <ul>
     {pages.map((p) => (
-      <li class:list={[p.id === "film" && "is-full"]}><a href={p.href} aria-current={here(p)}>
+      <li class:list={[`is-${p.id}`]}><a href={p.href} aria-current={here(p)}>
         <strong data-gives>{p.label}</strong><span><Formula text={p.note.replace("-", "-\u2060")} /></span>
-        <picture><source media="(orientation: landscape)" srcset={picture(p.id)} /><img src={picture(p.id, "-s")} width="1200" height="1000" alt="" loading="lazy" decoding="async" /></picture>
+        <picture><source media="(orientation: portrait)" srcset={picture(p.id, "-s")} width="1200" height="400" /><img src={picture(p.id)} width="2000" height="1125" alt="" loading="lazy" decoding="async" /></picture>
       </a></li>
     ))}
   </ul>
@@ -25,36 +25,43 @@ const picture = (id: string, small = "") => asset(`media/menu/${id}${small}.webp
 </nav>
 
 <style is:global>
-  .menu { --tint: #eef6f8; position: fixed; inset: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr) auto; padding: 0 var(--edge) clamp(1.4rem, 4svh, 2.8rem); background: var(--white); color: var(--black); --bg: var(--white); --ink: var(--black); --accent: var(--cyan-ink); overflow-y: auto; animation: veil 0.25s ease; }
+  /* No frames and no rules: four words, and behind them the scene of the one that is pointed at, as large as the window. */
+  .menu { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr) auto; padding: 0 var(--edge) clamp(1.2rem, 3.6svh, 2.6rem); background: var(--bg); color: var(--ink); --bg: var(--white); --ink: var(--black); --accent: var(--cyan-ink); overflow: hidden auto; animation: veil 0.3s ease; transition: color 0.35s ease, background-color 0.35s ease; }
   @keyframes veil { from { opacity: 0; } }
-  .menu-top { display: flex; align-items: center; justify-content: space-between; min-height: var(--bar); font-weight: 600; letter-spacing: -0.02em; }
+  .menu-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: var(--bar); font-weight: 600; letter-spacing: -0.02em; }
   .menu-top button { min-height: 44px; font-weight: 600; }
-  /* Four lines at the left, and at the right one picture as tall as the four together: where the line leads. */
-  .menu ul { --show: 47%; position: relative; display: grid; grid-auto-rows: minmax(min-content, 1fr); margin: 0; padding: 0; list-style: none; }
-  .menu li { margin-right: calc(var(--show) + min(var(--edge), 4.5rem)); border-top: 1px solid var(--line); animation: rise 0.5s var(--ease) backwards; } .menu li:last-child { border-bottom: 1px solid var(--line); }
-  .menu li:nth-child(2) { animation-delay: 0.04s; } .menu li:nth-child(3) { animation-delay: 0.08s; } .menu li:nth-child(4) { animation-delay: 0.12s; }
-  .menu li a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0.35rem; height: 100%; padding: 1svh 0; }
-  .menu li strong { font-size: min(clamp(2.4rem, 6vw, 6.8rem), 10.5svh); font-weight: 450; line-height: 1.04; letter-spacing: -0.05em; transition: color 0.25s, translate 0.45s var(--ease); }
-  .menu li a > span { color: var(--muted); font-size: clamp(1rem, 1.2vw, 1.375rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; text-wrap: balance; }
-  /* One word is cyan: the one whose picture is up. The page that is open keeps the short cyan stretch on its rule, as in the foot of Work and Lab. */
-  .menu .is-up strong { color: var(--accent); }
-  .menu [aria-current] { margin-top: -1px; background: linear-gradient(var(--cyan), var(--cyan)) 0 0 / 25% 2px no-repeat; }
-  .menu picture { position: absolute; inset: 0 0 0 auto; width: var(--show); overflow: hidden; background: var(--tint); opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
-  .menu .is-up picture { opacity: 1; pointer-events: auto; }
-  /* The pictures are drawn on white. Multiplied, their white becomes the tint, and none of them has an edge. */
-  .menu img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; } .menu .is-full img { object-fit: cover; mix-blend-mode: normal; }
-  .menu-foot, .menu-foot p { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; } .menu-foot { justify-content: space-between; padding-top: clamp(0.6rem, 2.2svh, 1.4rem); }
+  .menu ul { display: grid; grid-auto-rows: minmax(min-content, 1fr); margin: 0 calc(-1 * var(--edge)); padding: 0; list-style: none; }
+  /* A line reaches from edge to edge, so the whole height of the window answers to the pointer. */
+  .menu li a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: 0.4rem; height: 100%; padding: 0.6svh var(--edge); }
+  .menu li :is(strong, a > span) { animation: rise 0.5s var(--ease) backwards; } .menu li:nth-child(2) :is(strong, a > span) { animation-delay: 0.04s; } .menu li:nth-child(3) :is(strong, a > span) { animation-delay: 0.08s; } .menu li:nth-child(4) :is(strong, a > span) { animation-delay: 0.12s; }
+  .menu li strong { font-size: min(clamp(2.2rem, 6.6vw, 7.6rem), 11svh); font-weight: 450; line-height: 1.04; letter-spacing: -0.05em; transition: color 0.3s, translate 0.45s var(--ease); }
+  .menu li a > span { color: var(--muted); font-size: clamp(0.9375rem, 1.2vw, 1.375rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; text-wrap: balance; transition: color 0.35s; }
+  /* The page that is open has its word underlined, as every link of this site has. */
+  .menu [aria-current] strong { background: linear-gradient(var(--cyan), var(--cyan)) 0.04em 100% / calc(100% - 0.06em) max(2px, 0.035em) no-repeat; }
+  .menu picture { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 0.55s ease; background: var(--bg); }
+  .menu img { width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+  /* Under the words the scene fades into its own ground. */
+  .menu picture::after { content: ""; position: absolute; inset: 0; background: var(--veil, none); }
+  .menu .is-lab picture { background: var(--black); }
+  @media (orientation: landscape) {
+    .menu:has(.is-lab.is-up) { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
+    .menu .is-up picture { opacity: 1; } .menu .is-up strong { color: var(--accent); } .menu img { scale: 1.05; transition: scale 1.6s var(--ease); transform-origin: 72% 60%; } .menu .is-up img { scale: 1; }
+    .menu .is-film { --veil: radial-gradient(75% 58% at 0 100%, #fff 28%, #fff0); } .menu .is-lab { --veil: linear-gradient(90deg, #0f0f0fe6 14%, #0f0f0f00 42%); }
+  }
+  .menu-foot, .menu-foot p { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; } .menu-foot { padding-top: clamp(0.3rem, 1.6svh, 1.2rem); }
   @media (hover: hover) { .menu-top button:hover { color: var(--accent); } .menu li a:hover strong { translate: 0.12em; } }
-  /* Upright, on a phone or a tablet: every line carries its own small picture, at the right. */
+  /* Upright, on a phone or a tablet: every line stands in front of its own scene, from edge to edge, and the first one begins under the name. */
   @media (orientation: portrait) {
     .menu { padding-bottom: clamp(0.7rem, 2.6svh, 2rem); }
-    .menu li { margin-right: 0; } .menu li a { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr; column-gap: 1rem; row-gap: 0.25rem; padding: 0.5rem 0; }
-    .menu li strong { grid-area: 2 / 1; font-size: clamp(2rem, 6.4svh, 5rem); line-height: 1; } .menu li a > span { grid-area: 3 / 1; font-size: clamp(0.9375rem, 2.6vw, 1.25rem); }
-    .menu picture, .menu .is-up picture { position: static; grid-area: 1 / 2 / 5 / 3; align-self: center; width: auto; height: min(13svh, 28vw); aspect-ratio: 6 / 5; opacity: 1; pointer-events: auto; }
-    .menu-foot { padding-top: 0.2rem; } .menu-foot p { column-gap: 1.2rem; }
+    .menu li { position: relative; isolation: isolate; } .menu li.is-lab { --bg: var(--black); --ink: var(--white); color: var(--ink); }
+    .menu li a { gap: 0.25rem; } .menu li strong { font-size: clamp(2.1rem, 6.6svh, 5.4rem); line-height: 1; } .menu li a > span { max-width: 60%; font-size: clamp(0.9375rem, 2.6vw, 1.375rem); }
+    .menu picture { opacity: 1; } .menu .is-film picture { top: calc(-1 * var(--bar)); }
+    .menu .is-film { --veil: radial-gradient(72% 74% at 0 100%, #fffffff2 45%, #fff0); } .menu .is-work { --veil: linear-gradient(90deg, #fff 50%, #fff0 60%); } .menu .is-contact { --veil: linear-gradient(0deg, #fff 2%, #fff0 26%); } .menu .is-lab { --veil: linear-gradient(90deg, #0f0f0f 38%, #0f0f0f00 72%); }
+    .menu-foot { padding-top: 0.2rem; justify-content: space-between; } .menu-foot p { column-gap: 1.2rem; }
   }
+  @media (min-width: 48rem) and (orientation: portrait) { .menu li a > span { max-width: 38%; } }
   @media (max-width: 47.99rem) and (orientation: portrait) { .menu-foot { display: grid; font-size: clamp(0.8rem, 3.9vw, 1.0625rem); } .menu-foot p { flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; } .menu-foot .link { white-space: nowrap; } }
   @media (max-width: 21.9rem) and (orientation: portrait) { .menu-foot { font-size: 0.75rem; } }
-  /* A phone on its side: two and two, words only, and everything in view at once. */
-  @media (max-height: 27rem) and (orientation: landscape) { .menu { padding-bottom: 0.7rem; } .menu ul { grid-template-columns: 1fr 1fr; gap: 0 2rem; } .menu li { margin: 0; } .menu li:nth-child(3) { border-bottom: 1px solid var(--line); } .menu li a { gap: 0; padding: 0.4rem 0; } .menu li strong { font-size: 2rem; line-height: 1.15; } .menu li a > span { font-size: 0.875rem; } .menu picture { display: none; } .menu-foot { flex-wrap: nowrap; font-size: 0.9375rem; } .menu-foot p { flex-wrap: nowrap; gap: 0 1.1rem; } }
+  /* A phone on its side. */
+  @media (max-height: 27rem) and (orientation: landscape) { .menu { padding-bottom: 0.6rem; } .menu li a { gap: 0; } .menu li a > span { font-size: 0.8125rem; } .menu-foot { flex-wrap: nowrap; font-size: 0.9375rem; } .menu-foot p { flex-wrap: nowrap; gap: 0 1.1rem; } }
 </style>

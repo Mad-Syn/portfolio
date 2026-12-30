@@ -159,6 +159,8 @@ export async function mountFilm(host: HTMLElement) {
       return xs.length ? { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) } : null;
     },
     yOf, resetSlide() { him.slide = 0; },
+    /** For the pictures of the menu, which look at the same scenes from a little to the side. */
+    get lens() { return f.cam.lens; },
   });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stats.lost++; });
 

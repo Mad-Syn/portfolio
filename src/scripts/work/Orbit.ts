@@ -123,7 +123,8 @@ export class Orbit {
         const room = tall && this.room ? this.metres(this.room) : null; if (room) { this.high += (room.mid - this.high) * f; this.tight += ((room.high < 0.95 ? 0 : room.high) - this.tight) * f; }
         const big = tall ? Math.min((half * 1.75 * (1 + (o.zoom - 1) * 0.6)) / W, Math.max(0.001, (this.tight * 0.88) / this.reach(it, W, H, o))) : Math.min((half * 0.98) / W, (VIEW * 0.49) / H) * o.zoom * (short ? (o.low > 1.2 ? 0.001 : 0.8) : 1), near = turned.set(o.pitch - p.sy * 0.05, o.yaw + p.sx * 0.12 + 0.03 * Math.sin(this.time * 0.5), 0);
         q.setFromEuler(near); b.set((l + r) / 2 + o.at[0], (lo + hi) / 2 + o.at[1], 0).multiplyScalar(big).applyQuaternion(q); b.set(tall ? -b.x : o.x * half - b.x, (tall ? this.high : o.y * VIEW * 0.5 + (short ? 0.4 : 0)) - b.y, -b.z);
-        a.lerp(b, e); scale = s * (big / Math.max(0.001, s)) ** e; still.slerp(q, e); on = mix(1, o.on, e); split = o.split * e; shade *= 1 - e;
+        // Opened from the profile, over the first or the last screen, it has no place in the ring and no size there: then it grows out of the distance.
+        const from = Math.max(s, big * 0.03); a.lerp(b, e); scale = from * (big / from) ** e; still.slerp(q, e); on = mix(1, o.on, e); split = o.split * e; shade *= 1 - e;
       }
       it.on = on; it.split = split; it.shade.opacity = shade; group.visible = (came > 0.004 || (mine && e > 0)) && (mine || e < 0.97); if (!group.visible) return;
       group.position.copy(a); group.scale.setScalar(Math.max(0.0001, scale)); group.quaternion.copy(still); g.update(this.time, on, split);
@@ -152,9 +153,9 @@ export class Orbit {
     if (this.first?.(dt)) this.first = null;
     this.screen.draw(this.scene, this.lens); if (!this.first && this.time > 3) this.screen.watch(dt);
     if (!this.live) { this.live = true; this.host.classList.add("is-live"); document.documentElement.classList.add("has-shelf"); }
-    Object.assign(this.stats, { calls: this.screen.calls, triangles: this.screen.triangles, step: this.screen.step, front: this.ids[this.ring.front], photo: this.wall.wheel.front, hung: this.wall.hung, around: +this.around.toFixed(2), hall: +this.hall.toFixed(2), out: +this.out.toFixed(2), here: !!him, greeting: !!this.act });
+    Object.assign(this.stats, { calls: this.screen.calls, triangles: this.screen.triangles, step: this.screen.step, front: this.ids[this.ring.front], photo: this.wall.wheel.front, hung: this.wall.hung, around: +this.around.toFixed(2), hall: +this.hall.toFixed(2), out: +this.out.toFixed(2), held: this.taken < 0 ? 0 : Math.round(this.items[this.taken].r), here: !!him, greeting: !!this.act });
   };
   private live = false; private readonly screen: Screen; private first: ((dt: number) => boolean) | null = null;
-  /** `hold` lets scripts/still.mjs pose a thing for its picture. */
-  readonly stats: Record<string, unknown> = (window.__work = { hold: (pose: Pose) => this.hold(pose) });
+  /** `hold` lets scripts/still.mjs pose a thing for its picture, and `lens` lets scripts/menu_stills.mjs look at the ring from a little to the side. */
+  readonly stats: Record<string, unknown> = (window.__work = { hold: (pose: Pose) => this.hold(pose), lens: this.lens });
 }
