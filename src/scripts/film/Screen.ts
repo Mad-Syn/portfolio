@@ -99,7 +99,8 @@ const COPY = `uniform sampler2D uMap; varying vec2 vUv; void main() { gl_FragCol
 /** Smooths edges in the finished picture (the idea is FXAA): it looks for a jump in brightness, follows it both ways to its ends, and moves the pixel over by as much as the edge would cover of it. */
 const SMOOTH = /* glsl */ `
 uniform sampler2D uMap; uniform vec2 uTexel; uniform float uPaper; varying vec2 vUv;
-const float WAY[7] = float[7](1.0, 1.0, 1.5, 2.0, 2.0, 4.0, 8.0);
+// How far it looks for the ends of an edge: forty pixels. With twenty, edges that are nearly upright or level (the legs of a desk, a door frame) came out wavy.
+const int WAYS = 10; const float WAY[WAYS] = float[WAYS](1.0, 1.0, 1.5, 2.0, 2.0, 2.0, 4.0, 6.0, 8.0, 12.0);
 float see(vec2 p) { vec4 c = textureLod(uMap, p, 0.0); return dot(c.rgb, vec3(0.299, 0.587, 0.114)) + (1.0 - c.a) * uPaper; }
 void main() {
   vec4 own = textureLod(uMap, vUv, 0.0); vec2 t = uTexel;
@@ -116,7 +117,7 @@ void main() {
   float line = 0.5 * (M + (d1 < d2 ? two : one)), enough = 0.25 * max(d1, d2), a = 0.0, b = 0.0, da = 0.0, db = 0.0;
   vec2 side = lying ? vec2(0.0, over) : vec2(over, 0.0), along = lying ? vec2(t.x, 0.0) : vec2(0.0, t.y), from = vUv + side * 0.5;
   bool endA = false, endB = false;
-  for (int i = 0; i < 7 && !(endA && endB); i++) {
+  for (int i = 0; i < WAYS && !(endA && endB); i++) {
     if (!endA) { a += WAY[i]; da = see(from + along * a) - line; endA = abs(da) >= enough; }
     if (!endB) { b += WAY[i]; db = see(from - along * b) - line; endB = abs(db) >= enough; }
   }

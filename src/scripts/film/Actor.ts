@@ -61,7 +61,7 @@ export class Actor {
       const m = o as SkinnedMesh;
       if (!m.isSkinnedMesh) return;
       m.frustumCulled = false; m.castShadow = true; m.receiveShadow = m.name !== "Eyes";
-      dress(m.material as MeshStandardMaterial); body.push(m);
+      dress(m.material as MeshStandardMaterial, m); body.push(m);
       if (m.morphTargetDictionary) this.masks.push({ mesh: m, index: m.morphTargetDictionary });
     });
     this.order = names.map((n) => this.bones[n]);
@@ -324,14 +324,25 @@ export class Actor {
 }
 
 const dressed = new WeakSet<MeshStandardMaterial>();
-/** Cuts the body where the slab begins and ends, and lights the cut. */
-function dress(m: MeshStandardMaterial) {
+/** What reaches down over his hips. */
+const HEMS = new Set(["Jacket", "Facing", "Shirt", "Trims"]);
+/** Cuts the body where the slab begins and ends, and lights the cut. When he sits, the hem of what he wears above rides up his lap, as cloth does: left where it was it came out again between his legs. */
+function dress(m: MeshStandardMaterial, mesh: SkinnedMesh) {
   if (dressed.has(m)) return;
   dressed.add(m);
   m.envMapIntensity = m.name === "Skin" ? 0.75 : 1;
+  const hem = { value: +HEMS.has(m.name) }, bone = (n: string) => mesh.skeleton.bones.findIndex((b) => b.name === n), [hip, left, right] = ["pelvis", "thigh_l", "thigh_r"].map((n) => `${bone(n)}.0`);
   m.onBeforeCompile = (s) => {
+    s.uniforms.uHem = hem;
     s.uniforms.uSlab = bodyUniforms.uSlab; s.uniforms.uCyan = bodyUniforms.uCyan; s.uniforms.uOver = bodyUniforms.uOver; s.uniforms.uTime = bodyUniforms.uTime;
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vStage;").replace("#include <project_vertex>", "#include <project_vertex>\nvStage = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vStage; uniform float uHem;").replace("#include <begin_vertex>", `#include <begin_vertex>
+      #ifdef USE_SKINNING
+      if (uHem > 0.5 && position.y < HEM_TOP) {
+        vec3 trunk = normalize(mat3(getBoneMatrix(${hip})) * vec3(0.0, -1.0, 0.0)), l = normalize(mat3(getBoneMatrix(${left})) * vec3(0.0, -1.0, 0.0)), r = normalize(mat3(getBoneMatrix(${right})) * vec3(0.0, -1.0, 0.0));
+        float sits = smoothstep(0.62, 0.22, max(dot(trunk, l), dot(trunk, r)));
+        transformed.y = mix(position.y, HEM_TOP - (HEM_TOP - position.y) * 0.18, sits);
+      }
+      #endif`.replaceAll("HEM_TOP", "0.468")).replace("#include <project_vertex>", "#include <project_vertex>\nvStage = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vStage; uniform vec2 uSlab; uniform vec3 uCyan; uniform float uOver, uTime;")
       .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vStage.x > uSlab.x && vStage.x < uSlab.y) discard;")
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>

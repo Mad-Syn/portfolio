@@ -1,4 +1,5 @@
 import { AdditiveBlending, BoxGeometry, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, type Texture, Vector2 } from "three";
+import { mend } from "../../quantum-model";
 import { bodyUniforms, RIGHT } from "../Actor";
 import { at } from "../pace";
 import { canvasTexture, CYAN, type Film, type Scene } from "../world";
@@ -8,7 +9,7 @@ const HIGH = 5.4, WIDE = 10.5;
 
 /** The curve of the thesis' own device, n = 12 and L = 12, from the solver that also drives the lab. */
 async function curve(): Promise<Texture> {
-  const core = await engine, line = Float32Array.from(core.sweep("12", 12, -0.06, 0.06, 241));
+  const core = await engine, line = mend(Float32Array.from(core.sweep("12", 12, -0.06, 0.06, 241)), "12", -0.06, 0.06, (e) => core.solve("12", 12, e).t);
   await document.fonts.ready;
   return canvasTexture(1536, 790, (g, w, h) => {
     const L = 120, B = h - 104, T = 90, top = 2.2, y = (t: number) => B - (t / top) * (B - T), x = (i: number) => L + (i / 240) * (w - L - 70);

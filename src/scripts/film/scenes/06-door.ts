@@ -14,15 +14,16 @@ export function door(f: Film): Scene {
   const u = { uGrow: { value: 0 }, uYes: { value: 0 }, uTime: { value: 0 }, uCyan: { value: CYAN } };
   const pos: number[] = [], along: number[] = [], index: number[] = [];
   for (let i = 0; i < LINES; i++) {
-    const s = (i / (LINES - 1)) * 2 - 1, x0 = s * W * 0.40, a = s * 0.62, far = 9.5 - Math.abs(s) * 1.6, dx = Math.sin(a), dz = Math.cos(a), n = pos.length / 3;
+    const s = (i / (LINES - 1)) * 2 - 1, x0 = s * W * 0.40, a = s * 0.62 - (f.plan.tall ? 0 : 0.08 + 0.15 * Math.max(0, s)), far = 9.5 - Math.abs(s) * 1.6, dx = Math.sin(a), dz = Math.cos(a), n = pos.length / 3;
     for (const [t, side] of [[0, -1], [0, 1], [1, -1], [1, 1]]) { const w = side * (0.014 + 0.030 * t); pos.push(x0 + dx * far * t + dz * w, 0, dz * far * t - dx * w); along.push(t, i, +ACCEPTED.includes(i)); }
     index.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
   }
   const g = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)).setAttribute("aWay", new BufferAttribute(new Float32Array(along), 3)).setIndex(index);
   const lines = new Mesh(g, new ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: V, fragmentShader: F }));
   lines.position.set(open, 0.012, BACK + 0.05); lines.renderOrder = 2; lines.frustumCulled = false;
-  const light = new Mesh(new PlaneGeometry(W, H), new ShaderMaterial({ uniforms: u, vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: /* glsl */ `uniform vec3 uCyan; uniform float uTime; varying vec2 vUv; void main() { float b = 0.5 + 0.5 * sin(vUv.y * 5.0 - uTime * 1.4); gl_FragColor = vec4(mix(uCyan * 1.15, vec3(0.86, 0.97, 1.0), smoothstep(0.9, 0.0, vUv.y) * 0.85 + 0.12 * b), 1.0);\n#include <colorspace_fragment>\n}` }));
-  light.position.set(open, H / 2, BACK - 0.13);
+  // A little wider and higher than the opening: from the side the white page showed between the light and the frame.
+  const light = new Mesh(new PlaneGeometry(W + 0.12, H + 0.05), new ShaderMaterial({ uniforms: u, vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: /* glsl */ `uniform vec3 uCyan; uniform float uTime; varying vec2 vUv; void main() { float b = 0.5 + 0.5 * sin(vUv.y * 5.0 - uTime * 1.4); gl_FragColor = vec4(mix(uCyan * 1.15, vec3(0.86, 0.97, 1.0), smoothstep(0.9, 0.0, vUv.y) * 0.85 + 0.12 * b), 1.0);\n#include <colorspace_fragment>\n}` }));
+  light.position.set(open, H / 2 + 0.025, BACK - 0.13);
   // What waits behind the door he may open.
   const rank = new Mesh(new PlaneGeometry(1.02, 1.02), new MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTexture(512, 512, (g, w) => { g.fillStyle = "#0f0f0f"; g.textAlign = "center"; g.font = '600 62px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("TryHackMe", w / 2, 150); g.font = '500 172px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("Top", w / 2, 316); g.fillText("15%", w / 2, 478); }) }));
   rank.position.set(open, H * 0.60, BACK - 0.115);
@@ -84,7 +85,8 @@ export function door(f: Film): Scene {
     update({ fx, S }, _dt, time) {
       group.visible = S > at(4, 1.2) && S < at(6, 0.4);
       const d = fx.get("door"), e = d * d * (3 - 2 * d);
-      if (leaves[1]) leaves[1].rotation.y = e * 1.85;
+      // Seen from above, the open leaf stuck out over the frame like a splinter. Behind the light nobody sees that it is a little lower.
+      if (leaves[1]) { leaves[1].rotation.y = e * 1.85; leaves[1].scale.y = 1 - 0.16 * e; }
       light.visible = rank.visible = d > 0.001;
       u.uGrow.value = fx.get("lines"); u.uYes.value = fx.get("yes"); u.uTime.value = time;
     },

@@ -89,8 +89,37 @@ leaf = lk.join("DoorLeaf", [lk.slab("leaf", W - 0.012, 0.046, H - 0.012, 0.006, 
 # ── the chip: a long package with legs and a window over its die ─────────────
 CW, CD, CH, WIN_W, WIN_D = 0.0720, 0.0230, 0.0062, 0.0540, 0.0076
 z = 0.0030 + CH / 2
-body = [lk.slab("side", CW, (CD - WIN_D) / 2, CH, 0.0008, 0.0005, M["chip"], center=(0, s * (CD + WIN_D) / 4, z), corner_seg=2, bevel_seg=1) for s in (1, -1)]
-body += [lk.slab("end", (CW - WIN_W) / 2, WIN_D + 0.0008, CH, 0.0002, 0.0002, M["chip"], center=(s * (CW + WIN_W) / 4, 0, z), corner_seg=1, bevel_seg=1) for s in (1, -1)]
+
+
+def package(name, w, d, h, corner, bevel, ww, wd, wcorner, mat, zc, seg=4, roll=3):
+    """The body in one piece, with a window cut through it. Four blocks side by side showed their seams."""
+    def outline(w, d, r):
+        out = []
+        for cx, cy, a0 in [(1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)]:
+            for i in range(seg + 1):
+                a = math.radians(a0 + 90 * i / seg)
+                out.append((cx * (w / 2 - r) + r * math.cos(a), cy * (d / 2 - r) + r * math.sin(a), math.cos(a), math.sin(a)))
+        return out
+    v, n, f, outer, inner = [], [], [], outline(w, d, corner), outline(ww, wd, wcorner)
+    c = len(outer)
+
+    def ring(points):
+        v.extend(p for p, _ in points); n.extend(q for _, q in points)
+        return len(v) - c
+
+    def band(a, b):
+        f.extend((a + i, a + (i + 1) % c, b + (i + 1) % c, b + i) for i in range(c))
+    last = ring([((x, y, zc - h / 2), (dx, dy, 0)) for x, y, dx, dy in outer])
+    for i in range(roll + 1):
+        t = math.radians(90 * i / roll); inset = bevel * (1 - math.cos(t))
+        now = ring([((x - dx * inset, y - dy * inset, zc + h / 2 - bevel + bevel * math.sin(t)), (dx * math.cos(t), dy * math.cos(t), math.sin(t))) for x, y, dx, dy in outer])
+        band(last, now); last = now
+    rim = ring([((x, y, zc + h / 2), (0, 0, 1)) for x, y, _, _ in inner]); band(last, rim)
+    band(ring([((x, y, zc + h / 2), (-dx, -dy, 0)) for x, y, dx, dy in inner]), ring([((x, y, zc - h / 2), (-dx, -dy, 0)) for x, y, dx, dy in inner]))
+    return lk.mesh_object(name, v, f, n, mat)
+
+
+body = [package("body", CW, CD, CH, 0.0009, 0.0005, WIN_W, WIN_D, 0.0004, M["chip"], z)]
 body += [lk.slab("bed", WIN_W + 0.001, WIN_D + 0.001, CH * 0.45, 0.0002, 0.0002, M["chip"], center=(0, 0, 0.0030 + CH * 0.225), corner_seg=1, bevel_seg=1)]
 for i in range(14):
     x = (i - 6.5) * 0.0050
@@ -130,7 +159,7 @@ def cloth(p, n, ao):
 
 figure = k.build_parts([
     Part("Body", person, (-0.32, -0.60, -0.01), (0.32, 0.20, 1.16), 0.019, 620, M["figure"], scene=scene, color=cloth, reach=0.2),
-    Part("Mind", head, (-0.14, -0.16, 1.06), (0.14, 0.16, 1.38), 0.016, 190, M["figure"], scene=scene, color=shade("#dfe3e4"), reach=0.2),
+    Part("Mind", head, (-0.14, -0.16, 1.06), (0.14, 0.16, 1.38), 0.013, 400, M["figure"], scene=scene, color=shade("#dfe3e4"), reach=0.2),
     Part("Seat", seat, (-0.26, -0.46, 0.38), (0.28, 0.28, 0.92), 0.010, 200, M["figure"], scene=scene, color=shade("#c4cacd"), reach=0.2),
     Part("Legs", legs, (-0.24, -0.30, -0.02), (0.26, 0.28, 0.84), 0.0085, 160, M["figure"], color=shade("#8c9498")),
 ], 1.0)

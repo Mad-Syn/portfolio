@@ -65,9 +65,9 @@ export function levels(f: Film): Scene {
       const on = fx.get("level");
       if (on) reached = on;
       const back = reached;
-      faces.forEach((m, i) => { const u = m.uniforms, want = on === i + 1 ? 1 : 0.10; u.uOn.value += (want - u.uOn.value) * (1 - Math.exp(-dt * 6)); u.uTime.value = time;
-        u.uShown.value += (+(i >= back - 1) - u.uShown.value) * (1 - Math.exp(-dt * 3.5));
-        for (const m of plates[i]) { m.visible = u.uShown.value > 0.01; if (m.material !== faces[i]) (m.material as MeshStandardMaterial).opacity = u.uShown.value; }
+      faces.forEach((m, i) => { const u = m.uniforms, want = on === i + 1 ? 1 : 0.03; u.uOn.value += (want - u.uOn.value) * (1 - Math.exp(-dt * 6)); u.uTime.value = time;
+        u.uShown.value += (+(i >= back - 1) - u.uShown.value) * (1 - Math.exp(-dt * 6));
+        for (const m of plates[i]) { m.visible = u.uShown.value > 0.03; if (m.material !== faces[i]) (m.material as MeshStandardMaterial).opacity = u.uShown.value; }
         rims[i].emissiveIntensity = Math.max(0, u.uOn.value - 0.08) * 1.7; });
     },
   };

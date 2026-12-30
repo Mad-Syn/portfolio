@@ -83,7 +83,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
       (find(laptop, "ScreenPlane") as Mesh).material = screen; screen.map = upright(code()); screen.needsUpdate = true;
       group.add(laptop);
       // The desk fills the picture behind everything else: drawn last, it only costs what is left to see of it.
-      closed(put("Desk", 0, 0, 0)).traverse((o) => { o.renderOrder = 1; }); put("Chair", SITS.x, 0, SITS.z - 0.33, Math.PI); put("Lamp", 0.54, 0.735, -0.20, 2.7); put("Mug", -0.5, 0.735, 0.02, 2.4);
+      closed(put("Desk", 0, 0, 0)).traverse((o) => { o.renderOrder = 1; }); put("Chair", SITS.x, 0, SITS.z - 0.33); put("Lamp", 0.54, 0.735, -0.20, 2.7); put("Mug", -0.5, 0.735, 0.02, 2.4);
       closed(put("Chip", CHIP.x, 0.735, CHIP.z)).traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m) m.envMapIntensity = 1.4; });
     },
     beats: [{

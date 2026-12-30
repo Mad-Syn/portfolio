@@ -1,4 +1,4 @@
-import { type Camera, Color, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, Vector3 } from "three";
+import { AddEquation, BufferAttribute, type Camera, Color, CustomBlending, GreaterDepth, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, PlaneGeometry, ShaderMaterial, Vector3, ZeroFactor } from "three";
 
 /** Where its light comes from, and how many directions it is sorted for. */
 const KEY = new Vector3(0.45, 0.8, 0.4).normalize(), UP = new Vector3(0, 1, 0), WAYS = 8, look = new Vector3();
@@ -90,7 +90,16 @@ export class Lattice {
       if (off > 0.6 && Math.hypot(look.x, look.z) > 0.15) turn((Math.round(a) + WAYS) % WAYS);
     };
     this.mesh.frustumCulled = false;
+    // The share of a pixel that the edge of a ball covers is told in alpha, and that number stays behind in the picture: every ball got a thin rim
+    // through which the white page was seen. This sheet lies behind everything and makes each sample solid where something has been drawn.
+    const seal = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+      vertexShader: "void main() { gl_Position = vec4(position.xy, 1.0, 1.0); }", fragmentShader: "void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }",
+      depthFunc: GreaterDepth, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: OneFactor, blendSrcAlpha: OneFactor, blendDstAlpha: ZeroFactor,
+    }));
+    seal.frustumCulled = false; seal.renderOrder = 0.5; this.mesh.add(seal); this.seal = seal;
   }
+  /** Only needed while edges cover parts of a pixel. */
+  readonly seal: Mesh;
 }
 
 const VERT = /* glsl */ `

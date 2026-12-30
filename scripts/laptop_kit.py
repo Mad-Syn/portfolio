@@ -15,6 +15,7 @@ BODY, DECK, KEY, BEZEL = "#1e2329", "#1a1f25", "#0f1215", "#050606"
 
 def slab(name, w, d, h, corner, bevel, mat, *, center=(0, 0, 0), corner_seg=8, bevel_seg=3, tone=1.0):
     """Rounded rectangle with rolled edges and exact normals."""
+    corner = max(corner, bevel * 1.6)  # otherwise the rolled edge eats the corner up, its points fall together and the flat top is shaded like a pillow
     outline, dirs = [], []
     for cx, cy, a0 in [(1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)]:
         for i in range(corner_seg + 1):

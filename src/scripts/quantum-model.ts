@@ -17,3 +17,18 @@ export const REGIMES = ["gap", "resonance", "metal"] as const;
 export type Regime = (typeof REGIMES)[number];
 /** Transmission T and what carries it. The solver itself lives in rust-engine/src/quantum.rs. */
 export interface Solution { t: number; regime: Regime }
+
+/**
+ * The bands are tabulated every 5 meV. Where one channel ends at one row and another begins at the next, the solver finds neither of them in between, and the
+ * curve fell towards zero in a gap that the ribbon does not have. In such a cell it runs straight from row to row; the rows themselves are never touched.
+ */
+export function mend(line: Float32Array, n: Width, from: number, to: number, at: (e: number) => number) {
+  const { channels } = ribbon(n), through = (a: number, b: number) => channels.reduce((sum, c) => sum + +(a >= c.i && b < c.i + c.k.length), 0);
+  let cell = NaN, hole = false, left = 0, right = 0;
+  line.forEach((_, i) => {
+    const x = (from + ((to - from) * i) / (line.length - 1) - model.e0) / model.de, j = Math.floor(x + 1e-4), f = x - j;
+    if (j !== cell) { cell = j; hole = through(j, j + 1) < Math.min(through(j, j), through(j + 1, j + 1)); if (hole) { left = at(model.e0 + j * model.de); right = at(model.e0 + (j + 1) * model.de); } }
+    if (hole && f > 1e-4) line[i] = left + (right - left) * f;
+  });
+  return line;
+}

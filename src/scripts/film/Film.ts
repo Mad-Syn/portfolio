@@ -207,7 +207,7 @@ export async function mountFilm(host: HTMLElement) {
     if (big) focus.set(end.origin.x, end.origin.y + end.scale * 0.8, end.origin.z); else focus.copy(him.pos).setY(him.pos.y + 0.6);
     stage.light(focus, big ? end.scale * 1.5 : S > at(4, 1.5) && S < at(5, 1.8) ? 7.5 : 5, bodyUniforms.uDark.value);
     if (rest?.(dt)) { rest = null; stats.ready = true; }
-    u.uSoft.value = +stage.screen.sampled; stage.screen.paper(1 - bodyUniforms.uDark.value);
+    u.uSoft.value = +stage.screen.sampled; f.lattice.seal.visible = stage.screen.sampled; stage.screen.paper(1 - bodyUniforms.uDark.value);
     stage.screen.draw(stage.scene, cam.lens);
     frames++; drawn = props && twin.group.visible && Math.abs(Math.min(page.soft, gate) + lag - S) < 0.003 ? drawn + 1 : 0;
     if (stats.ready) stage.screen.watch(dt);

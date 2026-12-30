@@ -9,7 +9,7 @@ const paper = (yes: boolean) => canvasTexture(384, 540, (g, w, h) => {
   if (yes) { g.strokeStyle = "#0f0f0f"; g.lineWidth = 17; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(252, 458); g.lineTo(284, 490); g.lineTo(340, 424); g.stroke(); } else { g.globalAlpha = 0.3; g.fillRect(44, 452, 96, 11); }
 });
 
-/** Eleven reports stand in an arc. A wave runs through them, and the four that were accepted step forward in cyan. */
+/** Eleven reports stand in an arc. A wave runs through them (each rises in its own plane: tipped back they cut through their neighbours), and the four that were accepted step forward in cyan. */
 export function reports(): Thing {
   const group = new Group(), cards: { hinge: Group; skin: MeshStandardMaterial; yes: boolean; i: number; z: number }[] = [], body = slab(0.62, 0.87, 0.035, 0.03, 0.006), plain = paper(false), ticked = paper(true), white = new Color("#ffffff"), lit = new Color("#5cc7de");
   // The map covers the front from corner to corner.
@@ -24,7 +24,7 @@ export function reports(): Thing {
     update(time, on, split = 0) {
       for (const c of cards) {
         const wave = part(on, 0.10 + c.i * 0.045, 0.30 + c.i * 0.045), bump = Math.sin(wave * Math.PI), step = c.yes ? part(on, 0.62, 0.95) : 0;
-        c.hinge.rotation.x = -bump * 0.42; c.hinge.position.y = step * (0.34 + 0.035 * Math.sin(time * 1.5 + c.i)); c.hinge.scale.setScalar(1 + step * 0.14);
+        c.hinge.position.y = bump * 0.24 * (1 - step) + step * (0.34 + 0.035 * Math.sin(time * 1.5 + c.i)); c.hinge.scale.setScalar(1 + step * 0.14);
         // One report alone can be taken out of the row; a tick appears only once somebody has accepted it.
         const alone = c.i === 5 ? split : 0; c.hinge.position.z = c.z + alone * 1.5; c.hinge.position.y += alone * 0.12; if (c.yes) { const map = step > 0.5 ? ticked : plain; if (c.skin.map !== map) c.skin.map = map; }
         c.skin.color.lerpColors(white, lit, Math.max(step, alone));

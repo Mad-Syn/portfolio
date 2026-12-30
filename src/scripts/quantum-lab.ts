@@ -1,10 +1,9 @@
-import { CELL, G0, kwant, ribbon, type Width } from "./quantum-model";
+import { CELL, G0, kwant, mend, ribbon, type Width } from "./quantum-model";
 import { tick } from "./SoundEngine";
 import { $, $$, clamp, onView, reducedMotion } from "./util";
 import type { Engine } from "./wasm";
 
-/** One point every 5 meV over the full range: the grid the thesis bands are tabulated on. */
-const TOP = 3.15, POINTS = 241, BATCH = 32;
+const TOP = 3.15, /** Four to every row of the thesis bands (5 meV), about one for every pixel: with one to a row the narrow resonances were cut off at different heights. */ POINTS = 961, BATCH = 8;
 const REGIME = { gap: "2H gap, edge channels only", resonance: "Fabry–Pérot resonance", metal: "Metallic, bulk band open" };
 
 export function initQuantumLab(engine: Engine) {
@@ -28,7 +27,7 @@ export function initQuantumLab(engine: Engine) {
     const t0 = performance.now();
     for (let i = 0; i < BATCH; i++) view = engine.sweep(state.n, state.cells, -span(), span(), POINTS);
     clock.textContent = `${((performance.now() - t0) / BATCH).toFixed(3)} ms`;
-    goal.set(view);
+    goal.set(view); mend(goal, state.n, -span(), span(), (e) => solve(state.n, state.cells, e).t);
   };
   let ink: Record<string, string> = {};
   const theme = () => {
