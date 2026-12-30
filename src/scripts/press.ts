@@ -17,8 +17,10 @@ const HOLD = 90;
 interface Held { el: HTMLElement; at: number; low: Keyframe; down: Animation; loose: boolean }
 let held: Held | null = null, up = -1e9;
 
-function sink(el: HTMLElement) {
+function sink(pressed: HTMLElement) {
   release();
+  // A line of the menu holds a picture that stands elsewhere on the screen: only its word gives way.
+  const el = pressed.querySelector<HTMLElement>("[data-gives]") ?? pressed;
   const css = getComputedStyle(el), far = reducedMotion() ? 0 : 1, loose = css.display === "inline" && el.tagName === "A";
   // A link in the middle of a sentence cannot be scaled, only moved. A wide row would jump if it shrank as much as a word.
   if (loose && css.position === "static") el.style.position = "relative";

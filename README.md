@@ -106,7 +106,7 @@ Needs Blender 5.3 and, for the patches, Pillow in the system's Python. The scrip
 npm run actor      # actor.glb, actor-lite.glb and the clips
 npm run clips      # clips.bin and clips.json only
 npm run props      # props.glb
-npm run build && npm run still && npm run og && npm run build      # refresh the pictures and the social card
+npm run build && npm run still && node scripts/menu_stills.mjs && npm run og && npm run build      # refresh the pictures, those of the menu, and the social card
 ```
 
 Only the skeleton and the hands come from the pack. Face, hair and clothes are distance fields in Python; the head, with its parted hair and dark oval eyes, is the one of the first figures of this site (V5 to V10). Typing, looking around and waving are posed by hand, all other moves are carried over from the two animation libraries.

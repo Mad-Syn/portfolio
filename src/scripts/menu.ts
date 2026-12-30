@@ -7,8 +7,16 @@ export const closeMenu = () => shut();
 
 export function initMenu() {
   const menu = $("[data-menu]")!, toggle = $<HTMLButtonElement>("[data-menu-toggle]")!, close = $<HTMLButtonElement>("[data-menu-close]")!;
+  // The picture beside the list belongs to the line last pointed at; at first, to the page that is open.
+  const lines = $$("li", menu), here = Math.max(0, lines.findIndex((l) => l.querySelector("[aria-current]")));
+  const show = (i: number) => lines.forEach((l, k) => l.classList.toggle("is-up", k === i));
+  lines.forEach((l, i) => { l.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(i); }); l.addEventListener("focusin", () => show(i)); });
+  // The pictures are fetched when a hand comes near the button, so that they are there when the menu opens.
+  const fetchAll = () => $$<HTMLImageElement>("img", menu).forEach((i) => (i.loading = "eager"));
+  toggle.addEventListener("pointerenter", fetchAll, { once: true }); toggle.addEventListener("focus", fetchAll, { once: true });
   const set = (open: boolean, back = true) => {
     if (open === !menu.hidden) return;
+    if (open) { fetchAll(); show(here); }
     if (open) onlyOverlay();
     menu.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));

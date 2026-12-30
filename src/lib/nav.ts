@@ -1,7 +1,7 @@
 import { projects, socials } from "../data/profile";
 import { asset, resolveLink } from "./links";
 
-/** The four lines of the menu: a word, and what waits behind it. */
+/** The four lines of the menu: a word, what waits behind it, and a picture of it in public/media/menu (scripts/menu_stills.mjs). */
 export const pages = [
   { id: "film", label: "Film", note: "From atoms to code, in eight scenes", href: asset("") },
   { id: "work", label: "Work", note: `${projects.length} projects up close, and the people behind them`, href: asset("work/") },

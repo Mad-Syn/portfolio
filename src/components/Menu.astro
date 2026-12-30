@@ -1,15 +1,21 @@
 ---
-import { cvDefault } from "../lib/links";
+import { asset, cvDefault } from "../lib/links";
 import { pages, profiles } from "../lib/nav";
 import { profile } from "../data/profile";
 import Formula from "./Formula.astro";
-const here = Astro.url.pathname.replace(/\/?$/, "/");
+const path = Astro.url.pathname.replace(/\/?$/, "/");
+/** A project's own page counts as Work. */
+const here = (p: (typeof pages)[number]) => (p.href === path ? "page" : p.id === "work" && path.startsWith(p.href) ? "true" : undefined);
+const picture = (id: string, small = "") => asset(`media/menu/${id}${small}.webp`);
 ---
 <nav class="menu" id="menu" aria-label="Main" data-menu hidden>
   <div class="menu-top"><span>{profile.name}</span><button type="button" data-menu-close>Close</button></div>
   <ul>
     {pages.map((p) => (
-      <li><a href={p.href} aria-current={p.href === here ? "page" : undefined}><strong>{p.label}</strong><span><Formula text={p.note} /></span></a></li>
+      <li class:list={[p.id === "film" && "is-full"]}><a href={p.href} aria-current={here(p)}>
+        <strong data-gives>{p.label}</strong><span><Formula text={p.note.replace("-", "-\u2060")} /></span>
+        <picture><source media="(orientation: landscape)" srcset={picture(p.id)} /><img src={picture(p.id, "-s")} width="1200" height="1000" alt="" loading="lazy" decoding="async" /></picture>
+      </a></li>
     ))}
   </ul>
   <div class="menu-foot copy">
@@ -19,24 +25,36 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
 </nav>
 
 <style is:global>
-  .menu { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; padding: 0 var(--edge) 4svh; background: var(--white); color: var(--black); --bg: var(--white); --ink: var(--black); --accent: var(--cyan-ink); overflow-y: auto; animation: rise 0.45s var(--ease); }
+  .menu { --tint: #eef6f8; position: fixed; inset: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr) auto; padding: 0 var(--edge) clamp(1.4rem, 4svh, 2.8rem); background: var(--white); color: var(--black); --bg: var(--white); --ink: var(--black); --accent: var(--cyan-ink); overflow-y: auto; animation: veil 0.25s ease; }
+  @keyframes veil { from { opacity: 0; } }
   .menu-top { display: flex; align-items: center; justify-content: space-between; min-height: var(--bar); font-weight: 600; letter-spacing: -0.02em; }
   .menu-top button { min-height: 44px; font-weight: 600; }
-  .menu ul { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-  .menu li { border-top: 1px solid var(--line); }
-  .menu li a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 36%); align-items: center; gap: 0.2rem 2rem; padding: 1.9svh 0; transition: color 0.2s; }
-  .menu li strong { font-size: min(clamp(2.6rem, 7.2vw, 7.8rem), 12svh); font-weight: 450; line-height: 1.08; letter-spacing: -0.05em; transition: transform 0.45s var(--ease); }
-  .menu li a > span { font-size: clamp(1.0625rem, 1.4vw, 1.6rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; text-wrap: balance; }
-  .menu [aria-current] { color: var(--accent); }
-  .menu-foot, .menu-foot p { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; } .menu-foot { justify-content: space-between; }
-  @media (hover: hover) { .menu li a:hover, .menu-top button:hover { color: var(--accent); } .menu li a:hover strong { transform: translateX(0.18em); } }
-  /* A phone: the four words share all the room there is, so nothing floats. Below them the CV and the address, then the profiles, each on a line of their own. */
-  @media (max-width: 47.99rem) and (orientation: portrait) {
-    .menu { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(min-content, 1fr) auto; gap: 0; padding-bottom: clamp(0.9rem, 3.2svh, 2rem); } .menu ul { display: grid; grid-auto-rows: minmax(min-content, 1fr); }
-    .menu li a { height: 100%; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0.25rem; padding: 0.7rem 0; } .menu li strong { font-size: clamp(2.2rem, 7svh, 3.6rem); line-height: 1; } .menu li a > span { font-size: 1rem; color: var(--muted); } .menu [aria-current] > span { color: inherit; }
-    .menu-foot { display: grid; padding-top: 0.4rem; font-size: clamp(0.8rem, 3.9vw, 1.0625rem); } .menu-foot p { flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; } .menu-foot .link { white-space: nowrap; }
+  /* Four lines at the left, and at the right one picture as tall as the four together: where the line leads. */
+  .menu ul { --show: 47%; position: relative; display: grid; grid-auto-rows: minmax(min-content, 1fr); margin: 0; padding: 0; list-style: none; }
+  .menu li { margin-right: calc(var(--show) + min(var(--edge), 4.5rem)); border-top: 1px solid var(--line); animation: rise 0.5s var(--ease) backwards; } .menu li:last-child { border-bottom: 1px solid var(--line); }
+  .menu li:nth-child(2) { animation-delay: 0.04s; } .menu li:nth-child(3) { animation-delay: 0.08s; } .menu li:nth-child(4) { animation-delay: 0.12s; }
+  .menu li a { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0.35rem; height: 100%; padding: 1svh 0; }
+  .menu li strong { font-size: min(clamp(2.4rem, 6vw, 6.8rem), 10.5svh); font-weight: 450; line-height: 1.04; letter-spacing: -0.05em; transition: color 0.25s, translate 0.45s var(--ease); }
+  .menu li a > span { color: var(--muted); font-size: clamp(1rem, 1.2vw, 1.375rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; text-wrap: balance; }
+  /* One word is cyan: the one whose picture is up. The page that is open keeps the short cyan stretch on its rule, as in the foot of Work and Lab. */
+  .menu .is-up strong { color: var(--accent); }
+  .menu [aria-current] { margin-top: -1px; background: linear-gradient(var(--cyan), var(--cyan)) 0 0 / 25% 2px no-repeat; }
+  .menu picture { position: absolute; inset: 0 0 0 auto; width: var(--show); overflow: hidden; background: var(--tint); opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+  .menu .is-up picture { opacity: 1; pointer-events: auto; }
+  /* The pictures are drawn on white. Multiplied, their white becomes the tint, and none of them has an edge. */
+  .menu img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; } .menu .is-full img { object-fit: cover; mix-blend-mode: normal; }
+  .menu-foot, .menu-foot p { display: flex; flex-wrap: wrap; gap: 0 1.6rem; margin: 0; } .menu-foot { justify-content: space-between; padding-top: clamp(0.6rem, 2.2svh, 1.4rem); }
+  @media (hover: hover) { .menu-top button:hover { color: var(--accent); } .menu li a:hover strong { translate: 0.12em; } }
+  /* Upright, on a phone or a tablet: every line carries its own small picture, at the right. */
+  @media (orientation: portrait) {
+    .menu { padding-bottom: clamp(0.7rem, 2.6svh, 2rem); }
+    .menu li { margin-right: 0; } .menu li a { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr; column-gap: 1rem; row-gap: 0.25rem; padding: 0.5rem 0; }
+    .menu li strong { grid-area: 2 / 1; font-size: clamp(2rem, 6.4svh, 5rem); line-height: 1; } .menu li a > span { grid-area: 3 / 1; font-size: clamp(0.9375rem, 2.6vw, 1.25rem); }
+    .menu picture, .menu .is-up picture { position: static; grid-area: 1 / 2 / 5 / 3; align-self: center; width: auto; height: min(13svh, 28vw); aspect-ratio: 6 / 5; opacity: 1; pointer-events: auto; }
+    .menu-foot { padding-top: 0.2rem; } .menu-foot p { column-gap: 1.2rem; }
   }
+  @media (max-width: 47.99rem) and (orientation: portrait) { .menu-foot { display: grid; font-size: clamp(0.8rem, 3.9vw, 1.0625rem); } .menu-foot p { flex-wrap: nowrap; justify-content: space-between; gap: 0.6rem; } .menu-foot .link { white-space: nowrap; } }
   @media (max-width: 21.9rem) and (orientation: portrait) { .menu-foot { font-size: 0.75rem; } }
-  /* A phone on its side: two and two, and everything in view at once. */
-  @media (max-height: 27rem) and (orientation: landscape) { .menu { gap: 0.4rem; padding-bottom: 0.7rem; } .menu ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; } .menu li a { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0.55rem 0; } .menu li strong { font-size: 2rem; line-height: 1.15; } .menu li a > span { font-size: 0.9375rem; } .menu-foot { flex-wrap: nowrap; font-size: 0.9375rem; } .menu-foot p { flex-wrap: nowrap; gap: 0 1.1rem; } }
+  /* A phone on its side: two and two, words only, and everything in view at once. */
+  @media (max-height: 27rem) and (orientation: landscape) { .menu { padding-bottom: 0.7rem; } .menu ul { grid-template-columns: 1fr 1fr; gap: 0 2rem; } .menu li { margin: 0; } .menu li:nth-child(3) { border-bottom: 1px solid var(--line); } .menu li a { gap: 0; padding: 0.4rem 0; } .menu li strong { font-size: 2rem; line-height: 1.15; } .menu li a > span { font-size: 0.875rem; } .menu picture { display: none; } .menu-foot { flex-wrap: nowrap; font-size: 0.9375rem; } .menu-foot p { flex-wrap: nowrap; gap: 0 1.1rem; } }
 </style>
