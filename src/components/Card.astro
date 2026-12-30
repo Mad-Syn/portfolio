@@ -1,5 +1,6 @@
 ---
-// The floating card of a project: what its screens leave out, line by line as in a CV, and its abstract. Without 3D it stands in the page as a plain section.
+// The floating card of a project: what its screens leave out, as calm as the full profile: a word at the left, what it stands for beside it. And its abstract.
+// Without 3D it stands in the page as a plain section.
 import type { Logo } from "../data/cases";
 import type { More } from "../data/more";
 import { asset } from "../lib/links";
@@ -7,22 +8,25 @@ import Formula from "./Formula.astro";
 interface Props { id: string; name: string; more: More; logo?: Logo }
 const { id, name, more: { parts, did, result, facts, paper }, logo } = Astro.props;
 ---
-<dialog class="card" id={id} aria-label={`More about ${name}`}>
+<dialog class:list={["card is-details", paper && "has-paper"]} id={id} aria-label={`More about ${name}`}>
   <div class="card-body" data-card>
     <div class="card-top">
       {logo && <img class="card-logo" src={asset(logo.src)} width={logo.w} height={logo.h} alt={logo.alt} loading="lazy" decoding="async" />}
+      <strong class="card-name"><Formula text={name} /></strong>
       {paper && <div class="card-tabs" role="tablist" aria-label={name}>{["Details", "Abstract"].map((t, i) => <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-leaf-${i}`} aria-selected={i ? "false" : "true"} tabindex={i ? -1 : 0} data-leaf={i}>{t}</button>)}</div>}
       <button type="button" class="link card-shut" data-card-shut>Close</button>
     </div>
-    <div class="card-leaf" id={`${id}-leaf-0`} role={paper && "tabpanel"} aria-labelledby={paper && `${id}-tab-0`}>
-      <div class:list={["card-story", parts.length > 1 && "has-more"]}>{parts.map(([t, text]) => <section><h3>{t}</h3><p><Formula text={text} /></p></section>)}</div>
-      <div class="card-facts"><dl>{facts.map(([t, text]) => <div><dt>{t}</dt><dd><Formula text={text} /></dd></div>)}</dl></div>
-      {([["What I did", did], ["What came out of it", result]] as const).map(([t, list]) => <section class="card-lines"><h3>{t}</h3><ul>{list.map((l) => <li><Formula text={l} /></li>)}</ul></section>)}
+    <div class="card-pane" data-pane>
+      <div class="card-sheet" id={`${id}-leaf-0`} role={paper && "tabpanel"} aria-labelledby={paper && `${id}-tab-0`}>
+        {parts.map(([t, text]) => <section class="card-block is-told"><h3>{t}</h3><p><Formula text={text} /></p></section>)}
+        <dl class="card-strip">{facts.map(([t, text]) => <div><dt>{t}</dt><dd><Formula text={text} /></dd></div>)}</dl>
+        {([["What I did", did], ["What came out of it", result]] as const).map(([t, list]) => <section class="card-block"><h3>{t}</h3><ul>{list.map((l) => <li><Formula text={l} /></li>)}</ul></section>)}
+      </div>
+      {paper && <article class="card-paper" id={`${id}-leaf-1`} role="tabpanel" aria-labelledby={`${id}-tab-1`} data-folded>
+        <h3><Formula text={paper.title} /></h3>
+        <p class="card-source">{paper.source}{paper.link && <>{" "}<a class="link" href={paper.link[1]} target="_blank" rel="noopener noreferrer">{paper.link[0]}</a></>}</p>
+        <p><Formula text={paper.text} /></p>
+      </article>}
     </div>
-    {paper && <article class="card-paper" id={`${id}-leaf-1`} role="tabpanel" aria-labelledby={`${id}-tab-1`} data-folded>
-      <h3><Formula text={paper.title} /></h3>
-      <p class="card-source">{paper.source}{paper.link && <>{" "}<a class="link" href={paper.link[1]} target="_blank" rel="noopener noreferrer">{paper.link[0]}</a></>}</p>
-      <p><Formula text={paper.text} /></p>
-    </article>}
   </div>
 </dialog>

@@ -3,7 +3,7 @@ import { $, $$ } from "./util";
 export function initLightbox() {
   const box = $<HTMLDialogElement>("#lightbox");
   if (!box) return;
-  const view = $("[data-lb-view]", box)!, caption = $("[data-lb-caption]", box)!, count = $("[data-lb-count]", box)!;
+  const view = $("[data-lb-view]", box)!, caption = $("[data-lb-caption]", box)!, title = $("[data-lb-title]", box)!, foot = $(".lb-foot", box)!, count = $("[data-lb-count]", box)!;
   const prev = $<HTMLButtonElement>("[data-lb-prev]", box)!, next = $<HTMLButtonElement>("[data-lb-next]", box)!;
   const full = $<HTMLButtonElement>("[data-lb-full]", box)!;
   let items: HTMLElement[] = [], at = 0;
@@ -34,7 +34,8 @@ export function initLightbox() {
     view.replaceChildren(node);
     setFull(false);
     full.hidden = !d.src;
-    caption.textContent = d.caption ?? "";
+    title.textContent = d.title ?? ""; caption.textContent = d.caption ?? "";
+    foot.style.setProperty("--at", String(at)); foot.style.setProperty("--of", String(items.length));
     count.textContent = `${at + 1} / ${items.length}`;
   };
   const go = (step: number) => { at = (at + step + items.length) % items.length; render(); };

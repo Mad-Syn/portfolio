@@ -20,7 +20,7 @@ const LIST: Record<string, Omit<Show, "item">> = {
     s("Relax the crystal.", "Quantum ESPRESSO finds where every atom wants to sit.", "l", p(0.25, 0.12, 3.6, 0.62, 0.05, 1, [-2.0, 0.15])),
     s("Make it small.", "Wannier90 keeps the physics and drops the weight.", "rb", p(-0.10, 0.16, 1.75, 0.55, -0.62, 1)),
     s("Build the device.", "Metal, semiconductor, metal. 1,920 atoms in this one.", "lb", p(0.06, 0.16, 1.12, 0.36, 0.30, 1, undefined, 1)),
-    s("Measure twelve of them.", "Short and wide carries the most.", "lt", p(-0.50, -0.34, 0.72, 0.36, 0.42, 1), "thesis"),
+    s("Measure twelve of them.", "Short and wide carries the most.", "lt", p(-0.54, -0.34, 0.64, 0.36, 0.42, 1), "thesis"),
   ] },
   urbanpulse: { ask: "Can one map keep an eye on a whole city?", first: p(0.30, -0.14, 1.05, 0, 0.18, 1), last: p(0.40, 0.22, 0.88, 0.6, 0.3, 1), steps: [
     s("Start from the city.", "It follows the traffic system Surabaya already runs.", "l", p(0.40, 0, 1.22, 0.75, 0.75, 1)),

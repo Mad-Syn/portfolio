@@ -26,11 +26,14 @@ const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as H
 const room4 = (el: HTMLElement): Band | undefined => { if (!orbit?.tall) return; const s = shows[open], above = $(".picture", el) ?? $(".show-name", el), below = $(".say, .show-lead", el)!; return [(above ? endOf(above, s) : bar.offsetHeight) + AIR, topOf(below, s) - AIR]; };
 function measure() { if (!orbit) return; orbit.keep(bands(), margin()); if (open >= 0) { const el = steps()[step]; orbit.hold(pose(el), room4(el)); } }
 
+/** The mark on the line at the lower edge: which one of how many. */
+const mark = (el: HTMLElement, at: number, of: number) => { const line = $(".track", el)!; line.style.setProperty("--at", String(at)); line.style.setProperty("--of", String(of)); };
+
 /* ── One project, step by step ── */
 function go(to: number, first = false) {
   const all = steps(), s = shows[open]; to = clamp(to, 0, all.length - 1); if (to === step && !first) return; step = to;
   all.forEach((e, i) => { e.classList.toggle("is-on", i === step); e.inert = i !== step; });
-  $("[data-count]", s)!.textContent = `${step + 1} / ${all.length}`; $<HTMLButtonElement>("[data-prev]", s)!.disabled = step === 0; $<HTMLButtonElement>("[data-next]", s)!.disabled = step === all.length - 1;
+  $("[data-count]", s)!.textContent = `${step + 1} / ${all.length}`; $<HTMLButtonElement>("[data-prev]", s)!.disabled = step === 0; mark(s, step, all.length); const on = $("[data-next]", s)!, to_ = step === all.length - 1 ? names[(open + 1) % names.length].dataset.name! : ""; on.textContent = !to_ ? "Next" : orbit?.tall ? "Next project" : `Next: ${to_}`; if (to_) on.setAttribute("aria-label", `Next project: ${to_}`); else on.removeAttribute("aria-label");
   if (!first) { orbit?.hold(pose(all[step]), room4(all[step])); tick("tab"); }
 }
 function show(i: number) {
@@ -50,7 +53,7 @@ document.addEventListener("click", (e) => {
   if (on("[data-papers]")) return void $<HTMLButtonElement>("[data-vault] button")!.click();
   if (flat() || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
   if ((hit = on("[data-go]"))) { e.preventDefault(); enter(Number(hit.dataset.go)); } else if ((hit = on("[data-to]"))) { e.preventDefault(); next(hit.dataset.to!); } else if (on("[data-shut]")) { e.preventDefault(); leave(); }
-  else if (on("[data-prev]")) go(step - 1); else if (on("[data-next]")) go(step + 1); else if (on("[data-pick]")) enter(front);
+  else if (on("[data-prev]")) go(step - 1); else if (on("[data-next]")) { if (step < steps().length - 1) go(step + 1); else next(ids[(open + 1) % ids.length]); } else if (on("[data-pick]")) enter(front);
   else if ((hit = on("[data-kind]"))) { orbit?.wall.wheel.to(photos.findIndex((p) => p.dataset.of === hit!.dataset.kind)); tick("tab"); }
   else if ((hit = on("[data-turn]"))) { (wall.contains(hit) ? orbit?.wall.wheel : orbit?.ring)?.by(Number(hit.dataset.turn)); tick("tab"); }
 });
@@ -118,7 +121,7 @@ else {
   void import("./Orbit").then(({ Orbit }) => Orbit.mount($("[data-shelf]")!, ids, photos.map((p) => ({ src: small ? p.dataset.small! : p.dataset.photo!, w: Number(p.dataset.w), h: Number(p.dataset.h) })))).then((o) => {
     orbit = o; root.classList.remove("no-shelf"); measure(); addEventListener("resize", measure); void document.fonts.ready.then(measure);
     const name = (list: HTMLElement[]) => (i: number) => list.forEach((n, j) => n.classList.toggle("is-on", j === i));
-    o.ring.onFront = (i) => { front = i; name(names)(i); pick.setAttribute("aria-label", `Open ${names[i].dataset.name}`); }; o.wall.wheel.onFront = (i) => { name(titles)(i); groups.forEach((g) => g.setAttribute("aria-pressed", String(g.dataset.kind === photos[i].dataset.of))); $("[data-more-wall]")!.dataset.at = groups.find((g) => g.dataset.kind === photos[i].dataset.of)!.dataset.behind; };
+    o.ring.onFront = (i) => { front = i; name(names)(i); mark(ring, i, names.length); pick.setAttribute("aria-label", `Open project: ${names[i].dataset.name}`); }; o.wall.wheel.onFront = (i) => { name(titles)(i); mark(wall, i, titles.length); groups.forEach((g) => g.setAttribute("aria-pressed", String(g.dataset.kind === photos[i].dataset.of))); $("[data-more-wall]")!.dataset.at = groups.find((g) => g.dataset.kind === photos[i].dataset.of)!.dataset.behind; };
     if (open >= 0) { o.start(open, pose(steps()[step]), room4(steps()[step])); if (asked === "abstract" && document.getElementById(`more-${ids[open]}-leaf-1`)) lay(`more-${ids[open]}`, 1); }
   }).catch((e: unknown) => { console.warn("The page shows pictures instead of the ring.", e); calm(); });
 }

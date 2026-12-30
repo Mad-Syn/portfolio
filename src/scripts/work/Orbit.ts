@@ -85,7 +85,7 @@ export class Orbit {
 
   /** How high a thing of this size stands on the screen when it is held like this. */
   private reach(it: Item, W: number, H: number, o: Required<Pose>) { const p = Math.abs(Math.sin(o.pitch)), y = Math.abs(Math.sin(o.yaw)); return Math.cos(o.pitch) * (H + Math.abs(o.at[1])) + p * (y * (W + Math.abs(o.at[0])) + Math.cos(o.yaw) * it.deep); }
-  private radius() { return clamp((this.w / this.h) * (VIEW / 2) * 0.725, 2.1, 6.9); }
+  private radius() { return clamp((this.w / this.h) * (VIEW / 2) * 0.725, 2.0, 6.9); }
   private async welcome() {
     const [body, moves] = await Promise.all([new GLTFLoader().loadAsync(asset(this.small ? "models/actor-lite.glb" : "models/actor.glb")), loadClips()]), him = (this.him = new Actor(body.scene, moves.clips, moves.bones, false));
     this.scene.add(him.group); this.act = this.greet(him); this.act.next(); this.first = rehearse(this.screen, this.scene, this.lens);
@@ -105,15 +105,15 @@ export class Orbit {
     if (this.out < 1) { this.around += (clamp(scrollY / this.page, 0, 1) - this.around) * soft(9); this.hall += (clamp(scrollY / this.page - 1, 0, 1) - this.hall) * soft(6); if (this.around > 0.6 && this.him) void this.wall.hang(this.gl); }
     this.ring.update(soft(5.5)); this.wall.wheel.update(soft(5.5));
     this.out = clamp(this.out + (this.aim ? dt / 0.95 : -dt / 0.85), 0, 1); if (!this.aim && this.out === 0) { this.taken = -1; this.pose = null; }
-    const e = ease(this.out), k0 = ease(this.around), k1 = ease(this.hall), R = this.radius(), size = Math.min(1, R / 5.3), deep = clamp(R, 3.4, 5.6), high = tall ? 0.62 : 0.38, away = e * 46;
+    const e = ease(this.out), k0 = ease(this.around), k1 = ease(this.hall), R = this.radius(), size = Math.min(1, R / 5.3), deep = clamp(R, 3.4, 5.6), high = tall ? 0.68 : 0.44, away = e * 46;
     // The floor lies so that the nearest thing always stands just above its name.
-    const low = bands ? this.metres(bands.ring) : null, base = low ? low.mid - low.high / 2 + (tall ? 0.22 * Math.max(0, low.high - 4.1) : 0) : tall ? -1.95 : -2.55, floor = ((base * (FAR - deep * Math.cos(high))) / FAR + deep * Math.sin(high)) / Math.cos(high), el = mix(mix(mix(0.06, high, k0), 0, k1), 0, e); this.lens.position.set(p.sx * 0.35 * k0 * (1 - e), Math.sin(el) * FAR - p.sy * 0.12 * k0, Math.cos(el) * FAR); this.lens.lookAt(0, 0, 0);
+    const low = this.band ? this.metres(this.band.ring) : null, base = low ? low.mid - low.high / 2 + (tall ? 0.2 : 0.42) + (tall ? 0.22 * Math.max(0, low.high - 4.3) : 0) : -2.55, floor = ((base * (FAR - deep * Math.cos(high))) / FAR + deep * Math.sin(high)) / Math.cos(high), el = mix(mix(mix(0.06, high, k0), 0, k1), 0, e); this.lens.position.set(p.sx * 0.35 * k0 * (1 - e), Math.sin(el) * FAR - p.sy * 0.12 * k0, Math.cos(el) * FAR); this.lens.lookAt(0, 0, 0);
 
     this.items.forEach((it, i) => {
-      const { thing: g, group } = it, [l, r, lo, hi] = g.frame, mine = i === this.taken, enter = ease((this.around - 0.18 - (i % 3) * 0.05) / 0.62), leave = ease((this.hall - (i % 3) * 0.04) / 0.55), came = enter * (1 - leave), angle = this.ring.angle(i) + (1 - enter) * 1.5 - leave * 1.5, W = r - l, H = hi - lo;
+      const { thing: g, group } = it, [l, r, lo, hi] = g.frame, mine = i === this.taken, enter = ease((this.around - 0.18 - (i % 3) * 0.05) / 0.62), leave = ease((this.hall - (i % 3) * 0.04) / 0.55), came = enter * (1 - leave), place = this.ring.angle(i), angle = place + (tall ? 0.2 : 0.12) * Math.sin(place) + (1 - enter) * 1.5 - leave * 1.5, W = r - l, H = hi - lo;
       it.hover += (+(this.over === i && !this.aim) - it.hover) * soft(8);
-      // Its place in the ring.
-      const close = clamp((Math.cos(angle) - 0.70) / 0.30, 0, 1), s = Math.min(2.2 / W, Math.sqrt(3.1 / (W * H))) * mix(0.54, 1, clamp((size - 0.38) / 0.62, 0, 1)) * came * (1 + 0.08 * it.hover + (tall ? 0.85 : 0.30) * ease(close)), far = R * (1 + (1 - came) * 1.3), bob = 0.05 * Math.sin(this.time * 0.9 + i * 1.7);
+      // Its place in the ring. The two beside the front one keep a little more distance, and nothing covers anything else, whichever thing is in front.
+      const close = clamp((Math.cos(angle) - 0.70) / 0.30, 0, 1), s = Math.min((tall ? 1.72 : 1.85) / W, Math.sqrt(3.1 / (W * H))) * mix(0.54, 1, clamp((size - 0.38) / 0.62, 0, 1)) * came * (1 + 0.08 * it.hover + (tall ? 0.70 : 0.50) * ease(close)), far = R * (1 + (1 - came) * 1.3), bob = 0.05 * Math.sin(this.time * 0.9 + i * 1.7);
       a.set(Math.sin(angle) * far - ((l + r) / 2) * s, floor - lo * s + bob, Math.cos(angle) * deep * (far / R)); let scale = s; still.setFromEuler(turned.set(0, -Math.sin(angle) * 0.35 + it.hover * 0.15, 0)); if (!mine) a.z -= away;
       let on = 1, split = 0, shade = 0.2 * came;
       if (mine && this.pose) {
@@ -136,7 +136,7 @@ export class Orbit {
 
     // He starts beside his own words, slides to the middle of the ring, and at the end turns round to look at the photographs too. On a tall screen they have it to themselves: he would be as small as a stamp there.
     const { seat } = this.wall, NEAR = (FAR - 2) / FAR, [l, r, lo, hi] = this.seat.frame, hello = bands ? this.metres(bands.hello) : { mid: 2.35, high: 3 }, alone = Math.min((tall ? half * 2.5 : half * 0.80) / (r - l), (tall ? hello.high : VIEW * 0.56) / (hi - lo)), k = mix(mix(alone, mix(0.86, 1.52, clamp((size - 0.38) / 0.62, 0, 1)), k0), tall ? 0.8 : seat.size * NEAR, k1);
-    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), tall ? half * -0.5 : seat.x * NEAR, k1), sy = mix(mix(tall ? hello.mid : -0.1, tall ? base + 3.1 : short ? base + 3.85 : 1.30, k0), tall ? -8.5 : (seat.low + ((hi - lo) / 2) * seat.size) * NEAR, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
+    const sx = mix(mix(tall ? 0 : half * 0.47, 0, k0), tall ? half * -0.5 : seat.x * NEAR, k1), sy = mix(mix(tall ? hello.mid : -0.1, tall ? base + 3.1 : Math.min(1.75, base + 3.75), k0), tall ? -8.5 : (seat.low + ((hi - lo) / 2) * seat.size) * NEAR, k1) - ((lo + hi) / 2) * k, sz = 2 * k1 - away, back = k1 * (Math.PI - 0.62);
     this.seatGroup.visible = e < 0.97 && !(tall && this.hall > 0.985); this.seatGroup.position.set(sx, sy, sz); this.seatGroup.scale.setScalar(k); this.seatGroup.rotation.y = back; this.seat.update(this.time, Math.min(1, this.time / 1.6));
     const { him } = this;
     if (him) {
