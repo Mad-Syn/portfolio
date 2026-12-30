@@ -8,4 +8,6 @@ interface Window {
   /** The same for the actor on the work page. */
   __walk?: Record<string, unknown>;
 }
+/** What the menu sent along (js/intro.js, arrive.ts). */
+interface Window { __via?: import("./scripts/arrive").Carried }
 interface Window { __work?: Record<string, unknown> }

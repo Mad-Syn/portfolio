@@ -129,6 +129,8 @@ export function startTimeline() {
     if (document.hidden) return;
     locate(); speak();
     if (!motion.paused) page.time += page.dt;
+    // Under the picture of the desk nobody sees the way there.
+    if (document.documentElement.dataset.viaOver !== undefined) page.soft = page.S;
     page.soft += (page.S - page.soft) * (1 - Math.exp(-page.dt * 7));
     for (const fn of frames) fn();
   };

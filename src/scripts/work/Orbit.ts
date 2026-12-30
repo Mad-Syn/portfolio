@@ -7,6 +7,7 @@ import { type Act, Actor } from "../film/Actor";
 import { loadClips } from "../film/clips";
 import { rehearse } from "../film/rehearse";
 import { Screen } from "../film/Screen";
+import { coming, fromMenu } from "../arrive";
 import { clamp, covered } from "../util";
 import { ground, MAKERS } from "./things";
 import type { Thing } from "./things/kit";
@@ -90,9 +91,13 @@ export class Orbit {
     const [body, moves] = await Promise.all([new GLTFLoader().loadAsync(asset(this.small ? "models/actor-lite.glb" : "models/actor.glb")), loadClips()]), him = (this.him = new Actor(body.scene, moves.clips, moves.bones, false));
     this.scene.add(him.group); this.act = this.greet(him); this.act.next(); this.first = rehearse(this.screen, this.scene, this.lens);
   }
+  /** How high he floats when he comes from the menu, in his own metres. */
+  get hover() { return this.tall ? 0.12 : 0.62; }
   private *greet(him: Actor): Act {
     him.place(0, 0, 0, 0.12, "Fall", 0); him.mood.smile = 0.8; this.lift = 5;
-    for (let v = 3; this.lift > 0; ) { const dt: number = yield; v += 22 * dt; this.lift = Math.max(0, this.lift - v * dt); }
+    // From the menu he is in the air already, not far above the atoms.
+    const here = coming(); if (here) { this.lift = this.hover; him.gaze = 0; yield* fromMenu(him, this.lens); }
+    for (let v = here ? 0 : 3; this.lift > 0; ) { const dt: number = yield; v += 22 * dt; this.lift = Math.max(0, this.lift - v * dt); }
     yield* him.act("Land", { fade: 0.06, until: 0.8 }); yield* him.act("SitDown", { fade: 0.2, rate: 1.1 }); him.play("SitIdle", { fade: 0.3 }); him.gaze = 1; him.mood.smile = 1;
     yield* him.wait(0.3); yield* him.act("DeskWave", { fade: 0.3 }); him.play("SitIdle", { fade: 0.35 });
   }

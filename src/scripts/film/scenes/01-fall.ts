@@ -1,4 +1,5 @@
 import { Group, Vector3 } from "three";
+import { fromMenu } from "../../arrive";
 import { find, type Scene, shadows } from "../world";
 
 const SEAT = new Vector3(0.78, 0.50, -0.28), LAP = new Vector3(0, 0.668, 0.035);
@@ -22,6 +23,7 @@ export function fall(): Scene {
         const { him, fx } = f;
         him.grounded = false; him.gaze = 0; him.mood.up = 1;
         him.place(0, 12, 0, 0, "Fall", 0); f.cam.grip = 26;
+        yield* fromMenu(him, f.cam.lens);
         for (let t = 0; t < 0.95; ) { t += yield; him.pos.y = 12 * Math.max(0, 1 - Math.pow(t / 0.95, 1.7)); }
         him.pos.y = 0; f.cam.grip = 6.5;
         land(f);

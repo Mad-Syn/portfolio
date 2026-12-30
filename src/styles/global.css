@@ -24,7 +24,11 @@
   --edge: clamp(1.25rem, 3.6vw, 4.5rem);
   --bar: 76px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The sky of the first scene, day, sunset and night. */
+  --sky: linear-gradient(#8fd0e2 0%, #cfeaf2 34%, #f3fafc 62%, #ffffff 82%);
 }
+[data-sky="sunset"] { --sky: linear-gradient(#5bb0c6 0%, #97d0df 32%, #e2f2f7 60%, #ffffff 84%); }
+[data-sky="night"] { --sky: radial-gradient(120% 60% at 30% 105%, rgba(31, 154, 184, 0.55), transparent 70%), linear-gradient(#050708, #0f0f0f 70%); }
 /* On a phone every line of height counts. */
 @media (max-aspect-ratio: 20 / 19) and (max-width: 50rem) { :root { --bar: 60px; } } @media (max-height: 27rem) { :root { --bar: 48px; } }
 [data-tone="dark"], .on-black { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
@@ -43,6 +47,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 [hidden] { display: none !important; }
+/* The menu is hidden at once, but it is seen until it has faded. Tailwind hides in its layer "base", and of important rules those in the earlier layer win. */
+@layer theme { .menu.is-shutting[hidden] { display: grid !important; } }
 main { display: block; }
 
 /* ── Type ──────────────────────────────────────────────────────────────── */
@@ -65,11 +71,18 @@ main { display: block; }
 .skip { position: fixed; top: 0; left: 0; z-index: 80; padding: 1rem 1.4rem; background: var(--black); color: var(--white); font-weight: 600; transform: translateY(-110%); }
 .skip:focus { transform: none; }
 
-/* The scene of the menu that was picked, over the page it leads to. */
-[data-via] body::before { content: ""; position: fixed; inset: 0; z-index: 70; background: #fff var(--via) 50% 50% / 100% 100% no-repeat; pointer-events: none; transform-origin: 70% 60%; } [data-via="lab"] body::before { background-color: var(--black); }
-[data-via-off] body::before { opacity: 0; scale: 1.05; transition: opacity 0.65s ease, scale 0.75s var(--ease); }
-/* At the end of the film the desk stands in the middle: it slides there. */
-@media (orientation: landscape) { [data-via="contact"][data-via-off] body::before { background-position: -23vw 50%; scale: 1; transition: opacity 0.45s ease 0.22s, background-position 0.7s var(--ease); } }
+/* From the menu to a page (arrive.ts). What is brought along lies over the stage of the film and under its words: the desk, or the plain sky. */
+[data-via-over] body::after { content: ""; position: fixed; inset: 0; z-index: 2; background: var(--sky); pointer-events: none; }
+[data-via="contact"][data-via-over] body::after { inset: 0 auto auto 0; width: var(--via-w); height: var(--via-h); background: #fff var(--via) 0 0 / 100% 100% no-repeat; box-shadow: 0 0 0 200vmax #fff; transform: var(--via-at); transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.5, 0, 0.15, 1); will-change: transform, opacity; }
+[data-via-over][data-via-off] body::after { opacity: 0; transition: opacity 0.38s ease; }
+/* He floats down out of the sky, and hangs there until the stage takes him over. */
+[data-via-air] body::after { content: ""; position: fixed; left: 0; top: 0; z-index: 2; width: var(--via-w); height: var(--via-h); background: var(--via) 0 0 / 100% 100% no-repeat; pointer-events: none; transform: var(--via-at); transform-origin: 0 0; animation: air-in 0.6s cubic-bezier(0.16, 0.7, 0.3, 1) backwards, air-bob 1.1s ease-in-out 0.6s infinite alternate; will-change: transform, translate; } [data-via="work"][data-via-air] body::after { z-index: 0; }
+@keyframes air-in { from { translate: 0 -95svh; } } @keyframes air-bob { from { translate: 0 0; } to { translate: 0 1.4svh; } }
+[data-via-air][data-via-glide] body::after { animation: none; translate: 0 var(--via-y, 0px); transition: translate 0.26s ease-in-out, transform 0.26s ease-in-out; } [data-via-air][data-via-off] body::after { opacity: 0; transition: opacity 0.07s linear; }
+/* The words at the desk come when he has made room for them. */
+[data-via="contact"][data-via-over] .reach.is-on { transition-delay: 0.42s; }
+/* Words of the place that is left are gone at once. */
+[data-via="contact"][data-via-over] .scene:not(.s8) .pin, [data-via="film"][data-via-over] .scene:not(.s1) .pin { opacity: 0; transition: none; }
 
 /* ── Dialogs and the short message ─────────────────────────────────────── */
 dialog { margin: auto; padding: 0; border: 0; max-width: none; max-height: none; color: inherit; background: none; }

@@ -1,4 +1,5 @@
 import { Box3, Group, type Camera, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PlaneGeometry, ShaderMaterial, type Texture, Vector3 } from "three";
+import { underPicture } from "../../arrive";
 import { at } from "../pace";
 import { canvasTexture, casts, closed, type Film, find, type Scene, shadows } from "../world";
 
@@ -88,7 +89,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
     beats: [{
       name: "chip", from: at(7, 1.42),
       *play() {
-        sit(); twin.gaze = 0; twin.mood.smile = 0.4;
+        sit(); yield* underPicture(twin); twin.gaze = 0; twin.mood.smile = 0.4;
         yield* twin.wait(0.5);
         twin.gaze = 1; twin.mood.smile = 1; twin.mood.up = 0.5; twin.nod = 1; yield* twin.wait(0.9); twin.nod = 0; twin.mood.up = 0;
         yield* twin.act("DeskWave", { fade: 0.25 });

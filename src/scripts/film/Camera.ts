@@ -22,12 +22,14 @@ export class Camera {
   readonly face = new Vector3();
   /** 1 while he lies on the ground: then a close-up steps back. */
   private down = 0;
-  private a = shot(); private b = shot(); readonly now = shot();
+  private a = shot(); private b = shot(); readonly now = shot(); private last = shot();
   private him0 = new Vector3(); private fresh = true;
   /** A knock on the camera, fading out. */
   shake = 0;
   /** How tightly it follows him: loose on the ground, tight while he falls. */
   grip = 6.5;
+  /** Held quite still under the picture of the desk, so that both show the same; afterwards the hand comes back slowly. */
+  still = false; private sway = 1;
   constructor(public keys: Key[]) {}
 
   private read(k: Key, out: Shot) {
@@ -55,6 +57,9 @@ export class Camera {
     out.drop = clamp(top + (high * (1 - out.size)) / 2, from, Math.max(from, to - high * out.size)) - top * out.size;
   }
 
+  /** How the last picture of the film lies in the window, whatever is shown now. */
+  get end() { this.read(this.keys[this.keys.length - 1], this.last); const { size, slide, drop } = this.last; return { size, slide, drop, w: page.w, h: page.h }; }
+
   /** `him` is followed with a short lag, so the camera has weight. */
   update(S: number, him: Vector3, face: Vector3, dt: number, time: number, cut = false) {
     if (cut || this.fresh || this.him0.distanceTo(him) > 30) this.him0.copy(him);
@@ -76,7 +81,7 @@ export class Camera {
     now.mm = a.mm + (b.mm - a.mm) * t; now.roll = a.roll + (b.roll - a.roll) * t;
     now.size = a.size + (b.size - a.size) * t; now.drop = a.drop + (b.drop - a.drop) * t; now.slide = a.slide + (b.slide - a.slide) * t;
     // It is held by somebody: a slow drift that never stops.
-    const drift = 0.016;
+    this.sway = this.still ? 0 : Math.min(1, this.sway + dt * 0.4); const drift = 0.016 * this.sway * this.sway * (3 - 2 * this.sway);
     now.dir.x += Math.sin(time * 0.43) * drift * 1.6; now.dir.y += Math.sin(time * 0.31 + 1.3) * drift; now.dir.normalize();
     this.shake *= Math.exp(-dt * 7);
     const cam = this.lens;

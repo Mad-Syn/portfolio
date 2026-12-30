@@ -1,4 +1,5 @@
 import type { Pose } from "../../data/show";
+import { ready } from "../arrive";
 import { initLightbox } from "../lightbox";
 import { tick } from "../SoundEngine";
 import { $, $$, clamp, reducedMotion } from "../util";
@@ -118,7 +119,7 @@ if (reducedMotion()) calm();
 else {
   if (start >= 0) { open = start; room.inert = true; go(0, true); scrollTo({ top: ring.offsetTop, behavior: "instant" }); }
   const small = Math.min(screen.width, screen.height) < 700;
-  void import("./Orbit").then(({ Orbit }) => Orbit.mount($("[data-shelf]")!, ids, photos.map((p) => ({ src: small ? p.dataset.small! : p.dataset.photo!, w: Number(p.dataset.w), h: Number(p.dataset.h) })))).then((o) => {
+  void Promise.all([import("./Orbit"), ready()]).then(([{ Orbit }]) => Orbit.mount($("[data-shelf]")!, ids, photos.map((p) => ({ src: small ? p.dataset.small! : p.dataset.photo!, w: Number(p.dataset.w), h: Number(p.dataset.h) })))).then((o) => {
     orbit = o; root.classList.remove("no-shelf"); measure(); addEventListener("resize", measure); void document.fonts.ready.then(measure);
     const name = (list: HTMLElement[]) => (i: number) => list.forEach((n, j) => n.classList.toggle("is-on", j === i));
     o.ring.onFront = (i) => { front = i; name(names)(i); mark(ring, i, names.length); pick.setAttribute("aria-label", `Open project: ${names[i].dataset.name}`); }; o.wall.wheel.onFront = (i) => { name(titles)(i); mark(wall, i, titles.length); groups.forEach((g) => g.setAttribute("aria-pressed", String(g.dataset.kind === photos[i].dataset.of))); $("[data-more-wall]")!.dataset.at = groups.find((g) => g.dataset.kind === photos[i].dataset.of)!.dataset.behind; };

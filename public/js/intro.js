@@ -16,12 +16,17 @@
     else if (lens) to = "work/";
     if (to) { location.replace(base + to); return; }
   }
-  // Somebody who comes from the menu brings its scene along: it lies over the page until arrive.ts lifts it.
+  // Somebody comes from the menu. A picture comes along, of him in the air or of the desk: it lies over the stage until arrive.ts lifts it.
   try {
     var via = JSON.parse(sessionStorage.getItem("via") || "null"); sessionStorage.removeItem("via");
-    if (via && Date.now() - via.at < 8000 && /^data:image\/jpeg;base64,[\w+/=]+$/.test(via.picture)) {
-      d.style.setProperty("--via", "url(" + via.picture + ")"); d.dataset.via = via.id;
-      setTimeout(function () { delete d.dataset.via; d.style.removeProperty("--via"); }, 6000);
+    if (via && Date.now() - via.time < 8000 && /^(film|work|lab|contact)$/.test(via.id)) {
+      d.dataset.via = via.id;
+      if (via.picture && /^data:image\/(jpeg|webp);base64,[\w+/=]+$/.test(via.picture)) {
+        window.__via = via; var n = via.at.map(Number), s = d.style;
+        s.setProperty("--via", "url(" + via.picture + ")"); s.setProperty("--via-w", Number(via.size[0]) + "px"); s.setProperty("--via-h", Number(via.size[1]) + "px");
+        s.setProperty("--via-at", "translate(" + n[0] + "px, " + n[1] + "px) scale(" + n[2] + ")"); d.dataset[via.ref ? "viaAir" : "viaOver"] = "";
+      }
+      setTimeout(function () { ["data-via", "data-via-over", "data-via-air", "data-via-glide", "data-via-off"].forEach(function (k) { d.removeAttribute(k); }); d.style.removeProperty("--via"); }, 7000);
     }
   } catch (e) {}
   // The sky over the visitor's own roof: day from 6, sunset from 17, night from 19 o'clock. ?sky=day|sunset|night overrides it.
@@ -32,7 +37,8 @@
   setTimeout(function () { if (!window.__work) d.classList.add("no-shelf"); }, 6000);
   if (!film || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   d.classList.add("is-film");
-  d.dataset.scene = "1"; d.dataset.tone = d.dataset.sky === "night" ? "dark" : "light";
+  var desk = d.dataset.via === "contact";
+  d.dataset.scene = desk ? "8" : "1"; d.dataset.tone = d.dataset.sky === "night" && !desk ? "dark" : "light";
   // If the main bundle never arrives, the pictures and all words are shown instead.
   setTimeout(function () { if (!window.__engine) { d.classList.remove("is-film"); delete d.dataset.tone; } }, 6000);
 })();

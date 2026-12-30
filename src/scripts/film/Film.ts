@@ -1,6 +1,7 @@
 import { type Group, Mesh, PlaneGeometry, ShadowMaterial, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { ready } from "../arrive";
 import { asset } from "../../lib/asset";
 import { clamp, covered, motion } from "../util";
 import { play as chime } from "../SoundEngine";
@@ -70,9 +71,11 @@ class Director {
 }
 
 export async function mountFilm(host: HTMLElement) {
+  const loads = new GLTFLoader().loadAsync(asset("models/props.glb")), nowhere = new Vector3();
+  await ready(() => new Camera(cameraKeys(plan(page.tall), { scale: 1, origin: nowhere, middle: nowhere })).end);
   const root = document.documentElement, stage = new Stage(host), loader = new GLTFLoader();
   const canvas = stage.renderer.domElement;
-  const later = loader.loadAsync(asset("models/props.glb"));
+  const later = loads;
   const [body, moves] = await Promise.all([loader.loadAsync(asset(stage.lite ? "models/actor-lite.glb" : "models/actor.glb")), loadClips(), document.fonts.load('800 100px "Plus Jakarta Sans Variable"')]);
   // Two of him: one lives through the film, the other has been sitting at the desk all along.
   const twin = new Actor(clone(body.scene) as Group, moves.clips, moves.bones, false), him = new Actor(body.scene, moves.clips, moves.bones);
@@ -158,13 +161,15 @@ export async function mountFilm(host: HTMLElement) {
       for (const b of Object.values(lead().bones)) { b.getWorldPosition(v).project(lens); if (v.z < 1) { xs.push((v.x + 1) * page.w / 2); ys.push((1 - v.y) * page.deep / 2); } }
       return xs.length ? { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) } : null;
     },
+    /** For arrive.ts: how the last picture lies in the window, and whether the desk is drawn there and the camera has arrived. */
+    get end() { return f.cam.end; }, get set() { return drawn > 3; },
     yOf, resetSlide() { him.slide = 0; },
     /** For scripts/menu_stills.mjs, which holds the film and directs him by hand. */
     get lens() { return f.cam.lens; }, get cast() { return { f, him, twin, fx, scenes, stage, motion }; },
   });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stats.lost++; });
 
-  let frames = 0, since = performance.now(), gate = Infinity, lag = 0, rest: ((dt: number) => boolean) | null = null;
+  let drawn = 0, frames = 0, since = performance.now(), gate = Infinity, lag = 0, rest: ((dt: number) => boolean) | null = null;
   const frame = () => {
     if (motion.paused || covered.on) return;
     S = page.S;
@@ -183,11 +188,12 @@ export async function mountFilm(host: HTMLElement) {
     const { cam, lattice: { u } } = f;
     // Where the camera had to wait it catches up softly once it may go on.
     const next = director.gate; if (next !== gate) { lag += Math.min(page.soft, gate) - Math.min(page.soft, next); gate = next; }
-    lag *= Math.exp(-dt * 2.6);
+    lag *= root.dataset.viaOver === undefined ? Math.exp(-dt * 2.6) : 0;
+    cam.still = root.dataset.viaOver !== undefined;
     cam.update(Math.min(page.soft, gate) + lag, him.pos, him.headAt(focus), dt, page.time);
     f.lattice.face(cam.lens);
     // He looks at the visitor, or at the pointer while it is moving.
-    const p0 = page.pointer, fresh = performance.now() - p0.moved < 3500;
+    const p0 = page.pointer, fresh = performance.now() - p0.moved < 3500 && root.dataset.viaOver === undefined;
     if (fresh) him.look.set(p0.x, p0.y, 0.5).unproject(cam.lens).sub(cam.lens.position).normalize().multiplyScalar(cam.now.far * 0.55).add(cam.lens.position); else him.look.copy(cam.lens.position);
     twin.look.copy(him.look);
 
@@ -203,7 +209,7 @@ export async function mountFilm(host: HTMLElement) {
     if (rest?.(dt)) { rest = null; stats.ready = true; }
     u.uSoft.value = +stage.screen.sampled; stage.screen.paper(1 - bodyUniforms.uDark.value);
     stage.screen.draw(stage.scene, cam.lens);
-    frames++;
+    frames++; drawn = props && twin.group.visible && Math.abs(Math.min(page.soft, gate) + lag - S) < 0.003 ? drawn + 1 : 0;
     if (stats.ready) stage.screen.watch(dt);
     const now = performance.now();
     if (now - since > 500) { Object.assign(stats, { fps: Math.round((frames * 1000) / (now - since)), calls: stage.screen.calls, triangles: stage.screen.triangles, step: stage.screen.step }); frames = 0; since = now; }

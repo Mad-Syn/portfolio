@@ -41,7 +41,7 @@ The security headers exist twice, in `public/_headers` and in `vercel.json`. Cha
 | Where the camera is, wide and tall | `src/scripts/film/keys.ts` |
 | How long a scene lasts, when its words show, how fast the page may travel | `src/scripts/film/pace.ts` |
 | The menu's four words | `src/lib/nav.ts` |
-| The scenes behind them, and his way from one to the next | `scripts/menu_stills.mjs` (records), `src/scripts/menu-scene.ts` (plays), `src/scripts/arrive.ts` (hands over to the page) |
+| The scenes behind them, and his way from one to the next | `scripts/menu_stills.mjs` (records), `src/scripts/menu-scene.ts` (plays), `src/scripts/arrive.ts` (hands over to the page: he floats down as a picture until the 3D takes him over in the same place and pose; the desk glides to where the film draws it) |
 | The nine projects: order, tools, people, papers | `src/data/cases.ts` |
 | How a project is told: its question, its steps, and how the thing is held in each | `src/data/show.ts` |
 | What the floating cards say: the full profile, leaf by leaf, and for each project its story, what he did, what came out of it, and the abstract | `src/data/more.ts` |
