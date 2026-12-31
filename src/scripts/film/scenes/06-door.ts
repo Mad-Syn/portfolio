@@ -1,7 +1,5 @@
-import { BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, type PerspectiveCamera, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
-import { fuse } from "../fuse";
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
 import { at } from "../pace";
-import { page, words } from "../Timeline";
 import { canvasTexture, closed, CYAN, type Film, find, type Scene, shadows } from "../world";
 
 const W = 1.16, H = 2.44, BACK = -1.25, NEAR = BACK + 0.62;
@@ -10,41 +8,7 @@ const LINES = 11, ACCEPTED = [2, 4, 7, 9];
 
 const sign = (words: string[]) => new MeshBasicMaterial({ transparent: true, map: canvasTexture(512, 512, (g, w) => { g.fillStyle = "#fff"; g.textAlign = "center"; g.font = '500 92px "Plus Jakarta Sans Variable", sans-serif'; words.forEach((t, i) => g.fillText(t, w / 2, 220 + i * 104)); }) });
 
-/**
- * All the doors that are not his to open. They stand in rows behind the two that count, up to where the page is white.
- * Each one comes up out of the floor as soon as it covers no word from where the camera is, and goes down again when it would: so they rise behind him while he walks along.
- */
-function others(f: Film) {
-  const { shut, open, floor, tall } = f.plan, at: { x: number; z: number; up: number }[] = [], ROW = 2.7, GAP = 1.95;
-  for (let j = 0; j < (tall ? 2 : 6); j++) for (let i = 0; i < 16; i++) { const x = open - 1.5 - i * GAP - (j % 2) * GAP * 0.5; if (x > shut - 7.5 - j * 0.8) at.push({ x, z: BACK - 2.7 - j * ROW, up: 0 }); }
-  const doors = new InstancedMesh(new BufferGeometry(), new MeshStandardMaterial({ roughness: 0.75 }), at.length), m = new Matrix4(), c = new Color(), ink = new Color("#2a2d30"), air = new Color("#ffffff"), v = new Vector3();
-  // The sun comes from the front right. Its shadow map does not reach this far, so the shadows are laid on the floor by hand.
-  const flat = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array([-0.64, 0, 0, 0.64, 0, 0, 0.64 - 1.28, 0, -1.52, -0.64 - 1.28, 0, -1.52]), 3)).setIndex([0, 1, 2, 0, 2, 3]), shade = new InstancedMesh(flat, new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }), at.length);
-  at.forEach(({ z }, i) => { const far = Math.min(0.86, 0.30 + Math.max(0, BACK - 2.7 - z) * 0.044); doors.setColorAt(i, c.copy(ink).lerp(air, far * far)); shade.setColorAt(i, c.set("#cfd3d5").lerp(air, far * 0.9)); });
-  doors.frustumCulled = shade.frustumCulled = false; shade.renderOrder = -1; doors.visible = shade.visible = false;
-  /** Whether a whole door at this place would leave the words alone: it stands beside them, or below them. */
-  const free = (x: number, z: number, lens: PerspectiveCamera, left: number, low: number) => {
-    v.set(x + 0.70, floor + H + 0.1, z).project(lens); if (v.z > 1) return false; const right = v.x, top = v.y; v.set(x + 0.70, floor, z).project(lens);
-    return Math.max(right, v.x) < left || top < low;
-  };
-  return {
-    doors, shade,
-    dress(frame: Mesh, leaf: Mesh) { doors.geometry = fuse([[frame.geometry, new Matrix4()], [leaf.geometry, new Matrix4().makeTranslation(-W / 2, 0, 0)]]); },
-    update(dt: number, lens: PerspectiveCamera, here: boolean, told: boolean) {
-      // Both in the lens's own numbers, from -1 to 1: where the words begin, and where they end.
-      const left = tall ? -9 : 0.435 * 2 - 1 - 0.03, low = 1 - (((words[told ? "reports" : "scope"]?.[1] ?? page.h * 0.45) + 14) / page.deep) * 2; let any = false, moved = false;
-      at.forEach((d, i) => {
-        const up = here && free(d.x, d.z, lens, left, low), was = d.up; d.up = Math.min(1, Math.max(0, d.up + (up ? dt / 0.55 : -dt / 0.22))); any ||= d.up > 0; if (d.up === was) return; moved = true;
-        const e = 1 - (1 - d.up) ** 3, wide = d.up > 0 ? 1 : 0; doors.setMatrixAt(i, m.makeScale(wide, e, wide).setPosition(d.x, 0, d.z)); shade.setMatrixAt(i, m.makeScale(wide, 1, e).setPosition(d.x, 0.004, d.z));
-      });
-      if (moved) doors.instanceMatrix.needsUpdate = shade.instanceMatrix.needsUpdate = true; doors.visible = shade.visible = any;
-    },
-    /** Nothing is up at the beginning. */
-    clear() { at.forEach((_, i) => { doors.setMatrixAt(i, m.makeScale(0, 0, 0)); shade.setMatrixAt(i, m); }); },
-  };
-}
-
-/** Two doors that count, among many that do not. At the first his hand is already on its way to the handle when he reads the sign: he takes it back, shakes his head and goes on. The second he opens; the light behind it draws eleven lines, and four turn cyan. */
+/** Two doors. At the first his hand is already on its way to the handle when he reads the sign: he takes it back, shakes his head and goes on. The second he opens; the light behind it draws eleven lines, and four turn cyan. */
 export function door(f: Film): Scene {
   const group = new Group(), { shut, open, floor } = f.plan, leaves: Group[] = [], BY = shut + 0.98;
   const u = { uGrow: { value: 0 }, uYes: { value: 0 }, uTime: { value: 0 }, uCyan: { value: CYAN } };
@@ -64,7 +28,6 @@ export function door(f: Film): Scene {
   const rank = new Mesh(new PlaneGeometry(1.02, 1.02), new MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTexture(512, 512, (g, w) => { g.fillStyle = "#0f0f0f"; g.textAlign = "center"; g.font = '600 62px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("TryHackMe", w / 2, 150); g.font = '500 172px "Plus Jakarta Sans Variable", sans-serif'; g.fillText("Top", w / 2, 316); g.fillText("15%", w / 2, 478); }) }));
   rank.position.set(open, H * 0.60, BACK - 0.115);
   group.add(lines, light, rank);
-  const rest = others(f); rest.clear(); group.add(rest.doors, rest.shade);
   group.position.y = floor;
   const opened = () => { f.fx.to("lines", 1, 0.62); f.sound("line"); setTimeout(() => f.fx.to("yes", 1, 0.9), 900); };
   return {
@@ -77,8 +40,6 @@ export function door(f: Film): Scene {
         text.position.set(W / 2, H * 0.80, 0.027);
         hinge.add(leaf, text); group.add(frame, hinge); leaves.push(hinge);
       }
-      const solid = (name: string) => { let found: Mesh | null = null; find(props, name).traverse((o) => { if (!found && (o as Mesh).isMesh) found = o as Mesh; }); return found! as Mesh; };
-      rest.dress(solid("DoorFrame"), solid("DoorLeaf"));
     },
     beats: [
       {
@@ -121,10 +82,8 @@ export function door(f: Film): Scene {
         },
       },
     ],
-    update({ fx, S, cam }, dt, time) {
+    update({ fx, S }, _dt, time) {
       group.visible = S > at(4, 1.2) && S < at(6, 0.4);
-      // They wait until the page is white.
-      rest.update(dt, cam.lens, S > at(4, 1.5) && S < at(5, 2.0), S > at(5, 0.80));
       const d = fx.get("door"), e = d * d * (3 - 2 * d);
       // Seen from above, the open leaf stuck out over the frame like a splinter. Behind the light nobody sees that it is a little lower.
       if (leaves[1]) { leaves[1].rotation.y = e * 1.85; leaves[1].scale.y = 1 - 0.16 * e; }

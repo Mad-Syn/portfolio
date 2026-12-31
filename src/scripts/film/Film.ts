@@ -90,13 +90,13 @@ export async function mountFilm(host: HTMLElement) {
       staying: () => director.wanted === director.k, free: () => { director.freed = true; },
       get S() { return S; },
     };
-    const end = chip(f), steps = levels(f), scenes: Scene[] = [fall(), name(), barrier(f), steps, medal(f), door(f), hall(f), end];
+    const end = chip(f), scenes: Scene[] = [fall(), name(), barrier(f), levels(f), medal(f), door(f), hall(f), end];
     f.cam = new Camera(cameraKeys(p, end));
-    return { f, scenes, end, steps };
+    return { f, scenes, end };
   };
   let director: Director;
   const cut = () => canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
-  let { f, scenes, end, steps } = make(), props: Group | null = null;
+  let { f, scenes, end } = make(), props: Group | null = null;
   // Where there is no sheet of atoms, only his shadow says that there is a floor.
   const ground = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.20 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
@@ -116,7 +116,7 @@ export async function mountFilm(host: HTMLElement) {
     // A phone that is turned gets the other cut of the film.
     shape = page.tall;
     stage.scene.remove(f.lattice.mesh, ...scenes.flatMap((s) => (s.group ? [s.group] : [])));
-    ({ f, scenes, end, steps } = make());
+    ({ f, scenes, end } = make());
     enter();
   });
 
@@ -124,20 +124,14 @@ export async function mountFilm(host: HTMLElement) {
   // At the end his laptop leads to Work. Under the pointer it already turns a little.
   addEventListener("pointermove", (e) => {
     const reach = S > DESK && e.pointerType === "mouse" && !!page.w && !(e.target as Element).closest?.("a, button, dialog, [data-menu]") && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.deep) * 2);
-    // In the dark the plate that shines leads to its project.
-    const plate = e.pointerType === "mouse" && S < DARK_TO && !!page.w && !(e.target as Element).closest?.("a, button, dialog, [data-menu]") ? steps.under(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.deep) * 2) : -1;
-    if (reach !== end.reach || plate !== steps.over) { end.reach = reach; steps.over = plate; document.documentElement.classList.toggle("on-laptop", reach || plate >= 0); }
+    if (reach !== end.reach) document.documentElement.classList.toggle("on-laptop", (end.reach = reach));
   }, { passive: true });
   addEventListener("click", (e) => {
     if ((e.target as Element).closest("a, button, input, dialog, [data-menu]") || !page.w) return;
     if (S > DESK && end.laptopAt(f.cam.lens, (e.clientX / page.w) * 2 - 1, 1 - (e.clientY / page.deep) * 2)) return void document.querySelector<HTMLElement>("[data-leave]")?.click();
     const who = S > DESK ? twin : him, lens = f.cam.lens, a = who.headAt(new Vector3()).project(lens), b = who.pos.clone().project(lens), at = { x: (e.clientX / page.w) * 2 - 1, y: 1 - (e.clientY / page.deep) * 2 };
     const high = Math.abs(a.y - b.y) || 0.2, aspect = page.w / page.deep;
-    if (a.z > 1 || Math.abs(at.x - (a.x + b.x) / 2) * aspect > high * 0.42 || at.y > Math.max(a.y, b.y) + high * 0.2 || at.y < Math.min(a.y, b.y) - high * 0.1) {
-      const plate = S < DARK_TO ? steps.under(lens, at.x, at.y) : -1;
-      if (plate >= 0) { root.classList.add("is-leaving"); setTimeout(() => (location.href = asset(steps.link(plate))), 340); }
-      return;
-    }
+    if (a.z > 1 || Math.abs(at.x - (a.x + b.x) / 2) * aspect > high * 0.42 || at.y > Math.max(a.y, b.y) + high * 0.2 || at.y < Math.min(a.y, b.y) - high * 0.1) return;
     const now = performance.now();
     clicks = [...clicks.filter((t) => now - t < 2600), now];
     stats.clicks++;

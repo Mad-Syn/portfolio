@@ -6,7 +6,7 @@ import { open } from "./browser.mjs";
 import { at } from "../src/scripts/film/pace.ts";
 
 /** Where to stop in each scene, and how long he needs to finish what he does there. */
-const SCENES = [[at(0, 0.07), 4600], [at(1, 1.1), 5200], [at(2, 1.85), 7500], [at(3, 0.6), 4600], [at(4, 1.05), 7000], [at(5, 1.5), 8000], [at(6, 0.62), 7500], [at(7, 2.1), 6000]];
+const SCENES = [[at(0, 0.07), 4600], [at(1, 1.1), 5200], [at(2, 1.85), 7500], [at(3, 0.6), 6500], [at(4, 1.05), 7000], [at(5, 1.5), 8000], [at(6, 0.62), 7500], [at(7, 2.1), 6000]];
 const ONLY = Number(process.argv[2]) || 0;
 mkdirSync("public/media/film", { recursive: true });
 const { browser, url, done } = await open();

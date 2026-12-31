@@ -107,9 +107,8 @@ void main() {
   float M = dot(own.rgb, vec3(0.299, 0.587, 0.114)) + (1.0 - own.a) * uPaper;
   float N = see(vUv + vec2(0.0, t.y)), S = see(vUv - vec2(0.0, t.y)), E = see(vUv + vec2(t.x, 0.0)), W = see(vUv - vec2(t.x, 0.0));
   float hi = max(M, max(max(N, S), max(E, W))), range = hi - min(M, min(min(N, S), min(E, W)));
-  // Light alone (night.ts) covers nothing: it is brighter than its share of the pixel, and stays so.
   // Where there is no edge, what little contrast there is becomes a little stronger: strands of hair, folds, the lines of a face.
-  if (range < max(0.035, hi * 0.09)) { gl_FragColor = vec4(clamp(own.rgb + (M - 0.25 * (N + S + E + W)) * 0.55 * own.a, vec3(0.0), max(own.rgb, own.a)), own.a); return; }
+  if (range < max(0.035, hi * 0.09)) { gl_FragColor = vec4(clamp(own.rgb + (M - 0.25 * (N + S + E + W)) * 0.55 * own.a, 0.0, own.a), own.a); return; }
   float NE = see(vUv + t), SW = see(vUv - t), NW = see(vUv + vec2(-t.x, t.y)), SE = see(vUv + vec2(t.x, -t.y));
   float soft = smoothstep(0.0, 1.0, min(1.0, abs((2.0 * (N + S + E + W) + NE + NW + SE + SW) / 12.0 - M) / range)); soft *= soft * 0.32;
   bool lying = 2.0 * abs(N + S - 2.0 * M) + abs(NE + SE - 2.0 * E) + abs(NW + SW - 2.0 * W) >= 2.0 * abs(E + W - 2.0 * M) + abs(NE + NW - 2.0 * N) + abs(SE + SW - 2.0 * S);
