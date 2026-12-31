@@ -1,98 +1,116 @@
 ---
-import "../styles/film.css";
-import Base from "../layouts/Base.astro";
+import "../styles/journey.css";
+import CaseCard from "../components/CaseCard.astro";
 import CopyButton from "../components/CopyButton.astro";
 import Formula from "../components/Formula.astro";
-import Still from "../components/Still.astro";
-import { film } from "../data/film";
-import { profile } from "../data/profile";
+import Lightbox from "../components/Lightbox.astro";
+import Lines from "../components/Lines.astro";
+import Record from "../components/Record.astro";
+import Base from "../layouts/Base.astro";
+import { chapters, shelf, words as w } from "../data/journey";
+import { photographs, profile } from "../data/profile";
 import { asset, cvDefault } from "../lib/links";
 import { profiles } from "../lib/nav";
-import { LONG, OVERLAP } from "../scripts/film/pace";
-/** Every scene but the last is taller than it lasts, by what the next one slides over it. */
-const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP * 100 : 0; return `--long: ${LONG[scene] * 100 + over}; --over: ${over}`; };
+import { LONG, SCENES, type SceneName } from "../scripts/journey/pace";
+/** Every scene is a screen taller than it lasts, and the next one lies over that screen: so its words stand still until they are gone. */
+const tall = (n: SceneName) => `--long: ${LONG[SCENES.indexOf(n)] * 100 + 100}`;
+const still = (n: SceneName) => ({ src: asset(`media/nusantara/film/still-${n}.webp`), tall: asset(`media/nusantara/film/still-${n}-tall.webp`) });
+const alts: Partial<Record<SceneName, string>> = {
+  awal: "Muhammad in his HIMASIKA ITS jacket on a floor of patterned cement tiles, in front of a wooden house from Bengkulu with a red tiled roof, a palm and a rafflesia.",
+  sandi: "He stands before a tall gate of brick and stone. Two stone keepers kneel beside it, and of eleven lanterns above it four are lit.",
+  kota: "Seen from above: a city of wood on a woven tray, with a brass pin on every crossing. He stands beside it.",
+  rak: "A carved cabinet with six compartments: a sealed letter with a key, a glass ball before a board of stars, a bird cage with a computer in it, a screen, three test tubes, and he sits in the last one.",
+  mos2: "He walks over a woven bamboo mat on which large blue and yellow balls lie in a honeycomb.",
+  brin: "A long string instrument with a brass sound hole; one thick string swings in waves between two metal bridges.",
+  pimnas: "An open carved box with a silver medal on red velvet, duck feathers, and the photo of the team in the lid.",
+  rektorat: "The white rectorate of ITS with its orange roof, mirrored in the long pool before it.",
+  temu: "He sits on the steps of the house with a laptop on his knees and waves.",
+};
 ---
-<Base film>
+{/* Told once per scene, for those who get pictures instead of the film. */}
+<Base film journey>
   <div class="film-back" aria-hidden="true"></div>
+  <header class="bar" data-bar>
+    <a href="#top" aria-label="Muhammad, back to the start">Muhammad</a>
+    <div>
+      <button type="button" data-play data-reel hidden>Pause</button>
+      <button type="button" data-sound-toggle aria-pressed="false" aria-label="Sound">Sound<i aria-hidden="true"><b></b><b></b><b></b></i></button>
+      <a href={cvDefault} data-cv-open>CV</a>
+    </div>
+  </header>
+  <nav class="way" aria-label="Chapters" data-way>
+    <ol>{chapters.map((c) => <li data-from={c.scene}><a href={`#${c.id}`}><b>{c.name}</b> <span>{c.means}</span></a></li>)}</ol>
+  </nav>
   <main id="main">
-    <section class="scene s1" data-scene id="top" style={tall(0)} aria-label="From atoms to code">
-      <Still n={1} alt="Muhammad in his HIMASIKA ITS jacket, sitting on a sheet of atoms with a laptop on his knees." />
-      <div class="pin back"><h1 class="huge" data-cue="title">{film.title.map((t) => <><span>{t}</span>{" "}</>)}</h1></div>
-      <div class="pin front">
-        <div class="lead" data-cue="title">
-          <p class="copy">{film.who}</p>
-          <p class="copy">{film.seeking}</p>
-          {/* The film is what this page is for, so its button is the large one. It also is the click that every browser wants before it lets a page make a sound. */}
-          <p class="start"><button type="button" class="link play" data-play><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" /></svg>Play the film</button><span class="cue">1 min, or scroll<svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0v16M1 11l5 5 5-5" /></svg></span></p>
-          <p class="copy ways"><span>Skip to</span><a class="link" href={asset("work/")}>Work</a><a class="link" href="#security">Security</a><a class="link" href={cvDefault} data-cv-open>CV</a></p>
-        </div>
-      </div>
+    <section class="scene s-awal" data-scene id="top" style={tall("awal")} aria-label="From atoms to code">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("awal").tall} width="390" height="780" /><img src={still("awal").src} width="1440" height="900" alt={alts.awal} loading="lazy" decoding="async" /></picture>
+      <div class="pin back"><h1 class="huge" data-cue="title"><Lines of={["From atoms", "to code."]} /></h1></div>
+      <div class="pin front"><div class="told" data-cue="title">
+        <p class="copy">{w.who}</p><p class="copy">{w.seeking}</p>
+        <p class="play-line"><button type="button" class="link play" data-play><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" /></svg>Play the film</button></p>
+        <p class="copy small"><span class="scroll">or scroll<svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0v16M1 11l5 5 5-5" /></svg></span> <a class="link" href="#riwayat">or read it all</a></p>
+      </div></div>
     </section>
 
-    <section class="scene s2" data-scene style={tall(1)} aria-labelledby="name">
-      <Still n={2} alt="The sheet of atoms from above. The lit atoms spell MUHAMMAD." />
-      <div class="pin back"><h2 id="name" class="sr">{profile.name}</h2></div>
-      <div class="pin front"><div class="told" data-cue="its"><p class="proof">{film.where.proof}</p><p class="copy">{film.where.more}</p></div></div>
+    <section class="scene s-sandi" data-scene id="sandi" data-enter="0.7" style={tall("sandi")} aria-labelledby="t-sandi">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("sandi").tall} width="390" height="780" /><img src={still("sandi").src} width="1440" height="900" alt={alts.sandi} loading="lazy" decoding="async" /></picture>
+      <div class="pin back"><h2 id="t-sandi" class="huge" data-cue="sandi"><Lines of={w.sandi.title} /></h2></div>
+      <div class="pin front"><div class="told" data-cue="sandi">{w.sandi.reports.map((r) => <div><p class="proof">{r.proof}</p><p class="copy">{r.more}</p></div>)}<p class="copy"><a class="link" href={asset("work/cvd/")} data-open-case="cvd">See how I work</a></p></div></div>
     </section>
 
-    <section class="scene s3" data-scene id="thesis" data-enter="1.7" style={tall(2)} aria-label="The thesis">
-      <Still n={3} alt="He stands in front of a tall glowing slab that shows a transmission curve." />
-      <div class="pin back"><h2 class="huge wall" data-cue="wall">{film.wall}</h2></div>
-      <div class="pin front">
-        <p class="huge num number" data-cue="number"><span>{film.peak.value} {film.peak.unit}</span></p>
-        <div class="told" data-cue="number"><p class="proof"><Formula text={film.peak.proof} /></p><p class="copy">{film.peak.more} <a class="link" href={asset("work/mos2-thesis/")}>Read the thesis</a></p></div>
-      </div>
+    <section class="scene s-kota" data-scene id="karya" data-enter="1.2" style={tall("kota")} aria-labelledby="t-kota">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("kota").tall} width="390" height="780" /><img src={still("kota").src} width="1440" height="900" alt={alts.kota} loading="lazy" decoding="async" /></picture>
+      <div class="pin front"><div class="told" data-cue="kota"><h2 id="t-kota" class="huge">{w.kota.title}</h2><p class="copy">{w.kota.made}</p><p class="copy">{w.kota.role}</p><p class="proof">{w.kota.result}</p><p class="copy"><a class="link" href={asset(`work/${w.kota.id}/`)} data-open-case={w.kota.id}>See the project</a></p></div></div>
     </section>
 
-    <section class="scene s4" data-scene id="work" data-enter="0.3" style={tall(3)} aria-labelledby="work-title">
-      <Still n={4} alt="He stands on a glowing plate that carries the picture of a project, high above the dark." />
-      <div class="pin back">{film.levels.map((l, i) => <h3 class="huge" data-cue={`level-${i + 1}`}>{l.title.map((t) => <><span>{t}</span>{" "}</>)}</h3>)}</div>
-      <div class="pin front">
-        <h2 id="work-title" class="copy label" data-cue="work">{film.work}</h2>
-        {film.levels.map((l, i) => <div class="told" data-cue={`level-${i + 1}`}><p class="copy">{l.role}</p><p class="copy">{l.made}</p><p class="proof is-result">{l.result}</p></div>)}
-        <a class="link all" data-cue="work" href={asset("work/")}>All nine projects</a>
-      </div>
+    <section class="scene s-rak" data-scene id="rak" data-enter="0.7" style={tall("rak")} aria-labelledby="t-rak">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("rak").tall} width="390" height="780" /><img src={still("rak").src} width="1440" height="900" alt={alts.rak} loading="lazy" decoding="async" /></picture>
+      <div class="pin front"><div class="told" data-cue="rak"><h2 id="t-rak" class="huge"><Lines of={w.rak.title} /></h2><ul>{shelf.map(([id, name]) => <li><a class="link" href={asset(`work/${id}/`)} data-open-case={id}>{name}</a></li>)}</ul></div></div>
     </section>
 
-    <section class="scene s4 s5" data-scene id="pimnas" data-enter="0.75" style={tall(4)} aria-labelledby="medal">
-      <Still n={5} alt="He stands on a podium with the photo of his team on the stage of PIMNAS 37 and holds up a silver medal." />
-      <div class="pin back"><h2 id="medal" class="huge" data-cue="medal">{film.medal.title.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
-      <div class="pin front"><div class="told" data-cue="medal"><p class="copy">{film.medal.role}</p><p class="copy">{film.medal.made}</p><p class="proof is-result">{film.medal.result}</p><p class="copy"><a class="link" href={asset(`work/${film.medal.id}/`)}>See the project</a></p></div></div>
+    <section class="scene s-mos2" data-scene id="riset" data-enter="0.7" style={tall("mos2")} aria-label="The thesis">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("mos2").tall} width="390" height="780" /><img src={still("mos2").src} width="1440" height="900" alt={alts.mos2} loading="lazy" decoding="async" /></picture>
+      <div class="pin back"><p class="huge" data-cue="mos2">{w.mos2.value} <span class="unit">{w.mos2.unit}</span></p></div>
+      <div class="pin front"><div class="told" data-cue="mos2"><h2 class="proof"><Formula text={w.mos2.proof} /></h2><p class="copy">{w.mos2.more}</p><p class="copy note">{w.mos2.note}</p><p class="copy"><a class="link" href={asset(`work/${w.mos2.id}/`)} data-open-case={w.mos2.id}>Read the thesis</a></p></div></div>
     </section>
 
-    <section class="scene s6" data-scene id="security" data-enter="1.0" style={tall(5)} aria-labelledby="scope">
-      <Still n={6} alt="Two doors on a white floor. The one marked in scope stands open, and eleven lines run out of it, four of them cyan." />
-      <div class="pin back"><h2 id="scope" class="huge" data-cue="scope">{film.scope.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
-      <div class="pin front"><div class="told" data-cue="reports">{film.reports.map((r, i) => <><p class="proof">{r.proof}</p><p class="copy">{r.more}{i ? <>{" "}<a class="link" href={asset("work/cvd/")}>See how I work</a></> : null}</p></>)}</div></div>
+    <section class="scene s-brin" data-scene id="brin" data-enter="0.7" style={tall("brin")} aria-labelledby="t-brin">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("brin").tall} width="390" height="780" /><img src={still("brin").src} width="1440" height="900" alt={alts.brin} loading="lazy" decoding="async" /></picture>
+      <div class="pin back"><h2 id="t-brin" class="huge" data-cue="brin">{w.brin.title}</h2></div>
+      <div class="pin front"><div class="told" data-cue="brin"><p class="copy">{w.brin.role} {w.brin.made}</p><p class="copy note">{w.brin.note}</p><p class="copy"><a class="link" href={asset(`work/${w.brin.id}/`)} data-open-case={w.brin.id}>See the internship</a></p></div></div>
     </section>
 
-    <section class="scene s7" data-scene id="teaching" data-enter="0.9" style={tall(6)} aria-labelledby="class">
-      <Still n={7} alt="Seen from the back of a lecture hall: ninety-nine seated figures look at him and at a blackboard on wheels with two pendulums." />
-      <div class="pin back"><h2 id="class" class="huge" data-cue="class">{film.class.title.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
-      <div class="pin front"><div class="told" data-cue="hall"><p class="copy">{film.class.role}</p><p class="proof is-result">{film.class.result}</p><p class="copy"><a class="link" href={asset("work/#certificates")}>{film.certificates}</a></p></div></div>
+    <section class="scene s-pimnas" data-scene id="pimnas" data-enter="0.7" style={tall("pimnas")} aria-labelledby="t-pimnas">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("pimnas").tall} width="390" height="780" /><img src={still("pimnas").src} width="1440" height="900" alt={alts.pimnas} loading="lazy" decoding="async" /></picture>
+      <div class="pin back"><h2 id="t-pimnas" class="huge" data-cue="pimnas">{w.pimnas.title}</h2></div>
+      <div class="pin front"><div class="told" data-cue="pimnas"><p class="copy">{w.pimnas.role}</p><p class="copy">{w.pimnas.made}</p><p class="proof">{w.pimnas.result}</p><p class="copy"><a class="link" href={asset(`work/${w.pimnas.id}/`)} data-open-case={w.pimnas.id}>See the project</a></p></div></div>
     </section>
 
-    <section class="scene s8" data-scene id="contact" data-enter="2.05" style={tall(7)} aria-labelledby="build">
-      <Still n={8} alt="Muhammad at his desk, typing. In front of him lies a chip, and in its window the whole world of the film." />
-      <div class="pin front">
-        <p class="huge" data-cue="chip">{film.chip.map((t) => <><span>{t}</span>{" "}</>)}</p>
-        <div class="reach" data-cue="contact">
-          <div data-room="contact-head">
-            <h2 id="build" class="huge">{film.build.map((t) => <><span>{t}</span>{" "}</>)}</h2>
-            <p class="proof">{film.open}</p>
-            <p class="row first"><a class="link" href={asset("work/")} data-leave>See my work</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
-          </div>
-          <div class="ends" data-room="contact-ends">
-            <p class="row"><a class="link" href={`mailto:${profile.email}`}>{profile.email}</a><CopyButton value={profile.email} /></p>
-            <p class="row">{profiles.map((p) => <a class="link" href={p.href} target="_blank" rel="noopener noreferrer">{p.label}</a>)}</p>
-          </div>
-        </div>
-      </div>
+    <section class="scene s-rektorat" data-scene id="guyub" data-enter="0.7" style={tall("rektorat")} aria-labelledby="t-rektorat">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("rektorat").tall} width="390" height="780" /><img src={still("rektorat").src} width="1440" height="900" alt={alts.rektorat} loading="lazy" decoding="async" /></picture>
+      <div class="pin front"><div class="told" data-cue="rektorat"><h2 id="t-rektorat" class="huge">{w.rektorat.title}</h2><p class="copy">{w.rektorat.role} {w.rektorat.result}</p></div></div>
+    </section>
+
+    <section class="scene s-dinding" data-scene id="people" data-enter="0.7" style={tall("dinding")} aria-labelledby="t-dinding">
+      {/* In the film it is painted on the wall itself. */}
+      <h2 id="t-dinding" class="huge painted">{w.dinding.title}</h2>
+      <ul class="photos" data-zoom-group>{photographs.map((p) => <li><button type="button" data-zoom data-photo={p.id} data-src={asset(`media/${p.folder}/${p.id}.webp`)} data-w="1280" data-h="960" data-alt={p.alt} data-title={p.title} data-caption={`${p.when}. ${p.line}`} aria-label={`Enlarge photograph: ${p.title}`}><img src={asset(`media/${p.folder}/${p.id}-720.webp`)} width="720" height="540" alt={p.alt} loading="lazy" decoding="async" /></button></li>)}</ul>
+    </section>
+
+    <Record />
+
+    <section class="scene s-temu" data-scene id="temu" data-enter="0.6" style={tall("temu")} aria-labelledby="t-temu">
+      <picture class="still"><source media="(max-aspect-ratio: 20/19)" srcset={still("temu").tall} width="390" height="780" /><img src={still("temu").src} width="1440" height="900" alt={alts.temu} loading="lazy" decoding="async" /></picture>
+      <div class="pin front" id="contact"><div class="told" data-cue="temu"><h2 id="t-temu" class="huge"><Lines of={w.temu.title} /></h2><p class="proof">{w.temu.open}</p>
+        <p class="copy mail"><a class="link" href={`mailto:${profile.email}`}>{profile.email}</a><CopyButton value={profile.email} /></p>
+        <p class="copy links"><a class="link" href={cvDefault} data-cv-open>Download CV</a>{profiles.map((p) => <a class="link" href={p.href} target="_blank" rel="noopener noreferrer">{p.label}</a>)}</p></div></div>
     </section>
   </main>
   <div class="film-stage" data-stage aria-hidden="true"></div>
+  <CaseCard />
+  <Lightbox />
 </Base>
 
 <script>
-  import "../scripts/film-page";
+  import "../scripts/journey-page";
 </script>

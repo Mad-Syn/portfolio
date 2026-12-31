@@ -58,9 +58,11 @@ export class Screen {
     this.u.uMap.value = this.target.texture; this.u.uTexel.value.set(1 / w, 1 / h); this.sheet.material = samples ? this.plain : this.smooth;
   }
 
-  draw(scene: Scene, lens: Camera) {
+  /** `more` may draw over the finished scene, into the same picture. */
+  draw(scene: Scene, lens: Camera, more?: (r: WebGLRenderer) => void) {
     const { r } = this;
     r.setRenderTarget(this.target); r.render(scene, lens);
+    if (more) { const { autoClear } = r; r.autoClear = false; more(r); r.autoClear = autoClear; }
     const { calls, triangles } = r.info.render, { autoUpdate } = r.shadowMap;
     r.setRenderTarget(null); r.shadowMap.autoUpdate = false; r.render(this.flat, this.eye); r.shadowMap.autoUpdate = autoUpdate;
     this.calls = calls; this.triangles = triangles;

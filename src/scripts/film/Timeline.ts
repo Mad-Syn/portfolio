@@ -71,7 +71,7 @@ function locate() {
 }
 
 /* ── The film plays by itself: the page travels at the pace at which its lines can be read, until somebody takes over ── */
-export const reel = { playing: false };
+export const reel = { playing: false, /** The film may ask for patience while the next set is still on its way. */ wait: () => false };
 /** How far the page goes is asked once, when it starts, and not in every frame. */
 let spot = 0, speed = 0, limit = 0, awake: { release(): Promise<void> } | null = null;
 /** How fast the words that are up may go by, in screens per second: their stretch of the page, divided by the time it takes to read them. */
@@ -91,6 +91,7 @@ function roll(dt: number) {
   for (const c of calm) { const q = (page.y - parts[c.scene].top) / page.h; if (q >= c.from && q < c.to) most = Math.min(most, c.most); }
   // He is still busy: the page waits for him rather than hurrying him.
   if (stageIs.behind) most *= 0.4;
+  if (reel.wait()) most = 0;
   speed += (most - speed) * (1 - Math.exp(-dt * 3)); spot += speed * page.h * dt;
   lenis!.scrollTo(Math.min(spot, limit), { immediate: true, force: true });
   if (spot >= limit) playFilm(false);
@@ -109,9 +110,9 @@ export function scrollToY(y: number, instant = false) {
   else { lenis?.scrollTo(y, { immediate: true, force: true }); scrollTo({ top: y, behavior: "instant" }); }
 }
 
-export function startTimeline() {
+export function startTimeline(times: Record<string, [scene: number, from: number, to: number]> = WORDS) {
   for (const el of $$("section[data-scene]")) parts.push({ el, top: 0, height: 0 });
-  for (const el of $$<HTMLElement>("[data-cue]")) { const w = WORDS[el.dataset.cue!]; if (!w) throw new Error(`No time for "${el.dataset.cue}"`); lines.push({ el, scene: w[0], from: w[1], to: w[2], on: false }); }
+  for (const el of $$<HTMLElement>("[data-cue]")) { const w = times[el.dataset.cue!]; if (!w) throw new Error(`No time for "${el.dataset.cue}"`); lines.push({ el, scene: w[0], from: w[1], to: w[2], on: false }); }
   lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 1, touchMultiplier: 1.3, anchors: false, virtualScroll: (e) => {
     // The page never stops for anybody. It only declines to run ahead: a hard flick over a line of text travels as far as an eye can follow.
     const most = (stageIs.behind && reading ? LIMIT.behind : reading ? LIMIT.words : LIMIT.open) / EASE, ahead = lenis!.targetScroll - lenis!.animatedScroll;

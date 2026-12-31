@@ -12,8 +12,9 @@
     "clips": "blender --background --python scripts/build_clips.py",
     "props": "blender --background --python scripts/build_props.py",
     "still": "node scripts/still.mjs",
-    "og": "node scripts/og.mjs",
-    "audit": "node scripts/audit_3d.mjs",
+    "og": "node scripts/nusantara/stills.mjs",
+    "audit": "node scripts/audit_film.mjs",
+    "audit:old": "node scripts/audit_3d.mjs",
     "bench": "node scripts/bench.mjs"
   },
   "dependencies": {

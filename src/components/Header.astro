@@ -1,14 +1,14 @@
 ---
 import { asset } from "../lib/links";
-interface Props { film?: boolean }
-const { film = false } = Astro.props;
+interface Props { film?: boolean; menu?: boolean }
+const { film = false, menu = false } = Astro.props, here = Astro.url.pathname;
 ---
 <header class:list={["bar", film && "is-over"]} data-bar>
   <a href={film ? "#top" : asset("")} aria-label={film ? "Muhammad, back to the start" : "Muhammad, to the film"}>Muhammad</a>
   <div>
     {film && <button type="button" data-play data-reel hidden>Pause</button>}
     <button type="button" data-sound-toggle aria-pressed="true" aria-label="Sound">Sound<i aria-hidden="true"><b></b><b></b><b></b></i></button>
-    <button type="button" data-menu-toggle aria-expanded="false" aria-controls="menu">Menu</button>
+    {menu ? <button type="button" data-menu-toggle aria-expanded="false" aria-controls="menu">Menu</button> : <><a href={asset("work/")} aria-current={here.includes("/work") ? "page" : undefined}>Work</a><a href={asset("lab/")} aria-current={here.includes("/lab") ? "page" : undefined}>Lab</a></>}
   </div>
 </header>
 
@@ -26,5 +26,6 @@ const { film = false } = Astro.props;
   .no-js .bar [data-sound-toggle] { display: none; }
   /* While the film plays by itself there are three words here. The narrowest phones give up the name for them. */
   @media (max-width: 23.5rem) { .bar > div:has([data-reel]:not([hidden])) { gap: 1.05rem; } } @media (max-width: 21.9rem) { .bar:has([data-reel]:not([hidden])) { justify-content: flex-end; } .bar:has([data-reel]:not([hidden])) > a { display: none; } }
+  .bar [aria-current="page"] { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
   @media (hover: hover) { .bar :is(a, button):hover { color: var(--accent); } }
 </style>

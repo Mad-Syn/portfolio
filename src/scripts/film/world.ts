@@ -46,8 +46,8 @@ export interface Film {
   readonly S: number;
 }
 /** A moment of the story. It begins when the page reaches `from`; `end` is how the stage looks once it is over. */
-export interface Beat {
-  name: string; from: number; play(f: Film): Act; end(f: Film): void;
+export interface Beat<F = Film> {
+  name: string; from: number; play(f: F): Act; end(f: F): void;
   /** The camera does not go past this place until he is done here, or until he calls `free()`: what he does must be seen, however the page is scrolled. */
   hold?: number;
   /** How much faster he acts when the page is ahead of him, and how many screens it may be ahead before the film cuts. */

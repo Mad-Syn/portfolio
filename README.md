@@ -1,5 +1,7 @@
 # Portfolio 3D
 
+> **Branch `nusantara`.** The home page here is a new film: one long page through the rooms of an old house, with sets that were modelled and photographed in Blender. What is written below about "the film" and the menu is the film before it, which stays at `/film/` for comparison until the new one is approved. How the new one is made, and what was decided on the way: [docs/nusantara.md](docs/nusantara.md).
+
 Muhammad's portfolio as a short film with one actor: "From atoms to code". He falls onto a sheet of MoS₂, runs his name into the atoms, hits a wall, passes it as a wave, climbs three projects and a podium with a silver medal in his hand, opens the one door he is allowed to open, fills a hall with 99 assistants, and its floor turns out to be a chip on his desk. Scrolling chooses the moment; what he does there runs in real time.
 
 The film is the home page; it says what came of things. `/work/` says how they were done, on three whole screens in one room. He says hello; then nine projects stand in a ring around him, each with the question it answers, and a click holds one up close for five or six short steps; then he turns round to look at photographs of the people, three at a time, with 13 certificates behind one link. Every one of these screens ends the same way: the upper row turns the page, a line carries a short cyan mark that says which one of how many is up, and the row below leads elsewhere. `/lab/` has two exhibits to play with, each on one whole white screen, with what you turn and what it changes in view together.

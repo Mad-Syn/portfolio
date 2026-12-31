@@ -2,7 +2,7 @@
 // An external same-origin script, so the Content-Security-Policy can forbid every inline one.
 (function () {
   var d = document.documentElement, src = document.currentScript.src, base = src.slice(0, src.lastIndexOf("js/intro.js"));
-  var film = d.dataset.page === "film", asked = null, lens = null, h = location.hash.slice(1);
+  var film = d.dataset.page === "film", one = d.dataset.journey !== undefined, asked = null, lens = null, h = location.hash.slice(1);
   try { var q = new URLSearchParams(location.search); asked = q.get("sky"); lens = q.get("lens"); } catch (e) {}
   // The archive became part of Work. work/page.ts knows the old names of its parts.
   if (d.dataset.page === "archive") { location.replace(base + "work/" + (h ? "#" + h : "#about")); return; }
@@ -12,9 +12,15 @@
     if (id) to = "work/" + (/^r\w+ku-noir$/.test(id) ? "wayland-desktop" : id) + "/";
     else if (h === "honors") to = "work/#certificates";
     else if (h === "archive" || h === "about") to = "work/#about";
-    else if (h === "lab") to = "lab/";
+    else if (h === "lab" || h === "quantum" || h === "genie") to = "lab/";
     else if (lens) to = "work/";
     if (to) { location.replace(base + to); return; }
+  }
+  // The one-page film needs no sky, and nobody comes to it by way of a menu.
+  if (one) {
+    d.classList.replace("no-js", "js"); d.dataset.sky = "day";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    d.classList.add("is-film"); setTimeout(function () { if (!window.__engine) d.classList.remove("is-film"); }, 6000); return;
   }
   // Somebody comes from the menu. A picture comes along, of him in the air or of the desk: it lies over the stage until arrive.ts lifts it.
   try {

@@ -45,7 +45,7 @@ async function visit(b, path = "", { size = DESK, sky = "day", film = path === "
   page.on("console", (m) => { if (m.type() === "error") log.push(m.text()); }); page.on("pageerror", (e) => log.push(`pageerror ${e.message}`)); page.on("response", (r) => { if (r.status() >= 400) log.push(`${r.status()} ${r.url()}`); });
   if (js) await page.addInitScript(probe);
   if (init) await page.addInitScript(init);
-  const to = new URL(path, b.url); if (sky && path === "") to.searchParams.set("sky", sky);
+  /* This film has moved out of the front door. */ const to = new URL(path === "" ? "film/" : path, b.url); if (sky && path === "") to.searchParams.set("sky", sky);
   page.setDefaultTimeout(12000); await page.goto(to.href, { waitUntil: "load" });
   if (film && js) await page.waitForFunction(() => window.__film?.ready, null, { timeout: 30000 });
   return { page, done: async (name) => {

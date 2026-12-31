@@ -7,6 +7,8 @@ let shut = () => {};
 export const closeMenu = () => shut();
 
 export function initMenu() {
+  // The new page is one long way and has no menu.
+  if (!$("[data-menu]")) return;
   const menu = $("[data-menu]")!, toggle = $<HTMLButtonElement>("[data-menu-toggle]")!, close = $<HTMLButtonElement>("[data-menu-close]")!;
   const lines = $$("[data-line]", menu), here = $("[aria-current]", menu)?.closest<HTMLElement>("[data-line]") ?? lines[0];
   // The scenes are fetched when a hand comes near the button, so that they are there when the menu opens.

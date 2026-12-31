@@ -11,7 +11,7 @@ const shows = $$("[data-show-of]"), ids = shows.map((s) => s.dataset.showOf!), n
 const home = $<HTMLAnchorElement>("[data-shut]")!.href.split("#")[0], start = shows.findIndex((s) => !s.hidden), title = start < 0 ? document.title : "Work · Muhammad";
 let orbit: Orbit | null = null, front = 0, open = -1, step = 0, later = 0;
 /** Without 3D every link is an ordinary link, and every step of a project stands on its page. */
-const flat = () => root.classList.contains("no-shelf"), dialog = () => !!$("dialog[open]") || !$("[data-menu]")!.hidden;
+const flat = () => root.classList.contains("no-shelf"), dialog = () => !!$("dialog[open]") || $("[data-menu]")?.hidden === false;
 const steps = () => $$("[data-step]", shows[open]), pose = (el: HTMLElement) => JSON.parse(el.dataset.pose!) as Pose;
 
 /* ── On a tall screen the words lie above and below the things. Here the room between them is measured, whenever the layout changes and never in between ── */

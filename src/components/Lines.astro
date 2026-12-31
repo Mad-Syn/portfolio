@@ -1,0 +1,5 @@
+---
+/** A title set in lines; read aloud it stays one sentence. */
+interface Props { of: readonly string[] }
+---
+{Astro.props.of.map((line, i) => <Fragment>{i > 0 && " "}<span>{line}</span></Fragment>)}

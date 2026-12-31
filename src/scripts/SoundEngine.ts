@@ -11,12 +11,16 @@ const CHORDS: Record<Sky, number[]> = { day: [146.83, 220, 277.18, 369.99], suns
 
 let audio: AudioContext | null = null, master: GainNode | null = null, on = true;
 const sky = () => (document.documentElement.dataset.sky as Sky) ?? "day";
+/** The one-page film has its own music, and one tuning at any hour. */
+const journey = () => document.documentElement.dataset.journey !== undefined, chord = () => (journey() ? [146.6, 220.8, 293.1, 369.2] : CHORDS[sky()]);
+let drum: (() => void) | null = null;
 
 function build() {
   audio = new AudioContext();
   master = audio.createGain();
   master.gain.value = 0;
   master.connect(audio.destination);
+  if (journey()) { const [a, out] = [audio, master]; void import("./journey/gamelan").then((m) => { m.begin(a, out); drum = m.dhol; }); return; }
   const pad = audio.createBiquadFilter();
   // The speaker of a phone is silent below some 400 hertz. There the chord stands an octave higher and is more open, or nobody would hear it.
   const small = matchMedia("(pointer: coarse)").matches;
@@ -72,8 +76,10 @@ const SCORE = {
   chip: (r: number) => { [1, 1.25, 1.5, 2, 2.5, 3, 4].forEach((k, i) => voice(i * 0.06, r * k, 0.030, 0.9, { type: "triangle" })); },
   copy: (r: number) => { voice(0, r * 3, 0.040, 0.22); voice(0.07, r * 4, 0.040, 0.40); },
 };
+/** The dhol, when the cloth is drawn. */
+export const beat = () => { if (ready()) drum?.(); };
 export type Sound = keyof typeof SCORE;
-export function play(kind: Sound) { if (ready()) SCORE[kind](CHORDS[sky()][2] * 2); }
+export function play(kind: Sound) { if (ready()) SCORE[kind](chord()[2] * (journey() ? 1 : 2)); }
 
 /** A key that is pressed: a dry tap, and the body of the key under it. */
 const tap = (volume: number, pitch: number) => { breath(0, 0.022, volume * 4, pitch * 2.6, pitch * 1.5); voice(0, pitch, volume * 1.8, 0.055, { type: "triangle", to: pitch * 0.62, attack: 0.002 }); };
@@ -95,7 +101,7 @@ export function tick(kind: keyof typeof KEYS) {
   const now = performance.now();
   // One press, one sound: what it sets off on the page does not click a second time.
   if (kind !== "down" && kind !== "genie") { if (now - last < (kind === "detent" ? 45 : 70)) return; last = now; }
-  KEYS[kind](CHORDS[sky()][2]);
+  KEYS[kind](chord()[2]);
 }
 
 /** Only a context that runs may be played on. On a sleeping one the notes would pile up and all sound at once when it wakes. */
@@ -114,7 +120,7 @@ function changed() {
   // The tap that woke it was too early to be heard itself. The first one of a visit is greeted, later ones only click.
   if (performance.now() - touch > 1500) return;
   let met = false; try { met = !!sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, "heard"); } catch { /* Then every page says hello. */ }
-  if (met) tick("click"); else { const r = CHORDS[sky()][2]; tap(0.060, 1250); [1, 1.5, 2, 3].forEach((k, i) => voice(0.03 + i * 0.085, r * k * 1.5, 0.045, 0.9, { type: "triangle" })); }
+  if (met) tick("click"); else { const r = chord()[2]; tap(0.060, 1250); [1, 1.5, 2, 3].forEach((k, i) => voice(0.03 + i * 0.085, r * k * 1.5, 0.045, 0.9, { type: "triangle" })); }
 }
 /** Starts it if this browser allows that now. */
 function wake() {
@@ -135,7 +141,7 @@ export function toggleSound() {
 }
 
 export function initSound() {
-  on = remembered() !== "off";
+  on = journey() ? remembered() === "on" : remembered() !== "off";
   $$("[data-sound-toggle]").forEach((b) => b.addEventListener("click", toggleSound));
   document.addEventListener("visibilitychange", () => { if (!audio || !on) return; if (document.hidden) void audio.suspend(); else void audio.resume(); });
   for (const g of ["pointerdown", "pointerup", "touchend", "keydown", "click"] as const) addEventListener(g, touched, { capture: true, passive: true });

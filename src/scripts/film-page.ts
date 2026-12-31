@@ -15,7 +15,7 @@ if (root.classList.contains("is-film")) {
   startTimeline();
   // The landing lifts the headline. Where he is late, it does not wait for him.
   setTimeout(() => (root.dataset.landed ??= "1"), 2600);
-  addEventListener("overlay", () => holdScroll(!!$("dialog[open]") || !$("[data-menu]")!.hidden));
+  addEventListener("overlay", () => holdScroll(!!$("dialog[open]") || $("[data-menu]")?.hidden === false));
   addEventListener("load", () => {
     const el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
     if (el?.matches("[data-scene]")) setTimeout(() => scrollToY(el.getBoundingClientRect().top + scrollY + Number(el.dataset.enter ?? 0) * page.h, true));

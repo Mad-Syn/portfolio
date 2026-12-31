@@ -51,7 +51,7 @@ export const profile = {
     { value: "99 TAs", domain: "Teaching & Lead", label: "158 classes · ~450+ students" },
   ],
   seo: {
-    ogAlt: "Muhammad as a 3D figure in his HIMASIKA ITS jacket, typing on a laptop on a sheet of atoms, beside the words: From atoms to code.",
+    ogAlt: "Muhammad as a 3D figure in his HIMASIKA ITS jacket on a floor of patterned tiles, before a wooden house with a red tiled roof and a rafflesia, under the words: From atoms to code.",
     jobTitle: "Computational Physics, Cybersecurity & AI Systems Engineer",
     knowsAbout: ["Computational Physics", "Quantum Transport", "Density Functional Theory", "Cybersecurity", "Coordinated Vulnerability Disclosure", "Linux Systems", "AI Engineering"],
     title: "Muhammad — Computational Physics · Cybersecurity · AI Engineering",

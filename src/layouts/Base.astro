@@ -10,9 +10,9 @@ import { profiles } from "../lib/nav";
 import sans from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
 import mono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 
-interface Props { title?: string; description?: string; film?: boolean }
+interface Props { title?: string; description?: string; film?: boolean; /** One long page that brings its own head and needs no menu. */ journey?: boolean; /** The film before this one, kept for comparison: it has its menu, and search engines pass it by. */ old?: boolean }
 const { ogAlt, jobTitle, knowsAbout } = profile.seo;
-const { title = profile.seo.title, description = profile.seo.description, film = false } = Astro.props;
+const { title = profile.seo.title, description = profile.seo.description, film = false, journey = false, old = false } = Astro.props;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 // Link previews only load absolute URLs. Without SITE_URL the path stays relative, which is enough for local builds.
 const ogImageUrl = Astro.site ? new URL(asset("og-card.png"), Astro.site).href : asset("og-card.png");
@@ -27,13 +27,14 @@ const personSchema = {
 ---
 
 <!doctype html>
-<html lang="en" class="no-js" data-sky="day" data-page={film ? "film" : "page"}>
+<html lang="en" class="no-js" data-sky="day" data-page={film ? "film" : "page"} data-journey={journey ? "" : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content={journey ? "#f3e9d6" : "#ffffff"} />
+    {old && <meta name="robots" content="noindex" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={profile.name} />
     <meta property="og:locale" content="en_US" />
@@ -59,8 +60,7 @@ const personSchema = {
   </head>
   <body>
     <a href="#main" class="skip">Skip to content</a>
-    <Header film={film} />
-    <Menu />
+    {!journey && <Header film={film} menu={old} />}{old && <Menu />}
     <slot />
     <CommandPalette />
     <CVModal />
