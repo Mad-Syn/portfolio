@@ -6,7 +6,7 @@ import { open } from "./browser.mjs";
 import { at } from "../src/scripts/film/pace.ts";
 
 /** Where to stop in each scene, and how long he needs to finish what he does there. */
-const SCENES = [[at(0, 0.07), 4600], [at(1, 1.1), 5200], [at(2, 1.85), 7500], [at(3, 0.6), 6500], [at(4, 1.05), 7000], [at(5, 1.5), 8000], [at(6, 0.62), 7500], [at(7, 2.1), 6000]];
+const SCENES = [[at(0, 0.07), 4600], [at(1, 1.1), 5200], [at(2, 1.85), 7500], [at(3, 0.6), 4600], [at(4, 1.05), 7000], [at(5, 1.5), 8000], [at(6, 0.62), 7500], [at(7, 2.1), 6000]];
 const ONLY = Number(process.argv[2]) || 0;
 mkdirSync("public/media/film", { recursive: true });
 const { browser, url, done } = await open();
@@ -27,7 +27,7 @@ if (process.argv[2] !== "things") await Promise.all([["", 1440, 900, 1], ["-tall
 })));
 if (ONLY) { await done(); process.exit(0); }
 mkdirSync("public/media/things", { recursive: true });
-const keep = async (id, picture) => { const file = `public/media/things/${id}.webp`, { size } = await sharp(picture).resize(960, 576).webp({ quality: 82 }).toFile(file); console.log(file, Math.round(size / 1024), "KB"); }, only = "body * { visibility: hidden; } .work-stage, .work-stage * { visibility: visible; }";
+const keep = async (id, picture) => { const file = `public/media/things/${id}.webp`, { size } = await sharp(picture).resize(960, 576).webp({ quality: 82 }).toFile(file); console.log(file, Math.round(size / 1024), "KB"); }, only = "body * { visibility: hidden; } .work-stage, .work-stage * { visibility: visible; } .work-stage::before { display: none; }";
 await Promise.all([
   // He sits at the right of the first screen.
   (async () => { const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } }); await page.goto(`${url}work/?quality=0`); await page.addStyleTag({ content: only }); await page.waitForFunction(() => window.__work?.here && !window.__work.greeting); await page.waitForTimeout(800); await keep("about", await page.screenshot({ clip: { x: 870, y: 235, width: 1050, height: 630 } })); })(),

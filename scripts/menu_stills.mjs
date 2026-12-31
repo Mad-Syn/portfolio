@@ -79,7 +79,7 @@ async function cut(frame, empty, W, H) {
 async function shoot(id, form) {
   const { S, wait, page: at = id, sky = "day", [form]: [[width, height], view, frame = same] } = SCENES[id], page = await browser.newPage({ viewport: { width, height } });
   if (at === "work") {
-    await page.goto(`${url}work/?quality=0`); await page.addStyleTag({ content: "body * { visibility: hidden; } .work-stage, .work-stage * { visibility: visible; }" }); await page.waitForFunction(() => window.__work?.here && !window.__work.greeting, null, { timeout: 60000 });
+    await page.goto(`${url}work/?quality=0`); await page.addStyleTag({ content: "body * { visibility: hidden; } .work-stage, .work-stage * { visibility: visible; } .work-stage::before { display: none; }" }); await page.waitForFunction(() => window.__work?.here && !window.__work.greeting, null, { timeout: 60000 });
     await page.evaluate(() => document.getElementById("projects").scrollIntoView({ behavior: "instant" }));
   } else {
     await page.goto(`${url}?sky=${sky}&quality=0`); await page.waitForFunction(() => window.__film?.ready, null, { timeout: 60000 }); await page.addStyleTag({ content: ".pin, .bar { opacity: 0 !important; } .s8 .reach { display: none; }" });

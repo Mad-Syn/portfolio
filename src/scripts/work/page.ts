@@ -23,19 +23,24 @@ const margin = () => parseFloat(getComputedStyle(bar).paddingLeft);
 const air = () => Math.max(AIR, innerHeight * 0.026);
 const AIR = 12, bar = $("[data-bar]")!, hi = $(".hi")!, head = $(".people-head")!;
 const seat = (): [number, number, number] => { const back = $("[data-turn]", wall)!, r = back.getBoundingClientRect(); return [topOf(back, wall) - air(), endOf(back, wall) - 2, r.right]; };
-const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as HTMLElement, hi) - AIR] as Band, ring: [bar.offsetHeight, topOf($(".names", ring)!, ring) - AIR] as Band, wall: [endOf(head, wall) + air(), topOf($(".names", wall)!, wall) - air()] as Band, seat: seat() });
+const bands = () => ({ hello: [bar.offsetHeight, topOf(hi.firstElementChild as HTMLElement, hi) - AIR] as Band, ring: [endOf($(".hint", ring)!, ring) || bar.offsetHeight, topOf($(".names", ring)!, ring) - AIR] as Band, wall: [endOf(head, wall) + air(), topOf($(".names", wall)!, wall) - air()] as Band, seat: seat() });
 const room4 = (el: HTMLElement): Band | undefined => { if (!orbit?.tall) return; const s = shows[open], above = $(".picture", el) ?? $(".show-name", el), below = $(".say, .show-lead", el)!; return [(above ? endOf(above, s) : bar.offsetHeight) + AIR, topOf(below, s) - AIR]; };
 function measure() { if (!orbit) return; orbit.keep(bands(), margin()); if (open >= 0) { const el = steps()[step]; orbit.hold(pose(el), room4(el)); } }
 
 /** The mark on the line at the lower edge: which one of how many. */
 const mark = (el: HTMLElement, at: number, of: number) => { const line = $(".track", el)!; line.style.setProperty("--at", String(at)); line.style.setProperty("--of", String(of)); };
 
+/* ── A short line says what a hand can do here. Whoever has done it once does not need it any more ── */
+const known = (what: string) => { try { return localStorage.getItem(`knows-${what}`) === "yes"; } catch { return false; } };
+function learn(what: "ring" | "show") { if (root.classList.contains(`knows-${what}`)) return; root.classList.add(`knows-${what}`); try { localStorage.setItem(`knows-${what}`, "yes"); } catch { /* Then it is said again next time. */ } }
+for (const what of ["ring", "show"]) root.classList.toggle(`knows-${what}`, known(what));
+
 /* ── One project, step by step ── */
 function go(to: number, first = false) {
   const all = steps(), s = shows[open]; to = clamp(to, 0, all.length - 1); if (to === step && !first) return; step = to;
   all.forEach((e, i) => { e.classList.toggle("is-on", i === step); e.inert = i !== step; });
   $("[data-count]", s)!.textContent = `${step + 1} / ${all.length}`; $<HTMLButtonElement>("[data-prev]", s)!.disabled = step === 0; mark(s, step, all.length); const on = $("[data-next]", s)!, to_ = step === all.length - 1 ? names[(open + 1) % names.length].dataset.name! : ""; on.textContent = !to_ ? "Next" : orbit?.tall ? "Next project" : `Next: ${to_}`; if (to_) on.setAttribute("aria-label", `Next project: ${to_}`); else on.removeAttribute("aria-label");
-  if (!first) { orbit?.hold(pose(all[step]), room4(all[step])); tick("tab"); }
+  if (!first) learn("show"); if (!first) { orbit?.hold(pose(all[step]), room4(all[step])); tick("tab"); }
 }
 function show(i: number) {
   clearTimeout(later); if (open >= 0) shows[open].hidden = true;
@@ -44,7 +49,7 @@ function show(i: number) {
 function shut() { clearTimeout(later); if (open < 0) return; shows[open].hidden = true; open = -1; room.inert = false; document.title = title; orbit?.back(); pick.focus({ preventScroll: true }); }
 
 /* ── Addresses: a project that is opened here can be left with the browser's own way back ── */
-const enter = (i: number) => { history.pushState({ inside: true }, "", doors[i].href); show(i); tick("open"); };
+const enter = (i: number) => { learn("ring"); history.pushState({ inside: true }, "", doors[i].href); show(i); tick("open"); };
 function leave() { if (history.state?.inside) history.back(); else { history.pushState(null, "", `${home}#projects`); shut(); } }
 function next(id: string) { const i = ids.indexOf(id); history.replaceState(history.state, "", doors[i].href); shows[open].hidden = true; orbit?.back(); orbit?.ring.to(i); later = window.setTimeout(() => show(i), 620); }
 addEventListener("popstate", () => { if (flat()) return; const i = ids.indexOf(location.pathname.replace(/\/$/, "").split("/").pop()!); if (i < 0) shut(); else if (i !== open) show(i); });
@@ -56,7 +61,7 @@ document.addEventListener("click", (e) => {
   if ((hit = on("[data-go]"))) { e.preventDefault(); enter(Number(hit.dataset.go)); } else if ((hit = on("[data-to]"))) { e.preventDefault(); next(hit.dataset.to!); } else if (on("[data-shut]")) { e.preventDefault(); leave(); }
   else if (on("[data-prev]")) go(step - 1); else if (on("[data-next]")) { if (step < steps().length - 1) go(step + 1); else next(ids[(open + 1) % ids.length]); } else if (on("[data-pick]")) enter(front);
   else if ((hit = on("[data-kind]"))) { orbit?.wall.wheel.to(photos.findIndex((p) => p.dataset.of === hit!.dataset.kind)); tick("tab"); }
-  else if ((hit = on("[data-turn]"))) { (wall.contains(hit) ? orbit?.wall.wheel : orbit?.ring)?.by(Number(hit.dataset.turn)); tick("tab"); }
+  else if ((hit = on("[data-turn]"))) { (wall.contains(hit) ? orbit?.wall.wheel : orbit?.ring)?.by(Number(hit.dataset.turn)); if (ring.contains(hit)) learn("ring"); tick("tab"); }
 });
 doors.forEach((a, i) => a.addEventListener("focus", () => orbit?.ring.to(i))); photos.forEach((b, i) => b.addEventListener("focus", () => orbit?.wall.wheel.to(i)));
 
@@ -73,11 +78,17 @@ addEventListener("pointermove", (e) => {
   const dx = e.clientX - hand.x, now = performance.now(); hand.v = hand.v * 0.6 + (dx / Math.max(1, now - hand.t)) * 0.4; hand.x = e.clientX; hand.t = now; orbit.drag(dx, hand.on === wall); if (Math.abs(e.clientX - hand.from) > 6) hand.on.classList.add("is-held");
 }, { passive: true });
 for (const type of ["pointerup", "pointercancel"] as const) addEventListener(type, (e) => {
-  if (!hand || !orbit) return; const { on, from, t, v } = hand, tap = Math.abs(e.clientX - from) < 6 && type === "pointerup"; hand = null; on.classList.remove("is-held");
+  if (!hand || !orbit) return; const { on, from, t, v } = hand, tap = Math.abs(e.clientX - from) < 6 && type === "pointerup"; hand = null; on.classList.remove("is-held"); if (!tap && on === ring) learn("ring");
   orbit.rest(!tap && performance.now() - t < 80 ? v : 0, on === wall); if (!tap) return;
   const i = on === wall ? orbit.wall.under(e.clientX, e.clientY) : orbit.under(e.clientX, e.clientY); if (i < 0) return;
   if (on === ring) enter(i); else if (i === orbit.wall.wheel.front) photos[i].click(); else { orbit.wall.wheel.to(i); tick("tab"); }
 });
+
+/* ── A thing that is held up close can be turned with the mouse; let go, it swings back. A finger turns the pages there ── */
+let turning: { x: number; far: number } | null = null;
+for (const s of shows) s.addEventListener("pointerdown", (e) => { if (!orbit || orbit.tall || e.pointerType !== "mouse" || e.button || (e.target as Element).closest("a, button, dialog, h1, h2, h3, p")) return; turning = { x: e.clientX, far: 0 }; s.classList.add("is-held"); });
+addEventListener("pointermove", (e) => { if (!turning) return; const by = e.clientX - turning.x; turning.x = e.clientX; turning.far += Math.abs(by); orbit?.twist(by); if (turning.far > 40) learn("show"); }, { passive: true });
+for (const type of ["pointerup", "pointercancel"] as const) addEventListener(type, () => { if (!turning) return; turning = null; orbit?.twist(); shows.forEach((s) => s.classList.remove("is-held")); });
 
 /* ── Inside a project one turn of the wheel, one swipe or one arrow key is one step ── */
 let quiet = 0, pull = 0, swipe: [number, number] | null = null;
@@ -111,9 +122,16 @@ addEventListener("pointermove", (e) => { if (card && e.pointerType === "mouse" &
 
 /* ── The start ── */
 /** Old names of parts of this page. */
-const OLD: Record<string, string> = { bio: "about", education: "about", story: "about", services: "about", process: "projects", roles: "people", teaching: "people", awards: "certificates", honors: "certificates", record: "certificates", vault: "certificates" };
-const asked = location.hash.slice(1), part = OLD[asked] ?? asked;
+const OLD: Record<string, string> = { bio: "about", story: "about", services: "about", process: "projects", roles: "people", teaching: "people", honors: "certificates", record: "certificates", vault: "certificates" };
+const asked = location.hash.slice(1), leaves = $$("[data-leaf]", $("#profile")!), leafNamed = (name: string) => leaves.findIndex((t) => t.textContent!.toLowerCase() === name);
+/** `#experience`, `#awards`, `#education` and the other leaves of the profile have an address of their own. Without 3D they stand on the page. */
+const part = leafNamed(asked) > 0 ? "about" : OLD[asked] ?? asked;
+function turnTo(name: string) { const n = leafNamed(name); if (n < 1) return; if (flat()) document.getElementById(`profile-leaf-${n}`)?.scrollIntoView({ behavior: "instant" }); else { scrollTo({ top: 0, behavior: "instant" }); if (!$<HTMLDialogElement>("#profile")!.open) lay("profile", n); } }
+// From the menu, while this page is open already.
+addEventListener("hashchange", () => { if (open < 0) turnTo(location.hash.slice(1)); });
+document.addEventListener("click", (e) => { const a = (e.target as Element).closest<HTMLAnchorElement>(".menu-ways a"); if (a && open < 0 && a.pathname === location.pathname && a.hash === location.hash) { e.preventDefault(); turnTo(a.hash.slice(1)); } });
 if (start < 0 && part) requestAnimationFrame(() => { document.getElementById(part === "certificates" && !flat() ? "people" : part)?.scrollIntoView({ behavior: "instant" }); if (part === "certificates" && !flat()) $<HTMLButtonElement>("[data-papers]")!.click(); });
+if (start < 0 && leafNamed(asked) > 0) requestAnimationFrame(() => turnTo(asked));
 const calm = () => { root.classList.add("no-shelf"); $$("[data-step]").forEach((e) => (e.inert = false)); room.inert = start >= 0; };
 if (reducedMotion()) calm();
 else {

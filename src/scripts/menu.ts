@@ -54,7 +54,7 @@ export function initMenu() {
   }
   menu.addEventListener("click", (e) => {
     const link = (e.target as Element).closest("a"), line = link?.closest<HTMLElement>("[data-line]"); if (!link) return;
-    if (!line || passing || reducedMotion() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return set(false, false);
+    if (!line || link.closest(".menu-ways") || passing || reducedMotion() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return set(false, false);
     e.preventDefault(); e.stopPropagation(); void go(link, line);
   });
   // Somebody who comes back finds the page, not the menu that led away from it.

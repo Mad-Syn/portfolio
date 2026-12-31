@@ -15,7 +15,7 @@ export const film = {
   /** What I was, what I made, what came of it. */
   levels: [
     { id: "brin-andreev", title: ["Research", "at BRIN"], role: "Research intern, 2025 to 2026.", made: "Models of Andreev states in superconducting nanowires.", result: "Reproducible simulations and datasets for the group." },
-    { id: "wayland-desktop", title: ["Wayland", "desktop"], role: "My daily Linux desktop, 2026.", made: "My own window shader in GLSL, six panels in Rust.", result: "Runs at 144 Hz." },
+    { id: "weak-lensing", title: ["Weak", "lensing"], role: "Led a team of six, 2025 to 2026.", made: "How wide to slice galaxy distances, so that a map keeps the most signal.", result: "Gold in Physics, January 2026." },
     { id: "urbanpulse", title: ["Urban", "Pulse"], role: "Led system and AI in a team of four, 2025.", made: "Open CCTV and AI navigation for 235 intersections.", result: "Top 20 of 210, GEMASTIK 18." },
   ].map((l) => ({ ...l, project: project(l.id) })),
   medal: { id: "pemfc", title: ["Silver at", "PIMNAS 37."], role: "Led one of 525+ teams from 118 universities, 2024.", made: "Turned keratin into a membrane for fuel cells.", result: "Silver medal for our presentation." },

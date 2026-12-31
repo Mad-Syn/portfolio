@@ -36,6 +36,7 @@ const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.fol
     </section>
 
     <section class="round" id="projects" data-ring aria-label="Projects">
+      <p class="hint"><span class="by-mouse">Drag to turn, click to open</span><span class="by-hand">Swipe to turn, tap to open</span></p>
       <ul class="plain">{shows.map(({ item: c, ask }, i) => <li><a href={asset(`work/${c.id}/`)} data-go={i}><img src={asset(`media/things/${c.id}.webp`)} width="960" height="576" alt="" loading="lazy" decoding="async" /><strong><Formula text={c.name} /></strong><span>{ask}</span><span class="when">{c.when}</span></a></li>)}</ul>
       <div class="foot">
         <button type="button" class="link" data-turn="-1" aria-label="Previous project">Back</button>
@@ -71,6 +72,7 @@ const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.fol
           <p class="show-links">{c.links?.map(([t, h]) => <a class="link" href={href(h)} {...away(h)}>{t}</a>)}<a class="link" href={asset(`work/${next.id}/`)} data-to={next.id}>Next: <Formula text={next.name} /></a></p>
         </div>
       </section>
+      <p class="hint" aria-hidden="true">Scroll for the next step, drag to turn it</p>
       <Card id={`more-${c.id}`} name={c.name} more={more[c.id]} logo={c.logo} />
       <div class="show-foot track"><p class="show-ways"><a class="link" href={`${asset("work/")}#projects`} data-shut><span class="all">All </span>projects</a><button type="button" class="link" data-more={`more-${c.id}`} aria-haspopup="dialog">Details</button>{more[c.id].paper && <button type="button" class="link" data-more={`more-${c.id}`} data-at="1" aria-haspopup="dialog">Abstract</button>}</p><p><button type="button" class="link" data-prev>Back</button><span class="num" data-count aria-live="polite"></span><button type="button" class="link" data-next>Next</button></p></div>
     </article>
