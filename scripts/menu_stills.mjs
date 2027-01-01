@@ -55,10 +55,10 @@ const direct = async (id) => {
 const same = (p) => p;
 /** Where to stop, how long to wait there, and the window and the part of it that is seen. The ring is drawn upright, where it is round enough to stand beside the words as a whole. */
 const SCENES = {
-  film: { S: at(0, 0.07), wait: 4600, wide: [[2000, 1125], [-0.39, -0.06, 0.95]], tall: [[900, 1500], [0, 0, 1]] },
+  film: { S: at("fall", 0.07), wait: 4600, wide: [[2000, 1125], [-0.39, -0.06, 0.95]], tall: [[900, 1500], [0, 0, 1]] },
   work: { page: "work", wait: 3000, wide: [[1200, 1265], [0, 0, 1], (p) => p.extract({ left: 0, top: 0, width: 1200, height: 1085 }).extend({ left: 800, top: 40, background: "#fff" })], tall: [[900, 1500], [-0.05, -0.24, 1.1]] },
-  lab: { S: at(2, 1.85), wait: 7500, wide: [[2000, 1125], [-0.09, -0.08, 1.06]], tall: [[900, 1500], [0.03, -0.17, 0.96]] },
-  contact: { S: at(7, 2.1), wait: 6000, wide: [[2000, 1125], [-0.22, 0.02, 0.95]], tall: [[900, 1500], [-0.075, -0.01, 1.15]] },
+  lab: { S: at("barrier", 1.85), wait: 7500, wide: [[2000, 1125], [-0.09, -0.08, 1.06]], tall: [[900, 1500], [0.03, -0.17, 0.96]] },
+  contact: { S: at("chip", 2.1), wait: 6000, wide: [[2000, 1125], [-0.22, 0.02, 0.95]], tall: [[900, 1500], [-0.075, -0.01, 1.15]] },
 };
 for (const sky of ["night", "sunset"]) SCENES[`film-${sky}`] = { ...SCENES.film, page: "film", sky };
 const moves = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : {};

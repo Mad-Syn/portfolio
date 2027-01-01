@@ -33,7 +33,7 @@
 @media (max-aspect-ratio: 20 / 19) and (max-width: 50rem) { :root { --bar: 60px; } } @media (max-height: 27rem) { :root { --bar: 48px; } }
 [data-tone="dark"], .on-black { --bg: var(--black); --ink: var(--white); --accent: var(--cyan); }
 /* Greys are mixed from the ink and the ground of the surface they lie on, so every surface mixes its own. */
-:root, .on-black, .menu, dialog { --muted: color-mix(in srgb, var(--ink) 68%, var(--bg)); --line: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
+:root, .on-black, .menu, dialog, .record { --muted: color-mix(in srgb, var(--ink) 68%, var(--bg)); --line: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
 
 html { background: var(--bg); color: var(--ink); overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: var(--font-sans); font-size: var(--fs-body); font-weight: 500; line-height: 1.5; letter-spacing: -0.012em; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: clip; }

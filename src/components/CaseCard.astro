@@ -1,0 +1,38 @@
+---
+import { cases } from "../data/cases";
+import { more } from "../data/more";
+import { certificates, moments, photographs } from "../data/profile";
+import { asset, certZoom } from "../lib/links";
+import Formula from "./Formula.astro";
+/** The nine projects, each on a sheet. They open over the film, and closing one leaves the reader where he was. Without a script their old pages do the same. */
+const picture = (id: string) => { const p = photographs.find((x) => x.id === id) ?? moments.find((x) => x.id === id); return p && { src: asset(`media/${"folder" in p ? p.folder : "moments"}/${id}`), alt: p.alt }; };
+---
+<dialog id="case" class="case" aria-label="Project">
+  <div class="case-in" data-lenis-prevent data-case-scroll>
+    <div class="case-bar"><button type="button" class="link" data-case-close>Back to the film</button><button type="button" class="link" data-case-next>Next project</button></div>
+    {cases.map((c) => { const m = more[c.id], photo = c.photo && picture(c.photo); return (
+      <article data-case={c.id} hidden aria-labelledby={`case-${c.id}`}>
+        <header>
+          <p class="copy muted">{c.kind}, {c.when}</p>
+          <h2 id={`case-${c.id}`} class="case-name" tabindex="-1">{c.name}</h2>
+          <p class="case-line"><Formula text={c.line} /></p>
+        </header>
+        <div class="case-body">
+          <div>
+            {m.parts.map(([title, text]) => <section><h3>{title}</h3><p><Formula text={text} /></p></section>)}
+            {m.did.length > 0 && <section><h3>What I did</h3><ul>{m.did.map((d) => <li><Formula text={d} /></li>)}</ul></section>}
+            {m.result.length > 0 && <section><h3>What came of it</h3><ul>{m.result.map((d) => <li><Formula text={d} /></li>)}</ul></section>}
+            {m.paper && <section><h3>{m.paper.title}</h3><p class="muted">{m.paper.source}</p><p><Formula text={m.paper.text} /></p>{m.paper.link && <p><a class="link" href={m.paper.link[1]} target="_blank" rel="noopener noreferrer">{m.paper.link[0]}</a></p>}</section>}
+          </div>
+          <aside>
+            {c.logo && <img class="case-logo" src={asset(c.logo.src)} width={c.logo.w} height={c.logo.h} alt={c.logo.alt} loading="lazy" decoding="async" />}
+            {photo && <img class="case-photo" src={`${photo.src}-720.webp`} alt={photo.alt} width="720" height="480" loading="lazy" decoding="async" />}
+            <dl>{m.facts.map(([k, v]) => <div><dt>{k}</dt><dd><Formula text={v} /></dd></div>)}<div><dt>With</dt><dd>{c.people}</dd></div><div><dt>Tools</dt><dd>{c.tools.join(", ")}</dd></div></dl>
+            {c.proof && <ul class="case-proof" data-zoom-group>{c.proof.map((id) => certificates.find((x) => x.id === id)).filter((x) => !!x).map((x) => <li><button type="button" data-zoom {...certZoom(x!)} aria-label={`Enlarge certificate: ${x!.title}, ${x!.year}`}><img src={asset(`media/certificates/${x!.id}-640.webp`)} width={x!.tw} height={x!.th} alt="" loading="lazy" decoding="async" /></button></li>)}</ul>}
+            <p class="case-links"><a class="link" href={asset(`work/${c.id}/`)}>Figures and full story</a>{c.links?.map(([label, href]) => <a class="link" href={/^http/.test(href) ? href : asset(href)} target={/^http/.test(href) ? "_blank" : undefined} rel="noopener noreferrer">{label}</a>)}</p>
+          </aside>
+        </div>
+      </article>
+    ); })}
+  </div>
+</dialog>

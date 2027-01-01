@@ -42,7 +42,7 @@ export function barrier(f: Film): Scene {
     group,
     beats: [
       {
-        name: "wall", from: at(1, 1.62),
+        name: "wall", from: at("its", 1.5),
         *play({ him, fx, cam, sound, staying }) {
           him.grounded = true; him.gaze = 0;
           fx.to("trail", 500, 0); fx.to("curve", 0, 4);
@@ -66,7 +66,7 @@ export function barrier(f: Film): Scene {
         },
       },
       {
-        name: "through", from: at(2, 1.05),
+        name: "through", from: at("barrier", 1.05),
         *play({ him, fx }) {
           him.gaze = 0; him.mood.down = 1; him.mood.smile = 0; him.grounded = true;
           yield* him.wait(0.2);

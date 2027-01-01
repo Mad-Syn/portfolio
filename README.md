@@ -37,7 +37,10 @@ The security headers exist twice, in `public/_headers` and in `vercel.json`. Cha
 | Projects, certificates, awards, services, links, CV tracks | `src/data/profile.ts`, the only source of facts |
 | The few words of the film | `src/data/film.ts` |
 | Colours, type, spacing | `src/styles/global.css`; the film's layout in `film.css`, Work in `work.css`, the Lab in `lab.css`, what they share in `page.css` |
-| What happens in a scene, and what it causes | `src/scripts/film/scenes/01…08` |
+| What happens in a scene, and what it causes | `src/scripts/film/scenes/`; the order of the scenes is `SCENES` in `pace.ts`, and everything counts from the name of its scene |
+| The rectorate of ITS and the box of the medal | `scripts/build_sets.py` |
+| The sheets of the nine projects, and the part in writing below the film | `src/components/CaseCard.astro`, `Record.astro`; their words are `cases.ts` and `more.ts` |
+| Where the photographs hang | `src/data/wall.json` |
 | Where the camera is, wide and tall | `src/scripts/film/keys.ts` |
 | How long a scene lasts, when its words show, how fast the page may travel | `src/scripts/film/pace.ts` |
 | The menu's four words | `src/lib/nav.ts` |
@@ -75,9 +78,13 @@ A link that starts with `PLACEHOLDER:` is left out of the page until it gets a r
 - **Quality.** `film/Screen.ts` draws the picture and lays it over the page, here and on Work. A graphics card gets four samples per pixel; the graphics inside a processor get one, and the edges are smoothed afterwards, because four samples double their work. When frames get slow the resolution goes down in steps, and comes back when a step did not help. He is never simplified while he plays; phones get a figure with lighter clothes from the start, but nearly the same head. A phone is drawn at up to 2.25 pixels per pixel of the page, one with little memory at 1.5. `?quality=0` to `4` holds one step.
 - **Nothing is new in mid-scroll.** The first time something is drawn costs several frames. `film/rehearse.ts` draws one of each kind beforehand, on a single pixel that nobody sees.
 - **Few things to draw.** `film/fuse.ts` joins what never moves apart, and gives his eighteen meshes one shadow. The sheet of atoms is sorted from near to far for eight directions, so hidden atoms cost nothing.
-- **Without the film.** With less motion, without WebGL or without JavaScript, the same eight scenes appear as pictures from `public/media/film/`, with every word and link.
+- **Without the film.** With less motion, without WebGL or without JavaScript, the same scenes appear as pictures from `public/media/film/`, with every word and link.
 - **Old addresses** such as `/archive/`, `#archive`, `#case-cvd` and `?lens=security` lead to the new pages; `public/js/intro.js` does that before the first paint. `?sky=day|sunset|night` overrules the visitor's clock.
-- **It plays by itself.** “Play the film” scrolls the page at the pace at which the lines that are up can be read (`REEL` in `pace.ts`, `roll` in `Timeline.ts`), about a minute from the first frame to the last. A wheel, a finger or a key takes over; the button in the header goes on from there. No browser counts scrolling as leave to make a sound, but a click it does: so this is also how the sound is there from the start.
+- **It plays by itself.** “Play the film” scrolls the page at the pace at which the lines that are up can be read (`REEL` in `pace.ts`, `roll` in `Timeline.ts`), about ninety seconds from the first frame to his desk. A wheel, a finger or a key takes over; the button in the header goes on from there. No browser counts scrolling as leave to make a sound, but a click it does: so this is also how the sound is there from the start.
+- **The rectorate** (`scenes/its.ts`) is one mesh of 3,900 triangles. What light does not reach is baked into one grey picture, and while it is seen the sun stands on its side. He runs through its porch, and the camera after him.
+- **The ring** (`scenes/ring.ts`) uses the nine things of the Work page. Scrolling turns it once round, a hand may turn it too, and a click opens the project on a sheet over the film. The things are built while the page rests, and their shadows are drawn in every third frame.
+- **The photographs** (`scenes/gallery.ts`) keep their own colours, as the emblem does. Only what stands in the black scenes is printed in the film's cyan.
+- **In writing.** Below his desk `Record.astro` says everything a CV says. It slides over the last scene like a sheet; the film that plays by itself stops before it.
 - **The ending** has two of him. The one at the desk sits there and types before the camera arrives, so nobody appears out of nowhere.
 - A click on him gets an answer. Five quick ones set off the overdrive.
 
@@ -129,7 +136,8 @@ It crops and shrinks the award and leadership photos, drops all metadata, and wr
 ## Audit
 
 ```sh
-npm run build && npm run audit             # everything, about eight minutes
+npm run build && npm run audit             # everything, about twelve minutes
+npm run audit:firefox                     # every scene in Firefox beside Chromium
 node scripts/audit_3d.mjs files pages      # only some groups; separate processes can run side by side
 SIZES=0,3 node scripts/audit_3d.mjs phones  # `phones` and `steps` on some of the six sizes only
 npm run bench                              # frame times only; close other programs first

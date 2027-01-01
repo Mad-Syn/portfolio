@@ -1,4 +1,4 @@
-// The eight scenes and the things of the Work page as pictures, for visitors without JavaScript, without WebGL, or with reduced motion; and the icons drawn from favicon.svg.
+// Nine scenes and the things of the Work page as pictures, for visitors without JavaScript, without WebGL, or with reduced motion; and the icons drawn from favicon.svg.
 //   npm run build && npm run still      (then build again, so that dist/ has them; `npm run still 8` draws only that scene)
 import { mkdirSync, readFileSync } from "node:fs";
 import sharp from "sharp";
@@ -6,7 +6,7 @@ import { open } from "./browser.mjs";
 import { at } from "../src/scripts/film/pace.ts";
 
 /** Where to stop in each scene, and how long he needs to finish what he does there. */
-const SCENES = [[at(0, 0.07), 4600], [at(1, 1.1), 5200], [at(2, 1.85), 7500], [at(3, 0.6), 6500], [at(4, 1.05), 7000], [at(5, 1.5), 8000], [at(6, 0.62), 7500], [at(7, 2.1), 6000]];
+const SCENES = [[at("fall", 0.07), 4600], [at("name", 0.97), 5200], [at("barrier", 1.85), 7500], [at("levels", 0.6), 6500], [at("medal", 1.05), 7000], [at("door", 1.5), 8000], [at("class", 0.62), 7500], [at("chip", 2.1), 6000], /* The ninth file is the scene between the second and the third. */ [at("its", 1.0), 5200]];
 const ONLY = Number(process.argv[2]) || 0;
 mkdirSync("public/media/film", { recursive: true });
 const { browser, url, done } = await open();

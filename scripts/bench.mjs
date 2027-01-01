@@ -5,7 +5,8 @@
 import { pathToFileURL } from "node:url";
 import { GPU, open } from "./browser.mjs";
 
-export const SCENES = ["fall", "name", "barrier", "levels", "medal", "door", "class", "chip"];
+export { SCENES } from "../src/scripts/film/pace.ts";
+import { SCENES } from "../src/scripts/film/pace.ts";
 /** Runs before the page: marks animation frames and counts layout reads and hit tests made inside them. */
 const spy = () => {
   const s = (window.__spy = { on: false, inFrame: 0, own: false, rects: 0, points: 0, from: {} });
@@ -30,13 +31,13 @@ export async function bench({ w = 1440, h = 900, dpr = 1, speed = 1500 } = {}) {
     await page.mouse.move(w * 0.5, h * 0.36);
     await page.waitForTimeout(3500);
     const raw = await page.evaluate(({ speed }) => new Promise((ok) => {
-      const g = document.querySelector("[data-stage] canvas").getContext("webgl2"), px = new Uint8Array(4), end = document.documentElement.scrollHeight - innerHeight, out = [], slow = [];
+      const g = document.querySelector("[data-stage] canvas").getContext("webgl2"), px = new Uint8Array(4), end = document.querySelector("[data-record]").offsetTop - innerHeight, out = [], slow = [];
       let y = 0, last = 0, warm = 40;
       const step = (t) => {
         g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px);
         // Uncapped frames pile up on the GPU while nobody waits for them: drain that queue before the clock starts.
         if (warm > 0) { if (!--warm) __spy.on = true; return void requestAnimationFrame(step); }
-        if (last) { const dt = t - last, at = Math.min(7, Math.floor(__film.S)); (out[at] ??= []).push(dt); if (dt > 18) slow.push([Math.round(dt * 10) / 10, +__film.S.toFixed(2)]); y += (speed * Math.min(dt, 50)) / 1000; }
+        if (last) { const dt = t - last, at = Math.floor(__film.S); (out[at] ??= []).push(dt); if (dt > 18) slow.push([Math.round(dt * 10) / 10, +__film.S.toFixed(2)]); y += (speed * Math.min(dt, 50)) / 1000; }
         last = t;
         scrollTo({ top: y, behavior: "instant" });
         if (y < end) return void requestAnimationFrame(step);

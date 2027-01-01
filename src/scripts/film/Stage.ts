@@ -42,10 +42,10 @@ export class Stage {
   resize() { this.screen.resize(page.w, page.deep); }
 
   /** The sun walks with the picture: its shadow map only ever covers what the camera looks at. */
-  light(focus: Vector3, reach: number, dark: number) {
+  light(focus: Vector3, reach: number, dark: number, /** From which side: 1 as always, -1 from the other. */ side = 1) {
     const cam = this.key.shadow.camera;
     this.key.target.position.copy(focus);
-    this.key.position.set(0.52, 1.0, 0.62).multiplyScalar(reach * 2.2).add(focus);
+    this.key.position.set(0.52 * side, 1.0, 0.62).multiplyScalar(reach * 2.2).add(focus);
     this.rim.target.position.copy(focus);
     this.rim.position.set(-0.8, 0.75, -0.9).multiplyScalar(reach * 2).add(focus);
     if (cam.right !== reach) { cam.left = cam.bottom = -reach; cam.right = cam.top = reach; cam.near = reach * 0.2; cam.far = reach * 5; cam.updateProjectionMatrix(); this.key.shadow.normalBias = 0.004 * reach; }

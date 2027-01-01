@@ -2,9 +2,11 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMa
 import { type Actor, RIGHT } from "../Actor";
 import { at as when } from "../pace";
 import { page } from "../Timeline";
-import { canvasTexture, CYAN, type Film, picture, type Scene } from "../world";
+import { canvasTexture, CYAN, type Film, find, picture, type Scene, shade, shadows } from "../world";
 
 const DEEP = 1.5;
+/** The box of the medal: how far behind him its lid turns, how deep the box is, and how far the open lid leans back (see scripts/build_sets.py). */
+const BACK = -2.75, BOX = 3.9, LEAN = -0.21;
 /** The plates in the order he reaches them: his research at BRIN, weak lensing, UrbanPulse, and the day of PIMNAS 37 as the podium. The first is drawn here, the second in the shader. */
 const COVERS = [null, null, "media/urbanpulse/overview-800.webp", "media/moments/pimnas-37.webp"] as const;
 
@@ -22,6 +24,7 @@ const andreev = () => canvasTexture(1000, 625, (g, w, h) => {
 /** Levels in the dark, like the ones in an energy diagram. The one he stands on glows and shows its project. */
 export function levels(f: Film): Scene {
   const group = new Group(), { levels: at, wall, thick } = f.plan, faces: ShaderMaterial[] = [], rims: MeshStandardMaterial[] = [], plates: Mesh[][] = [];
+  const chest = new Group(), hinge = new Group();
   /** The highest level he has stood on: what lies below it steps back into the dark, so the words stand free. */
   let reached = 0;
   at.forEach((l, i) => {
@@ -33,6 +36,8 @@ export function levels(f: Film): Scene {
     const face = new ShaderMaterial({ uniforms: { uMap: { value: null as Texture | null }, uOn: { value: 0 }, uCyan: { value: CYAN }, uTime: { value: 0 }, uShape: { value: l.w / h }, uFlip: { value: +(i === 2) }, uSky: { value: +(i === 1) }, uMass: { value: new Vector2(0.95, 0.52) }, uShown: { value: 1 }, uSoft: { value: i === 3 ? 0.84 : 1 } }, transparent: true, vertexShader: V, fragmentShader: F });
     const plate = new Mesh(new PlaneGeometry(l.w - 0.1, h - 0.1), face);
     plate.position.set(l.x + l.w / 2, l.top - h / 2 - 0.05, DEEP / 2 + 0.004);
+    // The last one is no plate: he stands on the box of the medal, and the picture of his team is inside its lid.
+    if (i === 3) { chest.position.set(l.x + l.w / 2, l.top, 0); plate.geometry = new PlaneGeometry(5.92, 3.32); plate.position.set(0, (BOX - 0.02) / 2, -0.118); hinge.position.z = BACK; hinge.add(plate); chest.add(hinge); group.add(chest); faces.push(face); rims.push(rim); plates.push([plate]); return; }
     group.add(slab, top, plate); faces.push(face); rims.push(rim); plates.push([slab, top, plate]);
   });
   COVERS.forEach((c, i) => { if (c) void picture(c).then((t) => { faces[i].uniforms.uMap.value = t; }); else if (!i) faces[i].uniforms.uMap.value = andreev(); });
@@ -59,11 +64,13 @@ export function levels(f: Film): Scene {
   });
   return {
     group,
+    props(_f, props) { const box = find(props, "MedalBox"), lid = find(props, "MedalLid"); for (const o of [box, lid]) { shade(o, "models/medal-shade.webp"); shadows(o); } chest.add(box); hinge.add(lid); },
     beats: [
-      leap(0, when(2, 2.52)), leap(1, when(3, 1)), leap(2, when(3, 2.28)),
+      leap(0, when("barrier", 2.52)), leap(1, when("levels", 1)), leap(2, when("levels", 2.28)),
     ],
     update({ fx, S, cam }, dt, time) {
-      group.visible = S > when(2, 2.45) && S < when(5, 0.65);
+      group.visible = S > when("barrier", 2.45) && S < when("ring", 0.55); chest.visible = S > when("levels", 2.9);
+      const e = fx.get("chest"), o = e * e * (3 - 2 * e); hinge.rotation.x = Math.PI / 2 * (1 - o) + LEAN * o;
       const on = fx.get("level");
       if (on) reached = on;
       const back = reached;

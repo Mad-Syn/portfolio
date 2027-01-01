@@ -43,7 +43,7 @@ export function door(f: Film): Scene {
     },
     beats: [
       {
-        name: "refuse", from: at(4, 1.28), hold: at(5, 0.36), hurry: 1.35, late: 1.5,
+        name: "refuse", from: at("ring", 3.2), hold: at("door", 0.36), hurry: 1.35, late: 1.5,
         *play({ him, staying }) {
           him.grounded = true; him.gaze = 0; him.mood.smile = 0.2; f.fx.to("level", 4, 0); f.fx.to("weight", 0, 0);
           yield* him.go(BY, NEAR, staying() ? 6.8 : 9);
@@ -65,7 +65,7 @@ export function door(f: Film): Scene {
         },
       },
       {
-        name: "door", from: at(5, 0.56),
+        name: "door", from: at("door", 0.56),
         *play({ him, fx, sound }) {
           him.grounded = true; him.gaze = 0; him.mood.down = 0;
           yield* him.go(open - 0.30, BACK + 0.95, 5.2);
@@ -83,7 +83,7 @@ export function door(f: Film): Scene {
       },
     ],
     update({ fx, S }, _dt, time) {
-      group.visible = S > at(4, 1.2) && S < at(6, 0.4);
+      group.visible = S > at("ring", 2.9) && S < at("class", 0.4);
       const d = fx.get("door"), e = d * d * (3 - 2 * d);
       // Seen from above, the open leaf stuck out over the frame like a splinter. Behind the light nobody sees that it is a little lower.
       if (leaves[1]) { leaves[1].rotation.y = e * 1.85; leaves[1].scale.y = 1 - 0.16 * e; }

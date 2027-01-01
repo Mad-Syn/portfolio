@@ -12,12 +12,13 @@ function kind(o: Mesh) {
  * The first time something is drawn the graphics card has to get ready for it, and that takes as long as several frames. So one of each
  * kind is drawn beforehand, on a single pixel that the real picture then covers: one per frame, and none right after a frame that was late.
  */
-export function rehearse(screen: Screen, scene: Scene, lens: Camera) {
+export function rehearse(screen: Screen, scene: Scene, lens: Camera, /** Something that came later: then every part of it, because its shapes have to be sent, too. */ late?: Object3D) {
   const seen = new Set<string>(), waiting: Mesh[] = [], eye = lens.clone(); eye.layers.set(LAYER);
-  scene.traverse((o) => {
+  if (late) scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(LAYER); });
+  (late ?? scene).traverse((o) => {
     if ((o as Light).isLight) return void o.layers.enable(LAYER);
     if (!(o as Mesh).material) return;
-    const k = kind(o as Mesh); if (!seen.has(k)) { seen.add(k); waiting.push(o as Mesh); }
+    const k = late ? o.uuid : kind(o as Mesh); if (!seen.has(k)) { seen.add(k); waiting.push(o as Mesh); }
   });
   let patience = 4;
   /** Call it inside a frame, before the real picture is drawn, with the seconds since the last one. True when there is nothing left to do. */

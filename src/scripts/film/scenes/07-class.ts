@@ -49,7 +49,7 @@ export function hall(f: Film): Scene {
     },
     beats: [
       {
-        name: "class", from: at(5, 1.91), hold: at(6, 0.22), hurry: 2.4,
+        name: "class", from: at("door", 1.91), hold: at("class", 0.22), hurry: 2.4,
         *play({ him, fx, sound, staying, free }) {
           him.grounded = true; him.gaze = 0; him.mood.smile = 0.6; him.mood.down = 0;
           if (him.pos.x < x - 16) him.pos.x = x - 16;
@@ -68,7 +68,7 @@ export function hall(f: Film): Scene {
         },
       },
       {
-        name: "wave", from: at(6, 1.37),
+        name: "wave", from: at("class", 1.28),
         *play({ him, sound, staying }) {
           him.grounded = true; him.gaze = 1; him.mood.smile = 1; him.aim = 0; sound("wave");
           yield* him.act("Wave", { fade: 0.3 });
@@ -80,7 +80,7 @@ export function hall(f: Film): Scene {
     ],
     update({ fx, S, cam }, dt, time) {
       // From two kilometres away one of them is smaller than a pixel, and the die shows the hall as one of its blocks.
-      group.visible = S > at(5, 1.66) && cam.now.far < 2000;
+      group.visible = S > at("door", 1.66) && S < at("gallery", 0.45) && cam.now.far < 2000;
       if (!group.visible) return;
       // Nobody grows out of the floor in front of the lens: a row waits until the camera has passed its place, or flies over it.
       casts(board.group, cam.now.far <= 60);

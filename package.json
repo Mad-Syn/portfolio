@@ -14,6 +14,7 @@
     "still": "node scripts/still.mjs",
     "og": "node scripts/og.mjs",
     "audit": "node scripts/audit_3d.mjs",
+    "audit:firefox": "node scripts/audit_firefox.mjs",
     "bench": "node scripts/bench.mjs"
   },
   "dependencies": {

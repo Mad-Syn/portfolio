@@ -8,7 +8,7 @@ export const film = {
   /** For a recruiter with ten seconds: what I look for, and when I can start. The same as `seeking` in more.ts. */
   seeking: "Looking for a junior security role. Remote or full-time, available now.",
   /** One proof per scene: the short line first, what stands behind it below. */
-  where: { proof: "Physics at ITS Surabaya.", more: "Interned at BRIN, Indonesia’s national research agency." },
+  its: { title: ["Physics", "at ITS."], where: "Institut Teknologi Sepuluh Nopember, Surabaya.", degree: "B.Sc., GPA\u00a03.48, thesis completed.", more: "Interned at BRIN, Indonesia’s national research agency." },
   wall: "A wall.",
   peak: { value: "68.057", unit: "µS", proof: "Peak conductance through a 2H MoS₂ channel. My thesis.", more: "12 devices, modelled from first principles." },
   work: "Selected work.",
@@ -26,6 +26,8 @@ export const film = {
   ],
   class: { title: ["I coordinated", "99 assistants."], role: "158 classes of Fundamentals of Physics, 2025.", result: "450+ students in my own 7\u00a0classes." },
   certificates: `All ${certificates.length} certificates`,
+  people: ["The people", "I did it with."],
+  record: "All of it, in writing.",
   chip: ["It all fits", "on a chip."],
   build: ["Let’s build", "something."],
   open: "Remote or full-time, available now.",

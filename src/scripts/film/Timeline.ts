@@ -1,6 +1,6 @@
 import Lenis from "lenis";
 import { $, $$, clamp, motion } from "../util";
-import { LIMIT, REEL, WORDS } from "./pace";
+import { LIMIT, nth, REEL, WORDS } from "./pace";
 
 /**
  * The page as one number: S. Its whole part is the scene that crosses the top of the window, the rest is how far into it the reader is.
@@ -44,7 +44,8 @@ function measure() {
   const y = scrollY;
   for (const p of parts) { const r = p.el.getBoundingClientRect(); p.top = r.top + y; p.height = r.height; }
   // A scene lasts until the next one begins, although the two overlap on the page.
-  parts.forEach((p, i) => { if (parts[i + 1]) p.height = parts[i + 1].top - p.top; });
+  const record = $("[data-record]"), ends = record ? record.getBoundingClientRect().top + y : Infinity;
+  parts.forEach((p, i) => { p.height = parts[i + 1] ? parts[i + 1].top - p.top : Math.min(p.height, ends - p.top); });
 }
 /** On a tall screen the words stand above him, so they may not come up from below across his face: they appear when they have all but arrived. */
 const EARLY = -0.08;
@@ -79,7 +80,7 @@ const calm: { scene: number; from: number; to: number; most: number }[] = [];
 function count() {
   calm.length = 0;
   for (const cue of new Set(lines.map((l) => l.el.dataset.cue!))) {
-    const mine = lines.filter((l) => l.el.dataset.cue === cue), { scene, to } = mine[0], from = page.tall ? Math.max(mine[0].from, EARLY) : mine[0].from, n = mine.reduce((sum, l) => sum + (l.el.textContent!.match(/[^\s]+/g)?.length ?? 0), 0);
+    const mine = lines.filter((l) => l.el.dataset.cue === cue), { scene, to } = mine[0], from = page.tall ? Math.max(mine[0].from, EARLY) : mine[0].from, /* Where many lines share one place, `data-words` says how many of them somebody reads in passing. */ n = mine.reduce((sum, l) => sum + (l.el.dataset.words !== undefined ? Number(l.el.dataset.words) : l.el.textContent!.match(/[^\s]+/g)?.length ?? 0), 0);
     // Whoever presses Play has read the first screen, and the last one stays.
     if (cue !== "title" && to < 90) calm.push({ scene, from, to, most: (to - from) / (REEL.look + REEL.word * n) });
   }
@@ -95,9 +96,11 @@ function roll(dt: number) {
   lenis!.scrollTo(Math.min(spot, limit), { immediate: true, force: true });
   if (spot >= limit) playFilm(false);
 }
+/** The film ends at his desk; what is written below it is for reading. */
+const theEnd = () => { const r = $("[data-record]"); return r ? r.getBoundingClientRect().top + scrollY - page.h : document.documentElement.scrollHeight - innerHeight; };
 export function playFilm(on: boolean) {
   if (on === reel.playing || !lenis) return;
-  reel.playing = on; spot = scrollY; speed = 0; if (on) { count(); limit = document.documentElement.scrollHeight - innerHeight; }
+  reel.playing = on; spot = scrollY; speed = 0; if (on) { count(); limit = theEnd(); }
   // A phone would dim its screen, because nobody touches it.
   if (on) void (navigator as { wakeLock?: { request(type: "screen"): Promise<typeof awake> } }).wakeLock?.request("screen").then((lock) => { if (reel.playing) awake = lock; else void lock?.release(); }).catch(() => {}); else { void awake?.release().catch(() => {}); awake = null; }
   dispatchEvent(new CustomEvent("reel", { detail: on }));
@@ -111,7 +114,7 @@ export function scrollToY(y: number, instant = false) {
 
 export function startTimeline() {
   for (const el of $$("section[data-scene]")) parts.push({ el, top: 0, height: 0 });
-  for (const el of $$<HTMLElement>("[data-cue]")) { const w = WORDS[el.dataset.cue!]; if (!w) throw new Error(`No time for "${el.dataset.cue}"`); lines.push({ el, scene: w[0], from: w[1], to: w[2], on: false }); }
+  for (const el of $$<HTMLElement>("[data-cue]")) { const w = WORDS[el.dataset.cue!]; if (!w) throw new Error(`No time for "${el.dataset.cue}"`); lines.push({ el, scene: nth(w[0]), from: w[1], to: w[2], on: false }); }
   lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 1, touchMultiplier: 1.3, anchors: false, virtualScroll: (e) => {
     // The page never stops for anybody. It only declines to run ahead: a hard flick over a line of text travels as far as an eye can follow.
     const most = (stageIs.behind && reading ? LIMIT.behind : reading ? LIMIT.words : LIMIT.open) / EASE, ahead = lenis!.targetScroll - lenis!.animatedScroll;
@@ -136,7 +139,7 @@ export function startTimeline() {
   };
   requestAnimationFrame(loop);
 
-  const relayout = () => { measure(); lenis!.resize(); if (reel.playing) { count(); limit = document.documentElement.scrollHeight - innerHeight; } for (const fn of resized) fn(); };
+  const relayout = () => { measure(); lenis!.resize(); if (reel.playing) { count(); limit = theEnd(); } for (const fn of resized) fn(); };
   addEventListener("resize", relayout);
   new ResizeObserver(relayout).observe(document.body);
   void document.fonts.ready.then(relayout);

@@ -4,18 +4,26 @@ import Base from "../layouts/Base.astro";
 import CopyButton from "../components/CopyButton.astro";
 import Formula from "../components/Formula.astro";
 import Still from "../components/Still.astro";
+import CaseCard from "../components/CaseCard.astro";
+import Lightbox from "../components/Lightbox.astro";
+import Record from "../components/Record.astro";
+import { photos } from "../data/cases";
 import { film } from "../data/film";
 import { profile } from "../data/profile";
+import { shows } from "../data/show";
 import { asset, cvDefault } from "../lib/links";
 import { profiles } from "../lib/nav";
-import { LONG, OVERLAP } from "../scripts/film/pace";
-/** Every scene but the last is taller than it lasts, by what the next one slides over it. */
-const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP * 100 : 0; return `--long: ${LONG[scene] * 100 + over}; --over: ${over}`; };
+import { LONG, nth, OVERLAP, type SceneName } from "../scripts/film/pace";
+/** Every scene is taller than it lasts, by what the next one slides over it. Over the last one, his desk, slides the written part, all the way. */
+const tall = (scene: SceneName) => { const n = nth(scene), over = n < LONG.length - 1 ? OVERLAP * 100 : 100; return `--long: ${LONG[n] * 100 + over}; --over: ${over}`; };
+/** "December 2025 to February 2026" is said as "2025 to 2026" in the ring. */
+const years = (when: string) => when.replace(/[A-Z][a-z]+ (?=\d)/g, "");
+const file = (p: (typeof photos)[number], small = false) => asset(`media/${p.folder}/${p.id}${small ? "-720" : ""}.webp`);
 ---
 <Base film>
   <div class="film-back" aria-hidden="true"></div>
   <main id="main">
-    <section class="scene s1" data-scene id="top" style={tall(0)} aria-label="From atoms to code">
+    <section class="scene s1" data-scene id="top" style={tall("fall")} aria-label="From atoms to code">
       <Still n={1} alt="Muhammad in his HIMASIKA ITS jacket, sitting on a sheet of atoms with a laptop on his knees." />
       <div class="pin back"><h1 class="huge" data-cue="title">{film.title.map((t) => <><span>{t}</span>{" "}</>)}</h1></div>
       <div class="pin front">
@@ -23,56 +31,80 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
           <p class="copy">{film.who}</p>
           <p class="copy">{film.seeking}</p>
           {/* The film is what this page is for, so its button is the large one. It also is the click that every browser wants before it lets a page make a sound. */}
-          <p class="start"><button type="button" class="link play" data-play><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" /></svg>Play the film</button><span class="cue">1 min, or scroll<svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0v16M1 11l5 5 5-5" /></svg></span></p>
-          <p class="copy ways"><span>Skip to</span><a class="link" href={asset("work/")}>Work</a><a class="link" href="#security">Security</a><a class="link" href={cvDefault} data-cv-open>CV</a></p>
+          <p class="start"><button type="button" class="link play" data-play><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" /></svg>Play the film</button><span class="cue">90 s, or scroll<svg viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0v16M1 11l5 5 5-5" /></svg></span></p>
+          <p class="copy ways"><span>Skip to</span><a class="link" href={asset("work/")}>Work</a><a class="link" href="#security">Security</a><a class="link" href="#record">In writing</a><a class="link" href={cvDefault} data-cv-open>CV</a></p>
         </div>
       </div>
     </section>
 
-    <section class="scene s2" data-scene style={tall(1)} aria-labelledby="name">
+    <section class="scene s2" data-scene style={tall("name")} aria-labelledby="name">
       <Still n={2} alt="The sheet of atoms from above. The lit atoms spell MUHAMMAD." />
       <div class="pin back"><h2 id="name" class="sr">{profile.name}</h2></div>
-      <div class="pin front"><div class="told" data-cue="its"><p class="proof">{film.where.proof}</p><p class="copy">{film.where.more}</p></div></div>
     </section>
 
-    <section class="scene s3" data-scene id="thesis" data-enter="1.7" style={tall(2)} aria-label="The thesis">
+    <section class="scene s-its" data-scene id="its" data-enter="1.0" style={tall("its")} aria-labelledby="t-its">
+      <Still n={9} alt="A white model of the rectorate of ITS on a sheet of atoms, three storeys with a tiled roof and the emblem over the porch. He stands before it." />
+      <div class="pin back"><h2 id="t-its" class="huge" data-cue="its">{film.its.title.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
+      <div class="pin front"><div class="told" data-cue="its"><p class="proof">{film.its.where}</p><p class="copy">{film.its.degree}</p><p class="copy">{film.its.more}</p></div></div>
+    </section>
+
+    <section class="scene s3" data-scene id="thesis" data-enter="1.7" style={tall("barrier")} aria-label="The thesis">
       <Still n={3} alt="He stands in front of a tall glowing slab that shows a transmission curve." />
       <div class="pin back"><h2 class="huge wall" data-cue="wall">{film.wall}</h2></div>
       <div class="pin front">
         <p class="huge num number" data-cue="number"><span>{film.peak.value} {film.peak.unit}</span></p>
-        <div class="told" data-cue="number"><p class="proof"><Formula text={film.peak.proof} /></p><p class="copy">{film.peak.more} <a class="link" href={asset("work/mos2-thesis/")}>Read the thesis</a></p></div>
+        <div class="told" data-cue="number"><p class="proof"><Formula text={film.peak.proof} /></p><p class="copy">{film.peak.more} <a class="link" href={asset("work/mos2-thesis/")} data-open-case="mos2-thesis">Read the thesis</a></p></div>
       </div>
     </section>
 
-    <section class="scene s4" data-scene id="work" data-enter="0.3" style={tall(3)} aria-labelledby="work-title">
+    <section class="scene s4" data-scene id="work" data-enter="0.3" style={tall("levels")} aria-labelledby="work-title">
       <Still n={4} alt="He stands on a glowing plate that carries the picture of a project, high above the dark." />
       <div class="pin back">{film.levels.map((l, i) => <h3 class="huge" data-cue={`level-${i + 1}`}>{l.title.map((t) => <><span>{t}</span>{" "}</>)}</h3>)}</div>
       <div class="pin front">
         <h2 id="work-title" class="copy label" data-cue="work">{film.work}</h2>
         {film.levels.map((l, i) => <div class="told" data-cue={`level-${i + 1}`}><p class="copy">{l.role}</p><p class="copy">{l.made}</p><p class="proof is-result">{l.result}</p></div>)}
-        <a class="link all" data-cue="work" href={asset("work/")}>All nine projects</a>
+        <a class="link all" data-cue="work" href="#projects">All nine projects</a>
       </div>
     </section>
 
-    <section class="scene s4 s5" data-scene id="pimnas" data-enter="0.75" style={tall(4)} aria-labelledby="medal">
-      <Still n={5} alt="He stands on a podium with the photo of his team on the stage of PIMNAS 37 and holds up a silver medal." />
+    <section class="scene s4 s5" data-scene id="pimnas" data-enter="0.75" style={tall("medal")} aria-labelledby="medal">
+      <Still n={5} alt="He stands on a white box with a row of carved diamonds. In its open lid is the photo of his team on the stage of PIMNAS 37, and he holds up a silver medal." />
       <div class="pin back"><h2 id="medal" class="huge" data-cue="medal">{film.medal.title.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
-      <div class="pin front"><div class="told" data-cue="medal"><p class="copy">{film.medal.role}</p><p class="copy">{film.medal.made}</p><p class="proof is-result">{film.medal.result}</p><p class="copy"><a class="link" href={asset(`work/${film.medal.id}/`)}>See the project</a></p></div></div>
+      <div class="pin front"><div class="told" data-cue="medal"><p class="copy">{film.medal.role}</p><p class="copy">{film.medal.made}</p><p class="proof is-result">{film.medal.result}</p><p class="copy"><a class="link" href={asset(`work/${film.medal.id}/`)} data-open-case={film.medal.id}>See the project</a></p></div></div>
     </section>
 
-    <section class="scene s6" data-scene id="security" data-enter="1.0" style={tall(5)} aria-labelledby="scope">
+    <section class="scene s-ring" data-scene id="projects" data-enter="1.1" style={tall("ring")} aria-labelledby="t-ring">
+      <h2 id="t-ring" class="sr">All nine projects</h2>
+      <div class="pin front" data-ring>
+        <p class="ring-hint" data-cue="ring" aria-hidden="true"><span class="by-mouse">Drag to turn, click to open</span><span class="by-hand">Swipe to turn, tap to open</span></p>
+        <div class="ring-foot" data-cue="ring" data-room="ring-foot" data-words="26">
+          <button type="button" class="link" data-ring-by="-1" aria-label="Previous project">Back</button>
+          <div class="names" aria-live="polite">{shows.map(({ item: c, ask }, i) => <div class:list={["name", !i && "is-on"]} data-name-of={c.id}><h3><Formula text={c.name} /></h3><p>{ask} <b>{years(c.when)}</b></p></div>)}<p class="ring-open"><button type="button" class="link" data-ring-open>Open project</button></p></div>
+          <button type="button" class="link" data-ring-by="1" aria-label="Next project">Next</button>
+        </div>
+      </div>
+      <ul class="ring-flat">{shows.map(({ item: c, ask }) => <li><a href={asset(`work/${c.id}/`)} data-open-case={c.id}><img src={asset(`media/things/${c.id}.webp`)} width="960" height="576" alt="" loading="lazy" decoding="async" /><strong><Formula text={c.name} /></strong><span>{ask}</span></a></li>)}</ul>
+    </section>
+
+    <section class="scene s6" data-scene id="security" data-enter="1.0" style={tall("door")} aria-labelledby="scope">
       <Still n={6} alt="Two doors on a white floor. The one marked in scope stands open, and eleven lines run out of it, four of them cyan." />
       <div class="pin back"><h2 id="scope" class="huge" data-cue="scope">{film.scope.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
-      <div class="pin front"><div class="told" data-cue="reports">{film.reports.map((r, i) => <><p class="proof">{r.proof}</p><p class="copy">{r.more}{i ? <>{" "}<a class="link" href={asset("work/cvd/")}>See how I work</a></> : null}</p></>)}</div></div>
+      <div class="pin front"><div class="told" data-cue="reports">{film.reports.map((r, i) => <><p class="proof">{r.proof}</p><p class="copy">{r.more}{i ? <>{" "}<a class="link" href={asset("work/cvd/")} data-open-case="cvd">See how I work</a></> : null}</p></>)}</div></div>
     </section>
 
-    <section class="scene s7" data-scene id="teaching" data-enter="0.9" style={tall(6)} aria-labelledby="class">
+    <section class="scene s7" data-scene id="teaching" data-enter="0.9" style={tall("class")} aria-labelledby="class">
       <Still n={7} alt="Seen from the back of a lecture hall: ninety-nine seated figures look at him and at a blackboard on wheels with two pendulums." />
       <div class="pin back"><h2 id="class" class="huge" data-cue="class">{film.class.title.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
-      <div class="pin front"><div class="told" data-cue="hall"><p class="copy">{film.class.role}</p><p class="proof is-result">{film.class.result}</p><p class="copy"><a class="link" href={asset("work/#certificates")}>{film.certificates}</a></p></div></div>
+      <div class="pin front"><div class="told" data-cue="hall"><p class="copy">{film.class.role}</p><p class="proof is-result">{film.class.result}</p><p class="copy"><a class="link" href="#certificates">{film.certificates}</a></p></div></div>
     </section>
 
-    <section class="scene s8" data-scene id="contact" data-enter="2.05" style={tall(7)} aria-labelledby="build">
+    <section class="scene s-gallery" data-scene id="people" data-enter="0.55" style={tall("gallery")} aria-labelledby="t-people">
+      <div class="pin back"><h2 id="t-people" class="huge" data-cue="people">{film.people.map((t) => <><span>{t}</span>{" "}</>)}</h2></div>
+      <div class="pin front"><div class="photo-lines" data-cue="photo" data-words="34">{photos.map((p, i) => <div class:list={["photo-line", !i && "is-on"]} data-photo-line={p.id}><p class="proof">{p.title}</p><p class="copy">{p.when}. {p.line}</p></div>)}</div></div>
+      <ul class="photos" data-zoom-group>{photos.map((p) => <li><button type="button" data-zoom data-photo={p.id} data-small={`media/${p.folder}/${p.id}-720.webp`} data-src={file(p)} data-w={p.w} data-h={p.h} data-alt={p.alt} data-title={p.title} data-caption={`${p.when}. ${p.line}`} aria-label={`Enlarge photo: ${p.title}`}><img src={file(p, true)} width="720" height={Math.round((720 * p.h) / p.w)} alt={p.alt} loading="lazy" decoding="async" /></button></li>)}</ul>
+    </section>
+
+    <section class="scene s8" data-scene id="contact" data-enter="2.05" style={tall("chip")} aria-labelledby="build">
       <Still n={8} alt="Muhammad at his desk, typing. In front of him lies a chip, and in its window the whole world of the film." />
       <div class="pin front">
         <p class="huge" data-cue="chip">{film.chip.map((t) => <><span>{t}</span>{" "}</>)}</p>
@@ -80,7 +112,7 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
           <div data-room="contact-head">
             <h2 id="build" class="huge">{film.build.map((t) => <><span>{t}</span>{" "}</>)}</h2>
             <p class="proof">{film.open}</p>
-            <p class="row first"><a class="link" href={asset("work/")} data-leave>See my work</a><a class="link" href={cvDefault} data-cv-open>Download CV</a></p>
+            <p class="row first"><a class="link" href={asset("work/")} data-leave>See my work</a><a class="link" href={cvDefault} data-cv-open>Download CV</a><a class="link" href="#record">Read all of it</a></p>
           </div>
           <div class="ends" data-room="contact-ends">
             <p class="row"><a class="link" href={`mailto:${profile.email}`}>{profile.email}</a><CopyButton value={profile.email} /></p>
@@ -89,8 +121,12 @@ const tall = (scene: number) => { const over = scene < LONG.length - 1 ? OVERLAP
         </div>
       </div>
     </section>
+
+    <Record />
   </main>
   <div class="film-stage" data-stage aria-hidden="true"></div>
+  <CaseCard />
+  <Lightbox />
 </Base>
 
 <script>

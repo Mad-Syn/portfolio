@@ -47,7 +47,7 @@ const die = () => canvasTexture(4096, 576, (g, w, h) => {
 
 /** The camera keeps pulling back until the floor of the hall is a die, the die sits in a chip, and the chip lies on his desk. */
 export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle: Vector3; laptopAt(lens: Camera, x: number, y: number): boolean; reach: boolean } {
-  const { hall, floor } = f.plan, group = new Group(), { twin } = f, middle = new Vector3(hall - HALL * WINDOW.w * K, floor, MID);
+  const { last: hall, floor } = f.plan, group = new Group(), { twin } = f, middle = new Vector3(hall - HALL * WINDOW.w * K, floor, MID);
   // The die lies a little below the rim of the window.
   const origin = new Vector3(middle.x, floor - SUNK, middle.z).sub(new Vector3(CHIP.x, BED, CHIP.z).multiplyScalar(K));
   group.position.copy(origin); group.scale.setScalar(K); group.visible = false;
@@ -87,7 +87,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
       closed(put("Chip", CHIP.x, 0.735, CHIP.z)).traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m) m.envMapIntensity = 1.4; });
     },
     beats: [{
-      name: "chip", from: at(7, 1.42),
+      name: "chip", from: at("chip", 1.42),
       *play() {
         sit(); yield* underPicture(twin); twin.gaze = 0; twin.mood.smile = 0.4;
         yield* twin.wait(0.5);
@@ -106,7 +106,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
         // Whatever he was about to do at the desk: from here on he turns it round and offers it.
         if (leaving) { if (twin.clip.name !== "TurnLaptop") twin.play("TurnLaptop", { fade: 0.12, at: (turn + HANDS) * 0.95 }); twin.gaze = turn > 0.5 ? 1 : 0.35; twin.nod = 0; twin.mood.smile = 1; twin.mood.up = turn > 0.6 ? 0.5 : 0; }
       }
-      const far = cam.now.far, on = S > at(6, 1.54);
+      const far = cam.now.far, on = S > at("class", 1.54);
       plate.visible = on && far > 16; under.visible = far > K * 1.2;
       // The rim of the window comes in from the edges of the picture: it is only drawn once it lies outside of it.
       group.visible = twin.group.visible = on && far > 27; f.him.group.visible = far < 2000;
@@ -117,7 +117,7 @@ export function chip(f: Film): Scene & { scale: number; origin: Vector3; middle:
       let dark = false;
       if (group.visible) { ray.set(0, 0.96, 0.5).unproject(cam.lens).sub(cam.lens.position); const z = cam.lens.position.z + ray.z * ((floor + 5 - cam.lens.position.y) / ray.y); dark = ray.y < 0 && Math.abs(z - MID) > (WINDOW.d * K) / 2 && Math.abs(z - MID) < (BODY * K) / 2; }
       if (dark !== inked) document.documentElement.toggleAttribute("data-head-dark", (inked = dark));
-      if (S < at(7, 1.22) && twin.clip.name !== "DeskType") { twin.play("DeskType", { fade: 0.3 }); twin.gaze = 0; twin.nod = 0; }
+      if (S < at("chip", 1.22) && twin.clip.name !== "DeskType") { twin.play("DeskType", { fade: 0.3 }); twin.gaze = 0; twin.nod = 0; }
     },
   };
 }

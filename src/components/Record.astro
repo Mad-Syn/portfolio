@@ -1,0 +1,33 @@
+---
+import { resume } from "../data/more";
+import { certificates } from "../data/profile";
+import { asset, certZoom } from "../lib/links";
+import { film } from "../data/film";
+import Formula from "./Formula.astro";
+/** Everything in writing, for whoever would rather read: what I worked on first, school last. */
+const order = ["experience", "research", "security", "awards", "community", "education", "skills"], leaves = order.map((id) => resume.find((l) => l.id === id)!);
+const isRow = (x: unknown): x is { when: string; what: string; did: string[]; project?: string; link?: [string, string]; logo?: { src: string; w: number; h: number; alt: string } } => !Array.isArray(x);
+---
+<section class="record" id="record" data-record aria-labelledby="record-title">
+  <div class="record-in">
+    <h2 id="record-title" class="record-title">{film.record}</h2>
+    <p class="copy record-ways">{leaves.map((l) => <a class="link" href={`#${l.id}`}>{l.tab}</a>)}<a class="link" href="#certificates">Certificates</a></p>
+    {leaves.map((leaf) => (
+      <section class="leaf" id={leaf.id} aria-labelledby={`leaf-${leaf.id}`}>
+        <h3 id={`leaf-${leaf.id}`} class="leaf-name">{leaf.tab}</h3>
+        <div class="leaf-body">{leaf.columns.flat().map(([title, rows]) => (
+          <div class="part">
+            <h4 class="muted">{title}</h4>
+            {(rows as unknown[]).map((row) => isRow(row)
+              ? <div class="row-line"><p class="when">{row.when}</p><div><p class="what">{row.logo && <img src={asset(row.logo.src)} width={row.logo.w} height={row.logo.h} alt={row.logo.alt} loading="lazy" decoding="async" />}<span><Formula text={row.what} /></span></p>{row.did.map((d) => <p><Formula text={d} /></p>)}{row.project && <p><a class="link" href={asset(`work/${row.project}/`)} data-open-case={row.project}>See the project</a></p>}{row.link && <p><a class="link" href={/^http/.test(row.link[1]) ? row.link[1] : asset(row.link[1])} target="_blank" rel="noopener noreferrer">{row.link[0]}</a></p>}</div></div>
+              : <div class="row-line"><p class="when">{(row as [string, string])[0]}</p><p><Formula text={(row as [string, string])[1]} /></p></div>)}
+          </div>
+        ))}</div>
+      </section>
+    ))}
+    <section class="leaf" id="certificates" aria-labelledby="leaf-certificates">
+      <h3 id="leaf-certificates" class="leaf-name">Certificates</h3>
+      <ul class="papers" data-zoom-group>{certificates.map((c) => <li><button type="button" data-zoom {...certZoom(c)} aria-label={`Enlarge certificate: ${c.title}, ${c.year}`}><img src={asset(`media/certificates/${c.id}-640.webp`)} width={c.tw} height={c.th} alt="" loading="lazy" decoding="async" /><span>{c.title}, {c.year}</span></button></li>)}</ul>
+    </section>
+  </div>
+</section>

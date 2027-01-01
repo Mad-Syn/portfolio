@@ -12,12 +12,15 @@ import { cameraKeys } from "./keys";
 import { Lattice } from "./Lattice";
 import { fall } from "./scenes/01-fall";
 import { name } from "./scenes/02-name";
+import { its } from "./scenes/its";
 import { barrier } from "./scenes/03-barrier";
 import { levels } from "./scenes/04-levels";
 import { medal } from "./scenes/05-medal";
 import { door } from "./scenes/06-door";
 import { hall } from "./scenes/07-class";
 import { chip } from "./scenes/08-chip";
+import { gallery } from "./scenes/gallery";
+import { ring } from "./scenes/ring";
 import { rehearse } from "./rehearse";
 import { Stage } from "./Stage";
 import { at, LONG } from "./pace";
@@ -25,7 +28,7 @@ import { onFrame, onResize, page, stageIs, yOf } from "./Timeline";
 import { type Beat, Effects, type Film, plan, type Scene } from "./world";
 
 /** From the wall to the podium the page is black; at the desk the second of him takes over. */
-const DARK_FROM = at(1, 1.5), DARK_TO = at(4, 1.5), DESK = at(7, 0.7);
+const DARK_FROM = at("its", 1.72), DARK_TO = at("medal", 1.5), DESK = at("chip", 0.7);
 const v = new Vector3(), focus = new Vector3();
 
 /** Runs the beats in order, each to its end. The page may be ahead of the stage; then the stage hurries, and if it falls too far behind it cuts. */
@@ -53,7 +56,7 @@ class Director {
   react(make: () => Act) { if (!this.act && !this.aside) { this.aside = make(); this.aside.next(); } }
 
   /** The reader has been in the next moment for two thirds of a screen, or for as long as the beat allows, while he is still busy with the last one. */
-  private late(S: number) { const next = this.beats[this.k + 1]; return !!next && !!this.act && (S - next.from) * LONG[Math.min(7, Math.floor(S))] > (this.beats[this.k].late ?? 0.66); }
+  private late(S: number) { const next = this.beats[this.k + 1]; return !!next && !!this.act && (S - next.from) * LONG[Math.min(LONG.length - 1, Math.floor(S))] > (this.beats[this.k].late ?? 0.66); }
 
   update(dt: number, S: number) {
     let want = 0;
@@ -71,7 +74,7 @@ class Director {
 }
 
 export async function mountFilm(host: HTMLElement) {
-  const loads = new GLTFLoader().loadAsync(asset("models/props.glb")), nowhere = new Vector3();
+  const loads = Promise.all(["props", "sets"].map((n) => new GLTFLoader().loadAsync(asset(`models/${n}.glb`)))).then(([a, b]) => { a.scene.add(...b.scene.children); return a; }), nowhere = new Vector3();
   await ready(() => new Camera(cameraKeys(plan(page.tall), { scale: 1, origin: nowhere, middle: nowhere })).end);
   const root = document.documentElement, stage = new Stage(host), loader = new GLTFLoader();
   const canvas = stage.renderer.domElement;
@@ -80,17 +83,17 @@ export async function mountFilm(host: HTMLElement) {
   // Two of him: one lives through the film, the other has been sitting at the desk all along.
   const twin = new Actor(clone(body.scene) as Group, moves.clips, moves.bones, false), him = new Actor(body.scene, moves.clips, moves.bones);
 
-  const fx = new Effects();
+  const fx = new Effects(), late: ((dt: number) => boolean)[] = [];
   let S = page.S;
   const make = () => {
     const p = plan(page.tall), lattice = new Lattice({ from: p.from, to: p.wall + p.thick + 9.6, half: stage.lite ? 8.4 : 11, name: p.name, seat: new Vector3(0, 0.46, 0), wall: p.wall, thick: p.thick });
     const f: Film = {
       him, twin, stage, lattice, fx, plan: p, cam: null as unknown as Camera,
       sound: (kind) => chime(kind),
-      staying: () => director.wanted === director.k, free: () => { director.freed = true; },
+      staying: () => director.wanted === director.k, free: () => { director.freed = true; }, prepare: (o) => void late.push(rehearse(stage.screen, stage.scene, f.cam.lens, o)),
       get S() { return S; },
     };
-    const end = chip(f), scenes: Scene[] = [fall(), name(), barrier(f), levels(f), medal(f), door(f), hall(f), end];
+    const end = chip(f), scenes: Scene[] = [fall(), name(), its(f), barrier(f), levels(f), medal(f), ring(f), door(f), hall(f), gallery(f), end];
     f.cam = new Camera(cameraKeys(p, end));
     return { f, scenes, end };
   };
@@ -103,7 +106,7 @@ export async function mountFilm(host: HTMLElement) {
   const enter = () => {
     director = new Director(scenes.flatMap((s) => s.beats), f, cut);
     stage.add(him.group, twin.group, f.lattice.mesh, ground, ...scenes.flatMap((s) => (s.group ? [s.group] : [])));
-    ground.scale.set(74, 46, 1); ground.position.set(f.plan.edge + 37, f.plan.floor, 0);
+    ground.scale.set(128, 46, 1); ground.position.set(f.plan.edge + 64, f.plan.floor, 0);
     if (props) scenes.forEach((s) => s.props?.(f, props!));
   };
   enter();
@@ -151,10 +154,10 @@ export async function mountFilm(host: HTMLElement) {
   const lead = () => (S > DESK ? twin : him);
   const stats = (window.__film = {
     ready: false, contexts: 1, lost: 0, fps: 0, calls: 0, triangles: 0, step: 0, clicks: 0, overdrive: 0, lite: stage.lite, atoms: f.lattice.count,
-    get S() { return page.S; }, get beat() { return director.beat.name; }, get settled() { return director.idle || (director.beat.name === "chip" && twin.gaze > 0) || (director.beat.name === "name" && him.speed < 0.1 && director.wanted === director.k); }, get cuts() { return director.cuts; }, get behind() { return director.wanted - director.k; },
+    get S() { return page.S; }, get beat() { return director.beat.name; }, get settled() { return director.idle || (director.beat.name === "chip" && twin.gaze > 0) || (["name", "gallery"].includes(director.beat.name) && him.speed < 0.1 && director.wanted === director.k); }, get cuts() { return director.cuts; }, get behind() { return director.wanted - director.k; },
     get clip() { return lead().clip.name; }, get clipSeconds() { return lead().clip.seconds; }, get fx() { return { ...fx.now }; }, get him() { return { x: him.pos.x, y: him.pos.y, z: him.pos.z, speed: him.speed, size: him.size, slide: him.slide, down: him.grounded }; }, get desk() { return twin.group.visible; },
     /** Groups of other scenes that are drawn during the pull-back. There should be none. */
-    get stray() { return S < at(7, 0) ? 0 : +f.lattice.mesh.visible + scenes.filter((s) => s.group?.visible && s.beats[0].name !== "class" && s.beats[0].name !== "chip").length; }, get plan() { return f.plan; },
+    get stray() { return S < at("chip", 0) ? 0 : +f.lattice.mesh.visible + scenes.filter((s) => s.group?.visible && !["class", "gallery", "chip"].includes(s.beats[0].name)).length; }, get plan() { return f.plan; },
     /** His box on the screen in pixels, for the audit. */
     get box() {
       const lens = f.cam.lens, xs: number[] = [], ys: number[] = [];
@@ -169,9 +172,11 @@ export async function mountFilm(host: HTMLElement) {
   });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stats.lost++; });
 
-  let drawn = 0, frames = 0, since = performance.now(), gate = Infinity, lag = 0, rest: ((dt: number) => boolean) | null = null;
+  const record = document.querySelector<HTMLElement>("[data-record]"); let drawn = 0, frames = 0, since = performance.now(), gate = Infinity, lag = 0, sun = 1, old = 0, under = false, rest: ((dt: number) => boolean) | null = null;
   const frame = () => {
-    if (motion.paused || covered.on) return;
+    // Under the written part nobody sees the stage.
+    const hidden = record ? page.y > record.offsetTop - 2 : false; if (hidden !== under) { under = hidden; host.style.visibility = hidden ? "hidden" : ""; }
+    if (motion.paused || covered.on || hidden) return;
     S = page.S;
     const dt = page.dt, step = director.update(dt, S);
     stageIs.behind = director.wanted > director.k;
@@ -200,14 +205,18 @@ export async function mountFilm(host: HTMLElement) {
     u.uTime.value = page.time; u.uDark.value = bodyUniforms.uDark.value; u.uActor.value.copy(him.pos); u.uWeight.value = fx.get("weight") * +(him.pos.y < 0.3); u.uWave.value += step; u.uTrail.value = fx.get("trail");
     u.uRun.value += (clamp(him.speed / 5, 0, 1) * +(him.pos.y < 0.1) - u.uRun.value) * (1 - Math.exp(-dt * 5)); u.uOver.value = bodyUniforms.uOver.value;
     u.uSize.value += ((him.pos.y > 0.9 && him.pos.x > f.plan.wall ? 0 : 1) - u.uSize.value) * (1 - Math.exp(-dt * 3.2));
-    f.lattice.mesh.visible = S < at(3, 2.17) && u.uSize.value > 0.01;
-    ground.visible = S > at(4, 1) && cam.now.far < 60;
+    f.lattice.mesh.visible = S < at("levels", 2.17) && u.uSize.value > 0.01;
+    ground.visible = S > at("medal", 1) && cam.now.far < 60;
     for (const s of scenes) s.update?.(f, step, page.time);
     const big = twin.group.visible && cam.now.far > 60;
     if (big) focus.set(end.origin.x, end.origin.y + end.scale * 0.8, end.origin.z); else focus.copy(him.pos).setY(him.pos.y + 0.6);
-    stage.light(focus, big ? end.scale * 1.5 : S > at(4, 1.5) && S < at(5, 1.8) ? 7.5 : 5, bodyUniforms.uDark.value);
-    if (rest?.(dt)) { rest = null; stats.ready = true; }
+    // Before the rectorate the sun stands on the other side, where its front is, and lights all of it.
+    const home = S > at("name", 1.0) && S < at("its", 1.7); if (home) focus.set(f.plan.campus, 4, 0); sun += ((home ? -1.35 : 1) - sun) * (1 - Math.exp(-dt * 6));
+    stage.light(focus, big ? end.scale * 1.5 : home ? 15 : S > at("medal", 1.5) && S < at("door", 1.8) ? 7.5 : 5, bodyUniforms.uDark.value, sun);
+    if (rest?.(dt)) { rest = null; stats.ready = true; } else if (!rest && late[0]?.(dt)) late.shift();
     u.uSoft.value = +stage.screen.sampled; f.lattice.seal.visible = stage.screen.sampled; stage.screen.paper(1 - bodyUniforms.uDark.value);
+    // Between nine things that hang almost still, shadows that are two frames old are as good as new ones, and they cost more than half of the picture.
+    const { shadowMap } = stage.renderer; shadowMap.autoUpdate = false; if (!(S > at("ring", 0.2) && S < at("ring", 3.3)) || ++old > 2) { shadowMap.needsUpdate = true; old = 0; }
     stage.screen.draw(stage.scene, cam.lens);
     frames++; drawn = props && twin.group.visible && Math.abs(Math.min(page.soft, gate) + lag - S) < 0.003 ? drawn + 1 : 0;
     if (stats.ready) stage.screen.watch(dt);
