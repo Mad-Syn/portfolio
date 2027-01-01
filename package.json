@@ -14,6 +14,7 @@
     "still": "node scripts/still.mjs",
     "og": "node scripts/nusantara/stills.mjs",
     "audit": "node scripts/audit_film.mjs",
+    "audit:firefox": "node scripts/audit_firefox.mjs",
     "audit:old": "node scripts/audit_3d.mjs",
     "bench": "node scripts/bench.mjs"
   },

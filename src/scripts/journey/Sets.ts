@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, ShaderMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, type WebGLRenderer } from "three";
+import { Box2, BufferAttribute, BufferGeometry, Color, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, ShaderMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, type WebGLRenderer } from "three";
 import { asset } from "../../lib/asset";
 
 interface Part { box: [number, number, number, number]; grid?: [number, number, number] }
@@ -20,11 +20,9 @@ export async function picture(path: string, mips = true) {
 /** Sends a picture to the graphics card in strips, one in each frame: a whole one at once would hold the film up for three frames. */
 export async function send(r: WebGLRenderer, t: Texture, breathe: () => Promise<void>) {
   const all = t.image as unknown as ImageBitmap, { width, height } = all; if (width * height < 7e5) { r.initTexture(t); await breathe(); return; }
-  const mips = t.generateMipmaps, rows = Math.ceil(6e5 / width), at = new Vector2(); t.source.dataReady = false; t.generateMipmaps = mips; r.initTexture(t); await breathe();
-  for (let y = 0; y < height; y += rows) {
-    const strip = new Texture(await createImageBitmap(all, 0, y, width, Math.min(rows, height - y), { premultiplyAlpha: "none" }) as unknown as HTMLImageElement); strip.colorSpace = t.colorSpace; strip.flipY = false;
-    t.generateMipmaps = mips && y + rows >= height; r.copyTextureToTexture(strip, t, null, at.set(0, y)); (strip.image as unknown as ImageBitmap).close(); strip.dispose(); await breathe();
-  }
+  // The strips are read out of the one picture. Cutting it up with createImageBitmap gives the wrong rows in Firefox when the picture was turned upside down.
+  const mips = t.generateMipmaps, rows = Math.ceil(6e5 / width), at = new Vector2(), part = new Box2(), whole = new Texture(t.image as HTMLImageElement); whole.colorSpace = t.colorSpace; whole.flipY = false; t.source.dataReady = false; r.initTexture(t); await breathe();
+  for (let y = 0; y < height; y += rows) { const end = Math.min(height, y + rows); part.min.set(0, y); part.max.set(width, end); t.generateMipmaps = mips && end === height; r.copyTextureToTexture(whole, t, part, at.set(0, y)); await breathe(); }
   t.generateMipmaps = mips; t.source.dataReady = true;
 }
 

@@ -47,6 +47,7 @@ python scripts/nusantara/develop.py $T/film awal-wide sandi-wide                
 python scripts/nusantara/develop.py --rest $T                  # bingkai, tirai, peralihan
 npm run build && npm run og                                    # gambar cadangan tanpa WebGL + gambar pratinjau tautan
 npm run audit                                                  # words pages hands reel flat sound
+npm run audit:firefox                                          # tiap adegan di Firefox dibandingkan dengan Chromium
 ```
 
 `develop.py`, `cloth.py`, dan `gunungan.py` perlu numpy, scipy, Pillow, dan pycairo.

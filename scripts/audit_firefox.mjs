@@ -1,0 +1,17 @@
+// The film in Firefox beside the film in Chromium: every set has to look the same in both. npm run build, then: node scripts/audit_firefox.mjs
+// Firefox is driven by WebDriver BiDi, with an empty profile of its own. FIREFOX_PATH names another build, such as Zen.
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
+import { open } from "./browser.mjs";
+const STOPS = [0.25, 1.38, 1.8, 2.6, 3.5, 4.5, 5.5, 6.5, 7.5, 8.4, 10.6], sleep = (ms) => new Promise((r) => setTimeout(r, ms)), small = async (png) => sharp(png).resize(48, 30, { fit: "fill" }).removeAlpha().raw().toBuffer();
+const { browser, url, done } = await open(), profile = mkdtempSync(join(tmpdir(), "fox-")), fox = spawn(process.env.FIREFOX_PATH ?? "firefox", ["--headless", "--no-remote", "--profile", profile, "--remote-debugging-port", "0", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const ws = await new Promise((ok, no) => { let text = ""; setTimeout(() => no(new Error("Firefox did not answer")), 25000); fox.stderr.on("data", (d) => { const m = (text += d).match(/ws:\/\/127\.0\.0\.1:\d+/); if (!m) return; const w = new WebSocket(`${m[0]}/session`); w.onopen = () => ok(w); w.onerror = no; fox.stderr.removeAllListeners("data"); }); });
+let n = 0; const wait = new Map(), errors = []; ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const [ok, no] = wait.get(m.id); if (m.type === "error") no(new Error(m.message)); else ok(m.result); } else if (m.method === "log.entryAdded" && m.params.level === "error") errors.push(m.params.text); };
+const send = (method, params) => new Promise((ok, no) => { wait.set(++n, [ok, no]); ws.send(JSON.stringify({ id: n, method, params })); });
+await send("session.new", { capabilities: {} }); await send("session.subscribe", { events: ["log.entryAdded"] }); const context = (await send("browsingContext.getTree", {})).contexts[0].context; await send("browsingContext.setViewport", { context, viewport: { width: 1440, height: 900 } }); await send("browsingContext.navigate", { context, url: `${url}?open`, wait: "complete" });
+const ask = async (js) => JSON.parse((await send("script.evaluate", { expression: `JSON.stringify(${js})`, target: { context }, awaitPromise: false })).result.value ?? "null"), page = await browser.newPage({ viewport: { width: 1440, height: 900 } }); await page.goto(`${url}?open`); await page.waitForFunction(() => window.__film?.ready); for (let i = 0; i < 60 && !(await ask("!!window.__film?.ready")); i++) await sleep(400);
+let bad = 0; for (const S of STOPS) { const go = `void scrollTo({ top: window.__film.yOf(${S}), behavior: "instant" })`; await Promise.all([ask(`(${go}, 1)`), page.evaluate(go)]); await sleep(2600); const [a, b] = await Promise.all([send("browsingContext.captureScreenshot", { context }).then((r) => small(Buffer.from(r.data, "base64"))), page.screenshot().then(small)]); let sum = 0; a.forEach((v, i) => (sum += Math.abs(v - b[i]))); const off = sum / a.length; if (off > 9) bad++; console.log(`${off > 9 ? " FAIL " : "  ok  "} scene ${S}: differs by ${off.toFixed(1)} of 255`); }
+if (errors.length) { bad++; console.log(" FAIL  errors in Firefox ", errors.join(" | ").slice(0, 400)); } console.log(bad ? `${bad} failed` : "Firefox shows the same film"); fox.kill(); await done(); await sleep(600); rmSync(profile, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
